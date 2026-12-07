@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+
+import '../../data/app_controller.dart';
+import '../../domain/mood.dart';
+import '../../domain/rules.dart';
+import '../../domain/species.dart';
+import '../widgets/currency.dart';
+import '../widgets/pet_painter.dart';
+
+/// 기록을 끝낸 직후의 보상 연출.
+Future<void> showRewardDialog(
+    BuildContext context, StopResult r, Species species, AppController c) {
+  final lines = <String>[
+    if (r.reward.creditedMinutes == 0)
+      r.rawMinutes < Rules.minCreditedMinutes
+          ? '${Rules.minCreditedMinutes}분 이상 기록하면 보상을 받아요.'
+          : '오늘은 보상 한도(${Rules.dailyCapMinutes ~/ 60}시간)를 다 채웠어요. 기록은 남겨 둘게요.',
+    if (r.reward.creditedMinutes > 0) '기록 ${r.reward.creditedMinutes}분',
+    if (r.reward.goalBonusSeeds > 0) '목표 달성 보너스 $seedIcon ${r.reward.goalBonusSeeds}',
+    if (r.attendanceSeeds > 0) '출석 도장 $seedIcon ${r.attendanceSeeds}',
+    if (r.streakSeeds > 0) '7일 연속 출석 $seedIcon ${r.streakSeeds}',
+    if (r.welcomeBackSeeds > 0) '다시 와 줘서 고마워 선물 $seedIcon ${r.welcomeBackSeeds}',
+  ];
+  return showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(r.evolved ? '${Species.stageNames[r.stageAfter]}(으)로 자랐어요!' : '수고했어요!'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        PetView(species: species, stage: r.stageAfter, mood: Mood.happy, size: 120),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: '받은 씨앗'),
+          const SizedBox(width: 8),
+          CurrencyChip(icon: sunIcon, value: r.reward.sunshine, label: '받은 햇살'),
+        ]),
+        const SizedBox(height: 12),
+        for (final l in lines) Text(l, textAlign: TextAlign.center),
+      ]),
+      actions: [
+        FilledButton(
+          key: const Key('rewardOk'),
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('좋아요'),
+        ),
+      ],
+    ),
+  );
+}

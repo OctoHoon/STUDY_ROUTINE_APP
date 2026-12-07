@@ -1,0 +1,79 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haru_sprout/domain/mood.dart';
+import 'package:haru_sprout/domain/rules.dart';
+import 'package:haru_sprout/domain/species.dart';
+
+void main() {
+  group('computeSessionReward', () {
+    test('5분 미만은 보상하지 않는다', () {
+      final r = computeSessionReward(
+          sessionMinutes: 4, creditedTodayBefore: 0, taskCreditedBefore: 0, taskTargetMinutes: 30);
+      expect(r.seeds, 0);
+      expect(r.sunshine, 0);
+    });
+
+    test('기록한 분만큼 씨앗과 햇살을 준다', () {
+      final r = computeSessionReward(
+          sessionMinutes: 25, creditedTodayBefore: 0, taskCreditedBefore: 0, taskTargetMinutes: 60);
+      expect(r.creditedMinutes, 25);
+      expect(r.seeds, 25);
+      expect(r.sunshine, 25);
+      expect(r.goalBonusSeeds, 0);
+    });
+
+    test('목표 시간을 처음 넘길 때 20% 보너스', () {
+      final r = computeSessionReward(
+          sessionMinutes: 40, creditedTodayBefore: 50, taskCreditedBefore: 50, taskTargetMinutes: 90);
+      expect(r.goalBonusSeeds, 18); // 90 * 0.2
+      expect(r.seeds, 58);
+      expect(r.sunshine, 40);
+    });
+
+    test('이미 목표를 넘긴 할 일은 보너스가 없다', () {
+      final r = computeSessionReward(
+          sessionMinutes: 30, creditedTodayBefore: 100, taskCreditedBefore: 100, taskTargetMinutes: 90);
+      expect(r.goalBonusSeeds, 0);
+    });
+
+    test('하루 10시간 상한을 넘는 부분은 인정하지 않는다', () {
+      final r = computeSessionReward(
+          sessionMinutes: 120, creditedTodayBefore: 560, taskCreditedBefore: 0, taskTargetMinutes: 0);
+      expect(r.creditedMinutes, 40);
+      final none = computeSessionReward(
+          sessionMinutes: 60, creditedTodayBefore: 600, taskCreditedBefore: 0, taskTargetMinutes: 0);
+      expect(none.seeds, 0);
+    });
+  });
+
+  group('Species', () {
+    test('종별 배율로 진화 기준이 달라진다', () {
+      expect(Species.rabbit.thresholds, [300, 3000, 12000]);
+      expect(Species.cat.thresholds, [450, 4500, 18000]);
+      expect(Species.slime.thresholds, [750, 7500, 30000]);
+    });
+
+    test('단계와 진행률', () {
+      expect(Species.rabbit.stageFor(0), 0);
+      expect(Species.rabbit.stageFor(300), 1);
+      expect(Species.rabbit.stageFor(12000), 3);
+      expect(Species.rabbit.progressFor(150), closeTo(0.5, 1e-9));
+      expect(Species.rabbit.progressFor(20000), 1);
+      expect(Species.slime.stageFor(700), 0);
+    });
+  });
+
+  group('Mood', () {
+    test('기록이 있으면 기쁘고, 오래 쉬어도 벌칙 없이 시무룩할 뿐이다', () {
+      expect(computeMood(todayMinutes: 10, daysSinceLastRecord: 5, isVacationToday: false, gaveFeedbackToday: false), Mood.happy);
+      expect(computeMood(todayMinutes: 0, daysSinceLastRecord: 2, isVacationToday: false, gaveFeedbackToday: false), Mood.missedYou);
+      expect(computeMood(todayMinutes: 0, daysSinceLastRecord: 4, isVacationToday: false, gaveFeedbackToday: false), Mood.sulky);
+      expect(computeMood(todayMinutes: 0, daysSinceLastRecord: 4, isVacationToday: true, gaveFeedbackToday: false), Mood.resting);
+      expect(computeMood(todayMinutes: 0, daysSinceLastRecord: 1, isVacationToday: false, gaveFeedbackToday: true), Mood.comforted);
+    });
+
+    test('포만감은 2시간에 가득 찬다', () {
+      expect(fullnessFor(60), 50);
+      expect(fullnessFor(500), 100);
+    });
+  });
+}

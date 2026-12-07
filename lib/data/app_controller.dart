@@ -1,0 +1,247 @@
+import 'package:flutter/foundation.dart';
+
+import '../domain/models.dart';
+import '../domain/mood.dart';
+import '../domain/rules.dart';
+import '../domain/species.dart';
+import 'app_state.dart';
+import 'storage.dart';
+
+typedef Clock = DateTime Function();
+
+/// 기록을 끝냈을 때 화면에 보여 줄 결과.
+class StopResult {
+  StopResult({
+    required this.reward,
+    required this.rawMinutes,
+    required this.attendanceSeeds,
+    required this.streakSeeds,
+    required this.welcomeBackSeeds,
+    required this.stageBefore,
+    required this.stageAfter,
+  });
+
+  final SessionReward reward;
+  final int rawMinutes;
+  final int attendanceSeeds;
+  final int streakSeeds;
+  final int welcomeBackSeeds;
+  final int stageBefore;
+  final int stageAfter;
+
+  int get totalSeeds =>
+      reward.seeds + attendanceSeeds + streakSeeds + welcomeBackSeeds;
+  bool get evolved => stageAfter > stageBefore;
+}
+
+class AppController extends ChangeNotifier {
+  AppController({required this.storage, Clock? clock})
+      : clock = clock ?? DateTime.now;
+
+  final Storage storage;
+  final Clock clock;
+  AppState state = AppState();
+  bool loaded = false;
+  int _idSeq = 0;
+
+  Future<void> load() async {
+    state = await storage.load();
+    loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _commit() async {
+    notifyListeners();
+    await storage.save(state);
+  }
+
+  // ---------- 시작 ----------
+  Future<void> onboard({
+    required String goal,
+    required Species species,
+    required String petName,
+  }) async {
+    state
+      ..goal = goal.trim()
+      ..species = species
+      ..petName = petName.trim().isEmpty ? species.label : petName.trim();
+    if (state.tasks.isEmpty) {
+      state.tasks.addAll([
+        TaskItem(id: _newId(), title: '공부하기', category: TaskCategory.study, targetMinutes: 90),
+        TaskItem(id: _newId(), title: '스트레칭', category: TaskCategory.exercise, targetMinutes: 20),
+      ]);
+    }
+    await _commit();
+  }
+
+  Future<void> updateGoal(String goal) async {
+    state.goal = goal.trim();
+    await _commit();
+  }
+
+  // ---------- 할 일 ----------
+  String _newId() => '${clock().microsecondsSinceEpoch}-${_idSeq++}';
+
+  Future<void> addTask(String title, TaskCategory category, int targetMinutes) async {
+    state.tasks.add(TaskItem(
+        id: _newId(), title: title.trim(), category: category, targetMinutes: targetMinutes));
+    await _commit();
+  }
+
+  Future<void> removeTask(String id) async {
+    if (state.active?.taskId == id) return;
+    state.tasks.removeWhere((t) => t.id == id);
+    await _commit();
+  }
+
+  TaskItem? taskById(String id) {
+    for (final t in state.tasks) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  // ---------- 집계 ----------
+  String get todayKey => dayKey(clock());
+
+  Iterable<SessionRecord> sessionsOn(String day) =>
+      state.sessions.where((s) => dayKey(s.end) == day);
+
+  int creditedOn(String day) =>
+      sessionsOn(day).fold(0, (a, s) => a + s.creditedMinutes);
+
+  int get creditedToday => creditedOn(todayKey);
+
+  int taskCreditedToday(String taskId) => sessionsOn(todayKey)
+      .where((s) => s.taskId == taskId)
+      .fold(0, (a, s) => a + s.creditedMinutes);
+
+  int? get daysSinceLastRecord {
+    if (state.stamps.isEmpty) return null;
+    final last = state.stamps.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+    final today = DateTime.parse(todayKey);
+    return today.difference(DateTime.parse(last)).inDays;
+  }
+
+  int get stage => state.species?.stageFor(state.sunshine) ?? 0;
+
+  bool get isVacationToday => state.vacations.contains(todayKey);
+
+  Mood get mood => computeMood(
+        todayMinutes: creditedToday,
+        daysSinceLastRecord: daysSinceLastRecord,
+        isVacationToday: isVacationToday,
+        gaveFeedbackToday: state.feedbackDays.contains(todayKey),
+      );
+
+  int get fullness => fullnessFor(creditedToday);
+
+  /// 오늘까지 이어진 연속 출석 일수. 휴가일은 끊기지 않고 이어 준다.
+  int streakEndingOn(DateTime day) {
+    var n = 0;
+    var d = DateTime(day.year, day.month, day.day);
+    while (true) {
+      final k = dayKey(d);
+      if (state.stamps.contains(k)) {
+        n++;
+      } else if (!state.vacations.contains(k)) {
+        break;
+      }
+      d = d.subtract(const Duration(days: 1));
+      if (n > 3650) break;
+    }
+    return n;
+  }
+
+  int get streak => streakEndingOn(clock());
+
+  // ---------- 기록 ----------
+  Future<void> start(String taskId) async {
+    if (state.active != null) return;
+    state.active = ActiveSession(taskId: taskId, start: clock());
+    await _commit();
+  }
+
+  Duration get activeElapsed =>
+      state.active == null ? Duration.zero : clock().difference(state.active!.start);
+
+  /// 기록을 끝내고 보상을 준다. [endAt]을 주면 그 시각까지만 인정한다(3시간 확인에 응답이 없을 때).
+  Future<StopResult?> stop({DateTime? endAt}) async {
+    final a = state.active;
+    if (a == null) return null;
+    final end = endAt ?? clock();
+    final rawMinutes = end.difference(a.start).inMinutes;
+    final task = taskById(a.taskId);
+    final today = dayKey(end);
+    final stageBefore = stage;
+
+    final reward = computeSessionReward(
+      sessionMinutes: rawMinutes,
+      creditedTodayBefore: creditedOn(today),
+      taskCreditedBefore: taskCreditedToday(a.taskId),
+      taskTargetMinutes: task?.targetMinutes ?? 0,
+    );
+
+    var attendance = 0, streakBonus = 0, welcome = 0;
+    if (reward.creditedMinutes > 0 && !state.stamps.contains(today)) {
+      final gap = daysSinceLastRecord;
+      if (gap != null && gap >= Rules.welcomeBackAfterDays) {
+        welcome = Rules.welcomeBackSeeds;
+      }
+      state.stamps.add(today);
+      attendance = Rules.attendanceSeeds;
+      final s = streakEndingOn(end);
+      if (s > 0 && s % 7 == 0) streakBonus = Rules.weeklyStreakSeeds;
+    }
+
+    state.sessions.add(SessionRecord(
+      taskId: a.taskId,
+      start: a.start,
+      end: end,
+      creditedMinutes: reward.creditedMinutes,
+      seeds: reward.seeds,
+    ));
+    state.seeds += reward.seeds + attendance + streakBonus + welcome;
+    state.sunshine += reward.sunshine;
+    state.active = null;
+    await _commit();
+
+    return StopResult(
+      reward: reward,
+      rawMinutes: rawMinutes,
+      attendanceSeeds: attendance,
+      streakSeeds: streakBonus,
+      welcomeBackSeeds: welcome,
+      stageBefore: stageBefore,
+      stageAfter: stage,
+    );
+  }
+
+  Future<void> cancelActive() async {
+    state.active = null;
+    await _commit();
+  }
+
+  // ---------- 하루 마감·휴가 ----------
+  Future<void> giveFeedbackToday() async {
+    state.feedbackDays.add(todayKey);
+    await _commit();
+  }
+
+  int vacationsUsedInMonth(DateTime month) => state.vacations
+      .where((k) => k.startsWith('${dayKey(month).substring(0, 7)}-'))
+      .length;
+
+  /// 휴가를 지정하거나 해제한다. 한 달 한도를 넘으면 false.
+  Future<bool> toggleVacation(DateTime day) async {
+    final k = dayKey(day);
+    if (state.vacations.remove(k)) {
+      await _commit();
+      return true;
+    }
+    if (vacationsUsedInMonth(day) >= Rules.vacationDaysPerMonth) return false;
+    state.vacations.add(k);
+    await _commit();
+    return true;
+  }
+}

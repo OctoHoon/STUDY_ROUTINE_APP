@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
+import '../../domain/branch.dart';
 import '../../domain/species.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_painter.dart';
@@ -24,8 +25,14 @@ class HomeScreen extends StatelessWidget {
       children: [
         Row(children: [
           Expanded(
-            child: Text('${st.petName} · ${Species.stageNames[c.stage]}',
-                style: Theme.of(context).textTheme.titleLarge),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${st.petName} · ${Species.stageNames[c.stage]}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge),
+              if (st.branch != null)
+                Text('${st.branch!.branchLabel} 갈래', style: Theme.of(context).textTheme.bodySmall),
+            ]),
           ),
           CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
           const SizedBox(width: 8),

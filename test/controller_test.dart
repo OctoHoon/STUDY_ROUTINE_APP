@@ -102,4 +102,29 @@ void main() {
     expect(s.tasks.last.title, '독서');
     expect(s.species, Species.rabbit);
   });
+
+  test('청소년이 되는 순간 많이 기록한 분류로 갈래가 정해진다', () async {
+    final study = c.state.tasks[0];
+    final stretch = c.state.tasks[1];
+    c.state.sessions.add(SessionRecord(
+        taskId: stretch.id,
+        start: DateTime(2026, 12, 1, 9),
+        end: DateTime(2026, 12, 1, 10),
+        creditedMinutes: 60,
+        seeds: 60));
+    c.state.sunshine = 2990; // 토끼 청소년 기준 3000 직전
+    await c.start(study.id);
+    now = now.add(const Duration(minutes: 20));
+    final r = await c.stop();
+    expect(r!.stageAfter, 3);
+    expect(r.newBranch, TaskCategory.exercise); // 운동 60분 > 학습 20분
+    expect(c.state.branch, TaskCategory.exercise);
+
+    // 한 번 정해진 갈래는 바뀌지 않는다.
+    await c.start(study.id);
+    now = now.add(const Duration(minutes: 120));
+    final r2 = await c.stop();
+    expect(r2!.newBranch, isNull);
+    expect(c.state.branch, TaskCategory.exercise);
+  });
 }

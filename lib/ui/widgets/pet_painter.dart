@@ -57,7 +57,7 @@ class PetPainter extends CustomPainter {
     }
 
     // 단계가 오를수록 커진다.
-    final scale = [0.0, 0.55, 0.75, 0.95][stage];
+    final scale = [0.0, 0.5, 0.65, 0.8, 0.95][stage.clamp(0, 4)];
     final r = size.width * 0.28 * scale;
     final cy = ground - r * breathe - bounce;
 
@@ -70,7 +70,7 @@ class PetPainter extends CustomPainter {
       canvas.drawCircle(Offset(cx, cy), r, line);
     }
     _face(canvas, cx, cy, r, line);
-    if (stage == 3) _crown(canvas, cx, cy - r * (species == Species.slime ? 0.9 : 1.05), r);
+    if (stage == Species.adultStage) _crown(canvas, cx, cy - r * (species == Species.slime ? 0.9 : 1.05), r);
     _prop(canvas, cx, cy, r);
     canvas.restore();
   }

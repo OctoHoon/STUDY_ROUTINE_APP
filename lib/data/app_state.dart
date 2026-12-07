@@ -11,6 +11,7 @@ class AppState {
     this.petName,
     this.seeds = 0,
     this.sunshine = 0,
+    this.branch,
     List<TaskItem>? tasks,
     List<SessionRecord>? sessions,
     this.active,
@@ -28,6 +29,9 @@ class AppState {
   String? petName;
   int seeds;
   int sunshine;
+
+  /// 정해진 진화 갈래. 청소년이 되기 전에는 null.
+  TaskCategory? branch;
   final List<TaskItem> tasks;
   final List<SessionRecord> sessions;
   ActiveSession? active;
@@ -50,6 +54,7 @@ class AppState {
         'petName': petName,
         'seeds': seeds,
         'sunshine': sunshine,
+        'branch': branch?.name,
         'tasks': tasks.map((t) => t.toJson()).toList(),
         'sessions': sessions.map((s) => s.toJson()).toList(),
         'active': active?.toJson(),
@@ -69,6 +74,7 @@ class AppState {
       petName: j['petName'] as String?,
       seeds: (j['seeds'] as int?) ?? 0,
       sunshine: (j['sunshine'] as int?) ?? 0,
+      branch: j['branch'] == null ? null : TaskCategory.fromName(j['branch'] as String),
       tasks: list('tasks', TaskItem.fromJson),
       sessions: list('sessions', SessionRecord.fromJson),
       active: j['active'] == null

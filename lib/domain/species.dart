@@ -10,14 +10,19 @@ enum Species {
   final String difficulty;
   final double multiplier;
 
-  /// 알→아기, 아기→성장, 성장→완전체에 필요한 누적 햇살(배율 1.0 기준).
-  static const List<int> baseThresholds = [300, 3000, 12000];
-  static const List<String> stageNames = ['알', '아기', '성장', '완전체'];
+  /// 알→아기→어린이→청소년→어른에 필요한 누적 햇살(배율 1.0 기준).
+  /// 기록 1시간 / 10시간 / 50시간 / 200시간. 알은 첫날 바로 깬다.
+  static const List<int> baseThresholds = [60, 600, 3000, 12000];
+  static const List<String> stageNames = ['알', '아기', '어린이', '청소년', '어른'];
+
+  /// 이 단계에 처음 오를 때 진화 갈래가 정해진다(어린이 → 청소년).
+  static const int branchStage = 3;
+  static const int adultStage = 4;
 
   List<int> get thresholds =>
       baseThresholds.map((t) => (t * multiplier).round()).toList();
 
-  /// 누적 햇살로 단계(0=알 … 3=완전체)를 구한다.
+  /// 누적 햇살로 단계(0=알 … 4=어른)를 구한다.
   int stageFor(int sunshine) {
     var stage = 0;
     for (final t in thresholds) {
@@ -26,7 +31,7 @@ enum Species {
     return stage;
   }
 
-  /// 다음 단계까지의 진행률(0~1). 완전체면 1.
+  /// 다음 단계까지의 진행률(0~1). 어른이면 1.
   double progressFor(int sunshine) {
     final stage = stageFor(sunshine);
     if (stage >= thresholds.length) return 1;

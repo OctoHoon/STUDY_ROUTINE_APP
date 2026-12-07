@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
+import '../../domain/branch.dart';
 import '../../domain/mood.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
@@ -19,6 +20,7 @@ Future<void> showRewardDialog(
     if (r.reward.goalBonusSeeds > 0) '목표 달성 보너스 $seedIcon ${r.reward.goalBonusSeeds}',
     if (r.attendanceSeeds > 0) '출석 도장 $seedIcon ${r.attendanceSeeds}',
     if (r.streakSeeds > 0) '7일 연속 출석 $seedIcon ${r.streakSeeds}',
+    if (r.newBranch != null) '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!',
     if (r.welcomeBackSeeds > 0) '다시 와 줘서 고마워 선물 $seedIcon ${r.welcomeBackSeeds}',
   ];
   return showDialog(

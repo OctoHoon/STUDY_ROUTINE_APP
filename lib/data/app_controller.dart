@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/branch.dart';
 import '../domain/models.dart';
 import '../domain/mood.dart';
 import '../domain/rules.dart';
@@ -19,6 +20,7 @@ class StopResult {
     required this.welcomeBackSeeds,
     required this.stageBefore,
     required this.stageAfter,
+    this.newBranch,
   });
 
   final SessionReward reward;
@@ -28,6 +30,9 @@ class StopResult {
   final int welcomeBackSeeds;
   final int stageBefore;
   final int stageAfter;
+
+  /// 이번 기록으로 갈래가 정해졌다면 그 갈래.
+  final TaskCategory? newBranch;
 
   int get totalSeeds =>
       reward.seeds + attendanceSeeds + streakSeeds + welcomeBackSeeds;
@@ -125,6 +130,16 @@ class AppController extends ChangeNotifier {
 
   int get stage => state.species?.stageFor(state.sunshine) ?? 0;
 
+  /// 지금까지 분류별로 인정된 기록 분.
+  Map<TaskCategory, int> minutesByCategory() {
+    final m = <TaskCategory, int>{};
+    for (final s in state.sessions) {
+      final c = taskById(s.taskId)?.category ?? TaskCategory.life;
+      m[c] = (m[c] ?? 0) + s.creditedMinutes;
+    }
+    return m;
+  }
+
   bool get isVacationToday => state.vacations.contains(todayKey);
 
   Mood get mood => computeMood(
@@ -204,6 +219,12 @@ class AppController extends ChangeNotifier {
     state.seeds += reward.seeds + attendance + streakBonus + welcome;
     state.sunshine += reward.sunshine;
     state.active = null;
+
+    TaskCategory? newBranch;
+    if (state.branch == null && stage >= Species.branchStage) {
+      newBranch = decideBranch(minutesByCategory());
+      state.branch = newBranch;
+    }
     await _commit();
 
     return StopResult(
@@ -214,6 +235,7 @@ class AppController extends ChangeNotifier {
       welcomeBackSeeds: welcome,
       stageBefore: stageBefore,
       stageAfter: stage,
+      newBranch: newBranch,
     );
   }
 

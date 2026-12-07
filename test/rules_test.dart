@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:haru_sprout/domain/branch.dart';
+import 'package:haru_sprout/domain/models.dart';
 import 'package:haru_sprout/domain/mood.dart';
 import 'package:haru_sprout/domain/rules.dart';
 import 'package:haru_sprout/domain/species.dart';
@@ -47,18 +49,20 @@ void main() {
 
   group('Species', () {
     test('종별 배율로 진화 기준이 달라진다', () {
-      expect(Species.rabbit.thresholds, [300, 3000, 12000]);
-      expect(Species.cat.thresholds, [450, 4500, 18000]);
-      expect(Species.slime.thresholds, [750, 7500, 30000]);
+      expect(Species.rabbit.thresholds, [60, 600, 3000, 12000]);
+      expect(Species.cat.thresholds, [90, 900, 4500, 18000]);
+      expect(Species.slime.thresholds, [150, 1500, 7500, 30000]);
     });
 
     test('단계와 진행률', () {
       expect(Species.rabbit.stageFor(0), 0);
-      expect(Species.rabbit.stageFor(300), 1);
-      expect(Species.rabbit.stageFor(12000), 3);
-      expect(Species.rabbit.progressFor(150), closeTo(0.5, 1e-9));
+      expect(Species.rabbit.stageFor(60), 1);
+      expect(Species.rabbit.stageFor(3000), 3);
+      expect(Species.rabbit.stageFor(12000), 4);
+      expect(Species.rabbit.progressFor(30), closeTo(0.5, 1e-9));
       expect(Species.rabbit.progressFor(20000), 1);
-      expect(Species.slime.stageFor(700), 0);
+      expect(Species.slime.stageFor(140), 0);
+      expect(Species.stageNames.length, 5);
     });
   });
 
@@ -75,5 +79,10 @@ void main() {
       expect(fullnessFor(60), 50);
       expect(fullnessFor(500), 100);
     });
+  });
+
+  test('갈래는 가장 많이 기록한 분류로 정해진다', () {
+    expect(decideBranch({TaskCategory.study: 100, TaskCategory.exercise: 300}), TaskCategory.exercise);
+    expect(decideBranch({}), TaskCategory.study);
   });
 }

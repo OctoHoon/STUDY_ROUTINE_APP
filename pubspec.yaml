@@ -60,6 +60,14 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/ui/
+    - assets/rooms/
+    - assets/pets/cat/
+    - assets/pets/cat/adult/
+    - assets/pets/rabbit/
+    - assets/pets/slime/
+
   fonts:
     - family: GowunDodum
       fonts:

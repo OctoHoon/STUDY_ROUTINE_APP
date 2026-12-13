@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
+import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../widgets/currency.dart';
-import '../widgets/pet_painter.dart';
-import '../widgets/room_view.dart';
+import '../widgets/day_clock.dart';
+import '../widgets/pet_sprite.dart';
+import '../widgets/room_stage.dart';
 import 'day_close_sheet.dart';
 
-/// 집 화면: 방 안의 캐릭터, 가훈 액자, 씨앗·햇살.
+/// 집 화면: 방, 하루 시계, 오늘 할 일 칩.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.controller, required this.onGoTasks});
   final AppController controller;
@@ -19,88 +21,131 @@ class HomeScreen extends StatelessWidget {
     final c = controller;
     final st = c.state;
     final species = st.species!;
+    final stage = c.stage;
     final next = species.nextThreshold(st.sunshine);
+    final segs = c.todaySegments();
+    final byCat = <TaskCategory, int>{};
+    for (final (cat, m) in segs) {
+      byCat[cat] = (byCat[cat] ?? 0) + m;
+    }
+    final goalByCat = <TaskCategory, int>{};
+    for (final t in st.tasks) {
+      goalByCat[t.category] = (goalByCat[t.category] ?? 0) + t.targetMinutes;
+    }
+    String hm(int m) => m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : '$m분';
+    final sub = [
+      species.label,
+      if (st.branch != null) '${st.branch!.branchLabel} 갈래',
+      '출석 ${c.streak}일째',
+    ].join(' · ');
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
       children: [
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${st.petName} · ${Species.stageNames[c.stage]}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge),
-              if (st.branch != null)
-                Text('${st.branch!.branchLabel} 갈래', style: Theme.of(context).textTheme.bodySmall),
-            ]),
-          ),
-          CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
-          const SizedBox(width: 8),
-          CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
-        ]),
-        const SizedBox(height: 12),
-        AspectRatio(
-          aspectRatio: 1,
-          child: LayoutBuilder(builder: (context, box) {
-            final w = box.maxWidth;
-            return Stack(children: [
-              Positioned.fill(child: CustomPaint(painter: RoomPainter())),
-              Positioned(
-                left: w * 0.12,
-                top: w * 0.20,
-                child: MottoFrame(
-                  text: st.goal!,
-                  onTap: () => _editGoal(context),
-                ),
-              ),
-              Positioned(
-                left: w * 0.5 - w * 0.22,
-                top: w * 0.42,
-                child: PetView(
-                  species: species,
-                  stage: c.stage,
-                  mood: c.mood,
-                  size: w * 0.44,
-                ),
-              ),
-            ]);
-          }),
+        RoomStage(
+          species: species,
+          stage: stage,
+          motto: st.goal,
+          onMottoTap: () => _editGoal(context),
+          bubble: c.mood.line,
         ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              const Text('💬 '),
-              Expanded(child: Text(c.mood.line)),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 8),
-        _Gauge(
-          label: next == null ? '완전체까지 다 자랐어요' : '다음 진화까지 ${next - st.sunshine} 햇살',
-          value: species.progressFor(st.sunshine),
-          color: const Color(0xFFFFC94D),
-        ),
-        const SizedBox(height: 8),
-        _Gauge(label: '포만감 ${c.fullness}%', value: c.fullness / 100, color: const Color(0xFFF4A6B7)),
-        const SizedBox(height: 8),
-        Text('오늘 기록 ${c.creditedToday}분 · 연속 출석 ${c.streak}일',
-            style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: onGoTasks,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('할 일 시작하기'),
+        Container(height: 2, color: inkColor),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${st.petName} · ${Species.stageNames[stage]}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 19, color: inkColor)),
+                Text(sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+              ]),
             ),
+            CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
+            const SizedBox(width: 6),
+            CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+          child: Row(children: [
+            DayClock(
+              size: 190,
+              parts: [for (final (cat, m) in segs) ClockPart(m.toDouble(), cat)],
+              goalMinutes: c.todayGoalMinutes,
+              label: hm(c.creditedToday),
+              sublabel: '오늘 / ${hm(c.todayGoalMinutes)}',
+              petAsset: petFacingAsset(species, stage, 'east'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final cat in TaskCategory.values)
+                  if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: categoryColors[cat],
+                            border: Border.all(color: inkColor, width: 2),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '${cat.label} ${byCat[cat] ?? 0} / ${goalByCat[cat] ?? 0}분'
+                            '${(byCat[cat] ?? 0) >= (goalByCat[cat] ?? 1 << 30) ? ' ✓' : ''}',
+                            style: const TextStyle(fontSize: 12, color: inkColor),
+                          ),
+                        ),
+                      ]),
+                    ),
+                const SizedBox(height: 4),
+                Text('한 바퀴 = 오늘 목표 ${hm(c.todayGoalMinutes)}',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                Text(next == null ? '다 자랐어요' : '다음 진화까지 햇살 ${next - st.sunshine}',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+              ]),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Row(children: [
+            const Text('오늘 할 일', style: TextStyle(fontSize: 15, color: inkColor)),
+            const Spacer(),
+            TextButton(onPressed: onGoTasks, child: const Text('편집')),
+            TextButton(onPressed: () => showDayCloseSheet(context, c), child: const Text('하루 마감')),
+          ]),
+        ),
+        SizedBox(
+          height: 52,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: st.tasks.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (context, i) {
+              final t = st.tasks[i];
+              final done = c.taskCreditedToday(t.id);
+              return _TaskChip(
+                key: Key('taskChip-${t.id}'),
+                task: t,
+                doneMinutes: done,
+                onPlay: () => c.start(t.id),
+              );
+            },
           ),
-          const SizedBox(width: 8),
-          OutlinedButton(
-            onPressed: () => showDayCloseSheet(context, c),
-            child: const Text('하루 마감'),
-          ),
-        ]),
+        ),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -122,26 +167,52 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _Gauge extends StatelessWidget {
-  const _Gauge({required this.label, required this.value, required this.color});
-  final String label;
-  final double value;
-  final Color color;
+class _TaskChip extends StatelessWidget {
+  const _TaskChip({super.key, required this.task, required this.doneMinutes, required this.onPlay});
+  final TaskItem task;
+  final int doneMinutes;
+  final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-      const SizedBox(height: 4),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: LinearProgressIndicator(
-          value: value.clamp(0, 1),
-          minHeight: 10,
-          color: color,
-          backgroundColor: color.withValues(alpha: 0.2),
+    final col = categoryColors[task.category]!;
+    final complete = doneMinutes >= task.targetMinutes;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onPlay,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: inkColor, width: 2),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [BoxShadow(offset: Offset(0, 2), color: inkColor)],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: complete ? const Color(0xFFDDDDDD) : col,
+                shape: BoxShape.circle,
+                border: Border.all(color: inkColor, width: 2),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: Center(child: PixelImage(playIcon, size: 14)),
+              ),
+            ),
+            const SizedBox(width: 7),
+            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(task.title, style: const TextStyle(fontSize: 13, color: inkColor)),
+              Text(complete ? '완료 · $doneMinutes분' : '$doneMinutes / ${task.targetMinutes}분',
+                  style: const TextStyle(fontSize: 10, color: Color(0xFF8A7A6A))),
+            ]),
+          ]),
         ),
       ),
-    ]);
+    );
   }
 }

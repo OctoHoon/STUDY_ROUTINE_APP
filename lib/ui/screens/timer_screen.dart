@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
-import '../widgets/pet_painter.dart';
+import '../../domain/models.dart';
+import '../widgets/currency.dart';
+import '../widgets/day_clock.dart';
+import '../widgets/pet_sprite.dart';
+import '../widgets/room_stage.dart';
 import 'reward_dialog.dart';
 
 /// 기록 중 화면. 캐릭터가 같은 활동을 한다.
@@ -73,62 +77,86 @@ class _TimerScreenState extends State<TimerScreen> {
     final a = c.state.active;
     if (a == null) return const SizedBox.shrink();
     final task = c.taskById(a.taskId);
+    final cat = task?.category ?? TaskCategory.life;
     final e = c.activeElapsed;
     String two(int n) => n.toString().padLeft(2, '0');
     final clock = '${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}';
     final species = c.state.species!;
+    final stage = species.stageFor(c.state.sunshine);
+    final segs = c.todaySegments();
+    final runMin = e.inSeconds / 60.0;
+    final doneToday = task == null ? 0 : c.taskCreditedToday(task.id);
+    final left = task == null ? 0 : task.targetMinutes - doneToday - e.inMinutes;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF4E0),
+      backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(children: [
-            Text('${task?.category.icon ?? ''} ${task?.title ?? '기록 중'}',
-                style: Theme.of(context).textTheme.titleLarge),
-            const Spacer(),
-            PetView(
-              species: species,
-              stage: species.stageFor(c.state.sunshine),
-              mood: c.mood,
-              activity: task?.category,
-              size: 220,
+        child: ListView(padding: EdgeInsets.zero, children: [
+          RoomStage(species: species, stage: stage, activity: cat, bubble: _bubbleFor(cat)),
+          Container(height: 2, color: inkColor),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(task?.title ?? '기록 중', style: const TextStyle(fontSize: 19, color: inkColor)),
+                  Text(
+                    '${cat.label} · ${left > 0 ? '목표까지 $left분' : '오늘 목표 달성!'}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                  ),
+                ]),
+              ),
+              CurrencyChip(icon: seedIcon, value: e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
+            ]),
+          ),
+          Center(
+            child: DayClock(
+              size: 260,
+              parts: [
+                for (final (k, m) in segs) ClockPart(m.toDouble(), k),
+                ClockPart(runMin, cat, running: true),
+              ],
+              goalMinutes: c.todayGoalMinutes,
+              label: clock,
+              sublabel: e.inMinutes < Rules.minCreditedMinutes
+                  ? '${Rules.minCreditedMinutes}분부터 보상'
+                  : '이번 기록 +${e.inMinutes}분',
+              petAsset: petFacingAsset(species, stage, 'east'),
             ),
-            const SizedBox(height: 16),
-            Text(clock,
-                key: const Key('clock'),
-                style: Theme.of(context)
-                    .textTheme
-                    .displayMedium
-                    ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-            const SizedBox(height: 8),
-            Text(
-              e.inMinutes < Rules.minCreditedMinutes
-                  ? '${Rules.minCreditedMinutes}분부터 보상을 받아요'
-                  : '지금 끝내면 씨앗 약 ${e.inMinutes}개',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const Spacer(),
-            Row(children: [
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Row(children: [
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => c.cancelActive(),
-                  child: const Text('기록 취소'),
+                  child: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('기록 취소', maxLines: 1)),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 flex: 2,
-                child: FilledButton.icon(
+                child: FilledButton(
                   key: const Key('stopButton'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFD24A),
+                    foregroundColor: inkColor,
+                    side: const BorderSide(color: inkColor, width: 2),
+                  ),
                   onPressed: _stop,
-                  icon: const Icon(Icons.stop),
-                  label: const Padding(padding: EdgeInsets.all(12), child: Text('끝내기')),
+                  child: const Padding(padding: EdgeInsets.all(12), child: Text('끝내기', style: TextStyle(fontSize: 16))),
                 ),
               ),
             ]),
-          ]),
-        ),
+          ),
+        ]),
       ),
     );
   }
+
+  String _bubbleFor(TaskCategory c) => switch (c) {
+        TaskCategory.study => '집중 중… 방해 금지!',
+        TaskCategory.exercise => '헉헉, 같이 달려요!',
+        TaskCategory.hobby => '오늘도 즐겁게!',
+        TaskCategory.life => '하나씩 해치우자!',
+      };
 }

@@ -140,6 +140,18 @@ class AppController extends ChangeNotifier {
     return m;
   }
 
+  /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 하루 시계 한 바퀴가 된다.
+  int get todayGoalMinutes {
+    final sum = state.tasks.fold<int>(0, (a, t) => a + t.targetMinutes);
+    return sum < 60 ? 60 : sum;
+  }
+
+  /// 오늘 기록을 끝낸 순서대로 (분류, 분). 하루 시계 조각이 된다.
+  List<(TaskCategory, int)> todaySegments() => [
+        for (final s in sessionsOn(todayKey).toList()..sort((a, b) => a.end.compareTo(b.end)))
+          if (s.creditedMinutes > 0) (taskById(s.taskId)?.category ?? TaskCategory.life, s.creditedMinutes),
+      ];
+
   bool get isVacationToday => state.vacations.contains(todayKey);
 
   Mood get mood => computeMood(

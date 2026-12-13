@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/storage.dart';
+import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -20,14 +21,14 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('startButton')));
     await tester.pump();
-    expect(find.text('임용고시 합격'), findsOneWidget); // 가훈 액자
+    expect(find.text('가훈 · 임용고시 합격'), findsOneWidget); // 가훈 액자
 
-    await tester.tap(find.text('오늘 할 일'));
+    await tester.tap(find.text('할 일'));
     await tester.pump();
     final firstTask = c.state.tasks.first.id;
     await tester.tap(find.byKey(Key('play-$firstTask')));
     await tester.pump();
-    expect(find.byKey(const Key('clock')), findsOneWidget);
+    expect(find.byKey(const Key('clockLabel')), findsOneWidget);
 
     now = now.add(const Duration(minutes: 25));
     await tester.pump(const Duration(seconds: 1));
@@ -38,5 +39,33 @@ void main() {
     expect(c.state.seeds, 35);
     await tester.tap(find.byKey(const Key('rewardOk')));
     await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('홈의 할 일 칩으로 바로 기록을 시작하고, 끝내면 하루 시계가 찬다', (tester) async {
+    await initializeDateFormatting('ko');
+    var now = DateTime(2026, 12, 7, 9);
+    final c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름이');
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(HaruApp(controller: c));
+    final t = c.state.tasks.first;
+    await tester.tap(find.byKey(Key('taskChip-${t.id}')));
+    await tester.pump();
+    expect(c.state.active?.taskId, t.id);
+    expect(find.byKey(const Key('clockLabel')), findsOneWidget);
+
+    now = now.add(const Duration(minutes: 30));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('stopButton')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('rewardOk')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(c.todaySegments().single.$2, 30);
+    expect(find.text('30분'), findsOneWidget); // 하루 시계 가운데
   });
 }

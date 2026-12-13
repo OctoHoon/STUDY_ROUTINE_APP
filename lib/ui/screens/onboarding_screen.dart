@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
-import '../../domain/mood.dart';
 import '../../domain/species.dart';
-import '../widgets/pet_painter.dart';
+import '../widgets/pet_sprite.dart';
 
 /// 첫 실행: 목표를 적고 알을 고른다.
 class OnboardingScreen extends StatefulWidget {
@@ -65,7 +64,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Column(children: [
-                            PetView(species: s, stage: 0, mood: Mood.normal, size: 80),
+                            PetSprite(species: s, stage: 0, size: 80),
                             Text(s.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                             Text('키우기 ${s.difficulty}', style: Theme.of(context).textTheme.bodySmall),
                           ]),

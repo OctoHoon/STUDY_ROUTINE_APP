@@ -9,11 +9,26 @@ String petStageAsset(Species s, int stage) =>
 /// 방향별 그림과 걷기 동작은 지금 어른 고양이만 있다.
 bool hasRigFor(Species s, int stage) => s == Species.cat && stage >= Species.adultStage;
 
+/// 동작 그림은 96px 상자 가운데에 맞춰 두었다(단계 그림은 64px).
+const rigBox = 96.0;
+const stageBox = 64.0;
+
+/// 어른 고양이 동작별 프레임 수.
+const rigAnimFrames = {
+  'walk_south': 9,
+  'walk_east': 9,
+  'study': 9,
+  'run': 9,
+  'rest': 9,
+  'read': 5,
+  'sleep': 9,
+};
+
 String petFacingAsset(Species s, int stage, String dir) =>
     hasRigFor(s, stage) ? 'assets/pets/cat/adult/$dir.png' : petStageAsset(s, stage);
 
-String petWalkFrame(String dir, int i) =>
-    'assets/pets/cat/adult/walk_${dir}_${(i % 9).toString().padLeft(3, '0')}.png';
+String petAnimFrame(String anim, int i) =>
+    'assets/pets/cat/adult/${anim}_${(i % rigAnimFrames[anim]!).toString().padLeft(3, '0')}.png';
 
 /// 도트를 흐리지 않게 그리는 그림.
 class PixelImage extends StatelessWidget {

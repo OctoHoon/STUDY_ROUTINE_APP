@@ -120,7 +120,7 @@ class _TimerScreenState extends State<TimerScreen> {
               sublabel: e.inMinutes < Rules.minCreditedMinutes
                   ? '${Rules.minCreditedMinutes}분부터 보상'
                   : '이번 기록 +${e.inMinutes}분',
-              petAsset: petFacingAsset(species, stage, 'east'),
+              petAsset: petStageAsset(species, stage),
             ),
           ),
           Padding(

@@ -11,28 +11,32 @@ import 'pet_sprite.dart';
 const roomPixelWidth = 488.0;
 const roomPixelHeight = 344.0;
 
-/// 펫이 서는 자리(방 그림 좌표, 64px 상자의 왼쪽 위)와 바라보는 방향.
+/// 펫이 서는 자리(방 그림 좌표, 64px 상자의 왼쪽 위)와 그 자리에서 하는 동작.
 class _Spot {
-  const _Spot(this.x, this.y, this.dir);
+  const _Spot(this.x, this.y, this.anim, this.dir);
   final double x, y;
+  final String? anim; // 어른 고양이 동작 이름. null이면 서 있기.
   final String dir;
 }
 
-const _idle = _Spot(190, 150, 'south');
+const _idle = _Spot(190, 150, null, 'south');
+const _bed = _Spot(282, 204, 'sleep', 'south');
 const _spots = {
-  TaskCategory.study: _Spot(160, 92, 'north'),
-  TaskCategory.exercise: _Spot(250, 78, 'east'),
-  TaskCategory.hobby: _Spot(150, 165, 'south'),
-  TaskCategory.life: _Spot(300, 175, 'south'),
+  TaskCategory.study: _Spot(160, 92, 'study', 'north'),
+  TaskCategory.exercise: _Spot(250, 130, 'run', 'east'),
+  TaskCategory.hobby: _Spot(150, 165, 'read', 'south'),
+  TaskCategory.life: _Spot(150, 165, 'read', 'south'),
 };
 
-/// 화면 폭에 꽉 맞춘 아이소메트릭 방. 활동 중이면 펫이 그 가구로 걸어간다.
+/// 화면 폭에 꽉 맞춘 아이소메트릭 방. 활동 중이면 펫이 그 가구로 걸어가 같은 동작을 한다.
+/// [sleeping]이면(휴가·밤) 침대에서 잔다.
 class RoomStage extends StatefulWidget {
   const RoomStage({
     super.key,
     required this.species,
     required this.stage,
     this.activity,
+    this.sleeping = false,
     this.motto,
     this.onMottoTap,
     this.bubble,
@@ -41,6 +45,7 @@ class RoomStage extends StatefulWidget {
   final Species species;
   final int stage;
   final TaskCategory? activity;
+  final bool sleeping;
   final String? motto;
   final VoidCallback? onMottoTap;
   final String? bubble;
@@ -55,14 +60,16 @@ class _RoomStageState extends State<RoomStage> {
   Timer? _arrive;
   int _frame = 0;
   bool _moving = false;
-  String _walkDir = 'east';
+  String _walkDir = 'walk_east';
 
-  _Spot get _target => widget.activity == null ? _idle : _spots[widget.activity]!;
+  _Spot _spotFor(TaskCategory? a, bool sleeping) =>
+      a != null ? _spots[a]! : (sleeping ? _bed : _idle);
+  _Spot get _target => _spotFor(widget.activity, widget.sleeping);
 
   @override
   void initState() {
     super.initState();
-    _frames = Timer.periodic(const Duration(milliseconds: 110), (_) {
+    _frames = Timer.periodic(const Duration(milliseconds: 120), (_) {
       if (mounted) setState(() => _frame++);
     });
   }
@@ -70,9 +77,9 @@ class _RoomStageState extends State<RoomStage> {
   @override
   void didUpdateWidget(RoomStage old) {
     super.didUpdateWidget(old);
-    if (old.activity != widget.activity) {
-      final from = old.activity == null ? _idle : _spots[old.activity]!;
-      _walkDir = _target.y > from.y ? 'south' : 'east';
+    final from = _spotFor(old.activity, old.sleeping);
+    if (from != _target) {
+      _walkDir = _target.y > from.y ? 'walk_south' : 'walk_east';
       _moving = true;
       _arrive?.cancel();
       _arrive = Timer(_walk, () {
@@ -88,6 +95,18 @@ class _RoomStageState extends State<RoomStage> {
     super.dispose();
   }
 
+  /// 서 있을 때는 가끔(약 8초마다) 기지개를 켠다.
+  String _rigAsset(_Spot t) {
+    if (_moving) return petAnimFrame(_walkDir, _frame);
+    if (t.anim != null) {
+      final slow = t.anim == 'sleep' ? _frame ~/ 2 : _frame;
+      return petAnimFrame(t.anim!, slow);
+    }
+    final cycle = _frame % 66;
+    if (cycle < rigAnimFrames['rest']!) return petAnimFrame('rest', cycle);
+    return petFacingAsset(widget.species, widget.stage, t.dir);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
@@ -97,14 +116,12 @@ class _RoomStageState extends State<RoomStage> {
       final s = widget.species;
       final st = widget.stage;
       final rig = hasRigFor(s, st);
-      // 걷기 프레임은 84px 상자, 서 있는 그림은 64px 상자라서 크기를 맞춘다.
-      final walking = rig && _moving;
-      final boxPx = walking ? 84.0 : 64.0;
-      final asset = walking ? petWalkFrame(_walkDir, _frame) : petFacingAsset(s, st, t.dir);
-      // 단계 그림만 있는 펫은 통통 튀는 느낌을 준다.
-      final bob = rig ? 0.0 : ((_frame ~/ 4) % 2 == 0 ? 0.0 : -2.0);
+      final boxPx = rig ? rigBox : stageBox;
+      final asset = rig ? _rigAsset(t) : petStageAsset(s, st);
+      // 단계 그림만 있는 펫은 통통 튀는 느낌을 준다. 자는 중이면 가만히 있는다.
+      final bob = rig || t.anim == 'sleep' ? 0.0 : ((_frame ~/ 4) % 2 == 0 ? 0.0 : -2.0);
       final petSize = boxPx * scale;
-      final offset = (boxPx - 64) / 2 * scale;
+      final offset = (boxPx - stageBox) / 2 * scale;
       return SizedBox(
         height: h + 24,
         child: Stack(clipBehavior: Clip.none, children: [
@@ -131,7 +148,7 @@ class _RoomStageState extends State<RoomStage> {
             duration: _walk,
             curve: Curves.easeInOut,
             left: t.x * scale - offset,
-            top: 20 + t.y * scale - offset * 2 + bob * scale,
+            top: 20 + t.y * scale - offset + bob * scale,
             child: PixelImage(asset, size: petSize),
           ),
           if (widget.motto != null)
@@ -145,9 +162,9 @@ class _RoomStageState extends State<RoomStage> {
             AnimatedPositioned(
               duration: _walk,
               curve: Curves.easeInOut,
-              left: (t.x * scale + petSize * 0.3).clamp(4, box.maxWidth - 190),
+              left: (t.x * scale + stageBox * scale * 0.3).clamp(4, box.maxWidth - 190),
               top: 20 + t.y * scale - 26,
-              child: _Bubble(text: widget.bubble!),
+              child: _Bubble(text: t.anim == 'sleep' ? 'Zzz…' : widget.bubble!),
             ),
         ]),
       );

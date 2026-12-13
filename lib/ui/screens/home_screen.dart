@@ -48,6 +48,7 @@ class HomeScreen extends StatelessWidget {
           motto: st.goal,
           onMottoTap: () => _editGoal(context),
           bubble: c.mood.line,
+          sleeping: c.isVacationToday || c.clock().hour >= 23 || c.clock().hour < 6,
         ),
         Container(height: 2, color: inkColor),
         Padding(
@@ -79,7 +80,7 @@ class HomeScreen extends StatelessWidget {
               goalMinutes: c.todayGoalMinutes,
               label: hm(c.creditedToday),
               sublabel: '오늘 / ${hm(c.todayGoalMinutes)}',
-              petAsset: petFacingAsset(species, stage, 'east'),
+              petAsset: petStageAsset(species, stage),
             ),
             const SizedBox(width: 8),
             Expanded(

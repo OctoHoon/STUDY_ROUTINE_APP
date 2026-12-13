@@ -18,11 +18,13 @@ class AppState {
     Set<String>? stamps,
     Set<String>? vacations,
     Set<String>? feedbackDays,
+    Map<String, String>? notes,
   })  : tasks = tasks ?? [],
         sessions = sessions ?? [],
         stamps = stamps ?? {},
         vacations = vacations ?? {},
-        feedbackDays = feedbackDays ?? {};
+        feedbackDays = feedbackDays ?? {},
+        notes = notes ?? {};
 
   String? goal;
   Species? species;
@@ -45,6 +47,9 @@ class AppState {
   /// "오늘은 못 했어요" 피드백을 남긴 날.
   final Set<String> feedbackDays;
 
+  /// 날짜별 한 줄 일기(yyyy-MM-dd → 글).
+  final Map<String, String> notes;
+
   bool get onboarded => goal != null && species != null;
 
   String toJsonString() => jsonEncode({
@@ -61,6 +66,7 @@ class AppState {
         'stamps': stamps.toList(),
         'vacations': vacations.toList(),
         'feedbackDays': feedbackDays.toList(),
+        'notes': notes,
       });
 
   factory AppState.fromJsonString(String s) {
@@ -83,6 +89,7 @@ class AppState {
       stamps: set('stamps'),
       vacations: set('vacations'),
       feedbackDays: set('feedbackDays'),
+      notes: ((j['notes'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as String)),
     );
   }
 }

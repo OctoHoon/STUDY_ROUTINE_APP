@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
+import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
@@ -67,5 +68,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(c.todaySegments().single.$2, 30);
     expect(find.text('30분'), findsOneWidget); // 하루 시계 가운데
+  });
+
+  testWidgets('기록 달력: 도장 찍힌 날을 누르면 그날 기록이 보이고 한 줄 일기를 남긴다', (tester) async {
+    await initializeDateFormatting('ko');
+    var now = DateTime(2026, 12, 7, 9);
+    final c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: '매일 한 걸음', species: Species.rabbit, petName: '모찌');
+    final t = c.state.tasks.first;
+    await c.start(t.id);
+    now = now.add(const Duration(minutes: 40));
+    await c.stop();
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(HaruApp(controller: c));
+    await tester.tap(find.text('기록'));
+    await tester.pump();
+    expect(c.state.stamps, contains('2026-12-07'));
+    await tester.tap(find.byKey(const Key('day-2026-12-07')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text(t.title), findsWidgets);
+    expect(find.text('40분'), findsWidgets);
+    await tester.enterText(find.byKey(const Key('noteField')), '  단어 100개 외움  ');
+    await tester.tap(find.byKey(const Key('saveNote')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(c.noteOn('2026-12-07'), '단어 100개 외움');
+    expect(find.byIcon(Icons.edit_note), findsOneWidget);
+    // 저장 형식 호환: 다시 읽어도 일기가 남는다.
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.notes['2026-12-07'], '단어 100개 외움');
   });
 }

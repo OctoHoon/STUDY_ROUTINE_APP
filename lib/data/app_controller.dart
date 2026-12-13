@@ -147,10 +147,30 @@ class AppController extends ChangeNotifier {
   }
 
   /// 오늘 기록을 끝낸 순서대로 (분류, 분). 하루 시계 조각이 된다.
-  List<(TaskCategory, int)> todaySegments() => [
-        for (final s in sessionsOn(todayKey).toList()..sort((a, b) => a.end.compareTo(b.end)))
+  List<(TaskCategory, int)> todaySegments() => segmentsOn(todayKey);
+
+  /// 그날 기록을 끝낸 순서대로 정렬한 기록.
+  List<SessionRecord> sortedSessionsOn(String day) =>
+      sessionsOn(day).toList()..sort((a, b) => a.end.compareTo(b.end));
+
+  /// 그날 하루 시계 조각 (분류, 분).
+  List<(TaskCategory, int)> segmentsOn(String day) => [
+        for (final s in sortedSessionsOn(day))
           if (s.creditedMinutes > 0) (taskById(s.taskId)?.category ?? TaskCategory.life, s.creditedMinutes),
       ];
+
+  String noteOn(String day) => state.notes[day] ?? '';
+
+  /// 한 줄 일기를 저장한다. 빈 글이면 지운다.
+  Future<void> setNote(String day, String text) async {
+    final t = text.trim();
+    if (t.isEmpty) {
+      state.notes.remove(day);
+    } else {
+      state.notes[day] = t.length > 100 ? t.substring(0, 100) : t;
+    }
+    await _commit();
+  }
 
   bool get isVacationToday => state.vacations.contains(todayKey);
 

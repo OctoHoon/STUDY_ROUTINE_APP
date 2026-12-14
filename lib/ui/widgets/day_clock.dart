@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../data/app_controller.dart';
 import '../../domain/models.dart';
+import '../../domain/species.dart';
 import 'currency.dart';
 import 'pet_sprite.dart';
 
@@ -14,74 +17,118 @@ const categoryColors = {
   TaskCategory.life: Color(0xFFF0A868),
 };
 
-/// 시계의 한 조각: 기록한 순서대로 이어 붙는다.
+/// 시계의 한 조각: 실제로 기록한 시간대(0~24시).
 class ClockPart {
-  const ClockPart(this.minutes, this.category, {this.running = false});
-  final double minutes;
+  const ClockPart(this.startHour, this.endHour, this.category, {this.running = false});
+  final double startHour;
+  final double endHour;
   final TaskCategory category;
   final bool running;
+
+  static double hourOf(DateTime t, DateTime day0) => t.difference(day0).inSeconds / 3600.0;
 }
 
-/// 하루 시계. 한 바퀴 = 오늘 목표 합계. 시침 끝 테두리에서 펫이 달린다.
-class DayClock extends StatelessWidget {
+/// 24시간 하루 시계. 0시가 위, 12시가 아래. 기록한 시간대만 활동 색으로 칠하고,
+/// 지금 시각을 가리키는 바늘 끝 테두리에서 펫이 시계 방향으로 달린다.
+/// [nowHour]가 없으면(지난 날) 바늘 없이 펫이 맨 위에 앉아 있다.
+class DayClock extends StatefulWidget {
   const DayClock({
     super.key,
     required this.parts,
-    required this.goalMinutes,
     required this.label,
     required this.sublabel,
-    required this.petAsset,
+    required this.species,
+    required this.stage,
+    this.nowHour,
+    this.done = false,
     this.size = 210,
   });
 
   final List<ClockPart> parts;
-  final int goalMinutes;
   final String label;
   final String sublabel;
-  final String petAsset;
+  final Species species;
+  final int stage;
+  final double? nowHour;
+  final bool done;
   final double size;
 
   @override
+  State<DayClock> createState() => _DayClockState();
+}
+
+class _DayClockState extends State<DayClock> {
+  Timer? _timer;
+  int _frame = 0;
+
+  String get _anim => widget.stage == 0 ? 'wobble' : 'walk_east';
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 130), (_) {
+      if (mounted && widget.nowHour != null) setState(() => _frame++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final total = parts.fold<double>(0, (a, p) => a + p.minutes);
-    final frac = goalMinutes <= 0 ? 0.0 : total / goalMinutes;
-    final ang = 2 * math.pi * math.min(frac, 1.0);
+    final size = widget.size;
     final c = size / 2;
     final r = size * 0.40;
-    final petR = r + 14;
-    final petSize = size * 0.26;
+    final h = widget.nowHour ?? 0;
+    final ang = 2 * math.pi * h / 24;
+    final petR = r + 13;
+    final petSize = size * 0.36;
     final px = c + petR * math.sin(ang);
     final py = c - petR * math.cos(ang);
-    final done = frac >= 1;
+    // 시계 방향으로 돌 때 6~18시 쪽(아래 반)에서는 왼쪽으로 달린다.
+    final facingLeft = h >= 6 && h < 18;
+    final s = widget.species, st = widget.stage;
+    final running = widget.nowHour != null && hasAnim(s, st, _anim);
+    final asset = running
+        ? petAnimFrame(s, st, _anim, _frame)
+        : petFacingAsset(s, st, widget.nowHour == null ? 'south' : 'east');
+    Widget pet = PixelImage(asset, size: petSize);
+    if (facingLeft && widget.nowHour != null) {
+      pet = Transform.flip(flipX: true, child: pet);
+    }
     return SizedBox(
       width: size,
       height: size + 10,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
-          child: CustomPaint(painter: _ClockPainter(parts, goalMinutes, done)),
+          child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done)),
         ),
         Positioned(
           left: c - r * 0.32,
-          top: c - r * 0.30,
+          top: c - r * 0.28,
           width: r * 0.64,
-          height: r * 0.60,
+          height: r * 0.56,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FittedBox(
-              child: Text(label,
-                  key: const Key('clockLabel'),
-                  style: TextStyle(fontSize: size * 0.085, color: inkColor)),
+              child: Text(widget.label,
+                  key: const Key('clockLabel'), style: TextStyle(fontSize: size * 0.075, color: inkColor)),
             ),
             FittedBox(
-              child: Text(done ? '목표 달성!' : sublabel,
+              child: Text(widget.done ? '목표 달성!' : widget.sublabel,
                   style: TextStyle(
-                      fontSize: size * 0.05, color: done ? const Color(0xFFC98A00) : const Color(0xFF8A7A6A))),
+                      fontSize: size * 0.05,
+                      color: widget.done ? const Color(0xFFC98A00) : const Color(0xFF8A7A6A))),
             ),
           ]),
         ),
+        // 펫 그림은 96칸 상자에 발이 88칸쯤 오도록 들어 있다.
         Positioned(
           left: px - petSize / 2,
-          top: py - petSize * 0.8,
-          child: PixelImage(petAsset, size: petSize),
+          top: py - petSize * 88 / 96,
+          child: IgnorePointer(child: pet),
         ),
       ]),
     );
@@ -89,9 +136,9 @@ class DayClock extends StatelessWidget {
 }
 
 class _ClockPainter extends CustomPainter {
-  _ClockPainter(this.parts, this.goal, this.done);
+  _ClockPainter(this.parts, this.nowHour, this.done);
   final List<ClockPart> parts;
-  final int goal;
+  final double? nowHour;
   final bool done;
 
   @override
@@ -103,6 +150,7 @@ class _ClockPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     Offset at(double rad, double a) => c + Offset(rad * math.sin(a), -rad * math.cos(a));
+    double angOf(double hour) => 2 * math.pi * hour / 24;
 
     // 종 두 개와 손잡이, 발.
     for (final sx in [-1.0, 1.0]) {
@@ -125,53 +173,78 @@ class _ClockPainter extends CustomPainter {
     canvas.drawCircle(c, r + 12, Paint()..color = rim);
     canvas.drawCircle(c, r + 12, ink..strokeWidth = 4);
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFFAF0));
+
+    // 밤 시간(19시~6시)은 연보라로 깔아 둔다.
+    final rect = Rect.fromCircle(center: c, radius: r - 3);
+    final night = Paint()..color = const Color(0xFFF0ECFA);
+    canvas.drawArc(rect, angOf(19) - math.pi / 2, angOf(11), true, night);
+
+    // 기록한 시간대.
+    for (final p in parts) {
+      final sweep = angOf(p.endHour - p.startHour);
+      if (sweep <= 0) continue;
+      final a0 = angOf(p.startHour) - math.pi / 2;
+      final col = categoryColors[p.category]!;
+      canvas.drawArc(rect, a0, sweep, true, Paint()..color = p.running ? Color.lerp(col, Colors.white, 0.35)! : col);
+      canvas.drawArc(
+          rect,
+          a0,
+          sweep,
+          true,
+          Paint()
+            ..color = inkColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = p.running ? 1.2 : 1.8);
+    }
     canvas.drawCircle(c, r, ink..strokeWidth = 3);
 
-    // 기록 조각.
-    final rect = Rect.fromCircle(center: c, radius: r - 6);
-    var a = -math.pi / 2;
-    final g = goal <= 0 ? 1 : goal;
-    for (final p in parts) {
-      var sweep = 2 * math.pi * p.minutes / g;
-      if (a + sweep > 3 * math.pi / 2) sweep = 3 * math.pi / 2 - a; // 한 바퀴를 넘으면 자른다.
-      if (sweep <= 0) continue;
-      final col = categoryColors[p.category]!;
-      final fill = Paint()..color = p.running ? Color.lerp(col, Colors.white, 0.35)! : col;
-      canvas.drawArc(rect, a, sweep, true, fill);
-      canvas.drawArc(rect, a, sweep, true, Paint()
-        ..color = inkColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = p.running ? 1.5 : 2);
-      a += sweep;
-    }
-
-    // 5분 눈금.
-    final n = math.max(1, g ~/ 5);
-    for (var i = 0; i < n; i++) {
-      final ang = 2 * math.pi * i / n;
-      final big = i % 3 == 0;
-      canvas.drawLine(at(r - 2, ang), at(r - (big ? 9 : 5), ang), Paint()
+    // 1시간 눈금, 3시간마다 숫자.
+    for (var hh = 0; hh < 24; hh++) {
+      final a = angOf(hh.toDouble());
+      final big = hh % 3 == 0;
+      canvas.drawLine(at(r - 2, a), at(r - (big ? 9 : 5), a), Paint()
         ..color = inkColor
         ..strokeWidth = big ? 2.5 : 1.5);
+      if (big) {
+        final tp = TextPainter(
+          text: TextSpan(text: '$hh', style: TextStyle(fontSize: s.width * 0.05, color: inkColor)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, at(r - s.width * 0.085, a) - Offset(tp.width / 2, tp.height / 2));
+      }
     }
 
-    // 시침.
-    final end = a + math.pi / 2;
-    final hand0 = at(r * 0.42, end), hand1 = at(r - 4, end);
-    canvas.drawLine(hand0, hand1, Paint()
-      ..color = inkColor
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round);
-    canvas.drawLine(hand0, hand1, Paint()
-      ..color = const Color(0xFFFFD24A)
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round);
+    // 지금 시각 바늘.
+    if (nowHour != null) {
+      final a = angOf(nowHour!);
+      final hand0 = at(r * 0.36, a), hand1 = at(r - 4, a);
+      canvas.drawLine(hand0, hand1, Paint()
+        ..color = inkColor
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round);
+      canvas.drawLine(hand0, hand1, Paint()
+        ..color = const Color(0xFFFFD24A)
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round);
+    }
 
     // 가운데 판.
-    canvas.drawCircle(c, r * 0.42, Paint()..color = const Color(0xFFFFFAF0));
-    canvas.drawCircle(c, r * 0.42, ink..strokeWidth = 3);
+    canvas.drawCircle(c, r * 0.36, Paint()..color = const Color(0xFFFFFAF0));
+    canvas.drawCircle(c, r * 0.36, ink..strokeWidth = 3);
   }
 
   @override
   bool shouldRepaint(covariant _ClockPainter old) => true;
 }
+
+/// 그날의 기록 시간대를 시계 조각으로 바꾼다.
+List<ClockPart> clockPartsOn(AppController c, String day, {bool withActive = false}) {
+  final d0 = DateTime.parse(day);
+  return [
+    for (final (s, e, cat, running) in c.timeBlocksOn(day, withActive: withActive))
+      ClockPart(ClockPart.hourOf(s, d0), ClockPart.hourOf(e, d0), cat, running: running),
+  ];
+}
+
+/// 지금 시각(0~24시).
+double hourNowOf(DateTime t) => t.hour + t.minute / 60 + t.second / 3600;

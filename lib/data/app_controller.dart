@@ -141,7 +141,7 @@ class AppController extends ChangeNotifier {
     return m;
   }
 
-  /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 하루 시계 한 바퀴가 된다.
+  /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 홈 시계의 목표 %가 된다.
   int get todayGoalMinutes {
     final sum = state.tasks.fold<int>(0, (a, t) => a + t.targetMinutes);
     return sum < 60 ? 60 : sum;
@@ -159,6 +159,27 @@ class AppController extends ChangeNotifier {
         for (final s in sortedSessionsOn(day))
           if (s.creditedMinutes > 0) (taskById(s.taskId)?.category ?? TaskCategory.life, s.creditedMinutes),
       ];
+
+  /// 그날 실제로 기록한 시간대 (시작, 끝, 분류). 24시간 하루 시계에 칠한다.
+  /// 자정을 넘긴 기록은 그날 안쪽만 남긴다. [withActive]면 지금 기록 중인 것도 넣는다.
+  List<(DateTime, DateTime, TaskCategory, bool)> timeBlocksOn(String day, {bool withActive = false}) {
+    final d0 = DateTime.parse(day);
+    final d1 = d0.add(const Duration(days: 1));
+    final out = <(DateTime, DateTime, TaskCategory, bool)>[];
+    void add(DateTime a, DateTime b, String taskId, bool running) {
+      final s = a.isBefore(d0) ? d0 : a;
+      final e = b.isAfter(d1) ? d1 : b;
+      if (!e.isAfter(s)) return;
+      out.add((s, e, taskById(taskId)?.category ?? TaskCategory.life, running));
+    }
+    for (final r in state.sessions) {
+      add(r.start, r.end, r.taskId, false);
+    }
+    final a = state.active;
+    if (withActive && a != null) add(a.start, clock(), a.taskId, true);
+    out.sort((x, y) => x.$1.compareTo(y.$1));
+    return out;
+  }
 
   String noteOn(String day) => state.notes[day] ?? '';
 

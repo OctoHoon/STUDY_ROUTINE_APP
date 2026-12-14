@@ -123,13 +123,13 @@ class HomeScreen extends StatelessWidget {
             children: [
               DayClock(
                 size: 190,
-                parts: [
-                  for (final (cat, m) in segs) ClockPart(m.toDouble(), cat),
-                ],
-                goalMinutes: c.todayGoalMinutes,
+                parts: clockPartsOn(c, c.todayKey),
+                nowHour: hourNowOf(c.clock()),
+                done: c.creditedToday >= c.todayGoalMinutes,
                 label: hm(c.creditedToday),
-                sublabel: '오늘 / ${hm(c.todayGoalMinutes)}',
-                petAsset: petStageAsset(species, stage),
+                sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                species: species,
+                stage: stage,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -167,7 +167,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                     const SizedBox(height: 4),
                     Text(
-                      '한 바퀴 = 오늘 목표 ${hm(c.todayGoalMinutes)}',
+                      '오늘 목표 ${hm(c.todayGoalMinutes)} · 칠한 곳 = 기록한 시간',
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF8A7A6A),

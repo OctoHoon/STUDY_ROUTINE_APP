@@ -293,11 +293,12 @@ class _DaySheetState extends State<_DaySheet> {
           if (species != null)
             Center(
               child: DayClock(
-                parts: [for (final (cat, m) in c.segmentsOn(_key)) ClockPart(m.toDouble(), cat)],
-                goalMinutes: c.todayGoalMinutes,
+                parts: clockPartsOn(c, _key),
+                nowHour: _key == c.todayKey ? hourNowOf(c.clock()) : null,
+                species: species,
+                stage: c.stage,
                 label: _hm(total),
                 sublabel: '하루 기록',
-                petAsset: petStageAsset(species, c.stage),
                 size: 200,
               ),
             ),

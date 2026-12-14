@@ -182,4 +182,21 @@ void main() {
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.testMode, isTrue);
   });
+
+  test('24시간 시계: 실제 기록 시간대와 지금 기록 중인 시간이 들어간다', () async {
+    final task = c.state.tasks.first;
+    await c.start(task.id); // 9:00
+    now = now.add(const Duration(minutes: 30));
+    await c.stop();
+    now = DateTime(2026, 12, 7, 14);
+    await c.start(task.id);
+    now = DateTime(2026, 12, 7, 14, 15);
+    final blocks = c.timeBlocksOn('2026-12-07', withActive: true);
+    expect(blocks.length, 2);
+    expect(blocks[0].$1, DateTime(2026, 12, 7, 9));
+    expect(blocks[0].$2, DateTime(2026, 12, 7, 9, 30));
+    expect(blocks[0].$3, TaskCategory.study);
+    expect(blocks[1].$4, isTrue);
+    expect(c.timeBlocksOn('2026-12-07').length, 1);
+  });
 }

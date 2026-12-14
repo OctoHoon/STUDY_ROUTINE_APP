@@ -7,7 +7,6 @@ import '../../domain/rules.dart';
 import '../../domain/models.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
-import '../widgets/pet_sprite.dart';
 import '../widgets/room_stage.dart';
 import 'reward_dialog.dart';
 
@@ -83,8 +82,6 @@ class _TimerScreenState extends State<TimerScreen> {
     final clock = '${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}';
     final species = c.state.species!;
     final stage = species.stageFor(c.state.sunshine);
-    final segs = c.todaySegments();
-    final runMin = e.inSeconds / 60.0;
     final doneToday = task == null ? 0 : c.taskCreditedToday(task.id);
     final left = task == null ? 0 : task.targetMinutes - doneToday - e.inMinutes;
     return Scaffold(
@@ -116,16 +113,14 @@ class _TimerScreenState extends State<TimerScreen> {
           Center(
             child: DayClock(
               size: 260,
-              parts: [
-                for (final (k, m) in segs) ClockPart(m.toDouble(), k),
-                ClockPart(runMin, cat, running: true),
-              ],
-              goalMinutes: c.todayGoalMinutes,
+              parts: clockPartsOn(c, c.todayKey, withActive: true),
+              nowHour: hourNowOf(c.clock()),
+              species: species,
+              stage: stage,
               label: clock,
               sublabel: e.inMinutes < Rules.minCreditedMinutes
                   ? '${Rules.minCreditedMinutes}분부터 보상'
                   : '이번 기록 +${e.inMinutes}분',
-              petAsset: petStageAsset(species, stage),
             ),
           ),
           Padding(

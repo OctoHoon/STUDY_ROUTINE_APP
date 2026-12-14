@@ -14,11 +14,14 @@ const _stageFeet = 60.0;
 
 /// 칸 위치에서 펫이 하는 동작.
 class _Spot {
-  const _Spot(this.pos, this.anim, this.dir, {this.onTop = false});
+  const _Spot(this.pos, this.anim, this.dir, {this.onTop = false, this.mirror = false});
   final Offset pos; // 발 위치(방 그림 좌표)
   final String? anim; // 어른 고양이 동작 이름. null이면 서 있기.
   final String dir;
   final bool onTop; // 가구 위(침대·러닝머신)라 가구보다 앞에 그린다.
+
+  /// 동작 그림을 좌우로 뒤집을지(가구 방향에 맞춤).
+  final bool mirror;
 
   @override
   bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim;
@@ -94,6 +97,9 @@ class _RoomStageState extends State<RoomStage> {
   bool _moving = false;
   String _walkDir = 'walk_east';
 
+  /// 돌리지 않았을 때 펫이 왼쪽을 봐야 하는 가구.
+  static const _facesLeft = {'treadmill'};
+
   Placement? _find(List<Placement> ps, FurnitureRole role) {
     for (final p in ps) {
       if (p.item.role == role) return p;
@@ -123,7 +129,10 @@ class _RoomStageState extends State<RoomStage> {
           _ => anim,
         };
         final sdir = special == 'yoga' ? 'south' : dir;
-        return _Spot(p.useSpot, special, sdir, onTop: a == TaskCategory.exercise);
+        // 동작 그림은 오른쪽을 본다. 가구가 돌려져 있으면 펫도 같이 뒤집는다.
+        // 러닝머신은 기본 방향일 때 손잡이가 왼쪽 위라 반대로 본다.
+        final mirror = p.flipped != _facesLeft.contains(p.itemId);
+        return _Spot(p.useSpot, special, sdir, onTop: a == TaskCategory.exercise, mirror: mirror);
       }
       // 맞는 가구가 없으면 러그(없으면 방 가운데)에서 한다.
       final rug = _find(ps, FurnitureRole.rug);
@@ -265,7 +274,12 @@ class _RoomStageState extends State<RoomStage> {
                 curve: Curves.easeInOut,
                 left: petLeft,
                 top: petTop,
-                child: IgnorePointer(child: PixelImage(asset, size: petSize)),
+                child: IgnorePointer(
+                  child: Transform.flip(
+                    flipX: t.mirror && !_moving,
+                    child: PixelImage(asset, size: petSize),
+                  ),
+                ),
               ),
             ),
           if (pv != null)

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/models.dart';
@@ -64,6 +65,7 @@ class _TimerScreenState extends State<TimerScreen> {
   Future<void> _stop({DateTime? endAt}) async {
     final c = widget.controller;
     final species = c.state.species!;
+    SfxPlayer.play(Sfx.stop);
     final result = await c.stop(endAt: endAt);
     if (result != null && mounted) {
       await showRewardDialog(context, result, species, c);
@@ -92,6 +94,7 @@ class _TimerScreenState extends State<TimerScreen> {
               species: species,
               stage: stage,
               placements: c.state.placements,
+              roomAsset: c.roomTheme.asset,
               activity: cat,
               bubble: _bubbleFor(cat)),
           Container(height: 2, color: inkColor),

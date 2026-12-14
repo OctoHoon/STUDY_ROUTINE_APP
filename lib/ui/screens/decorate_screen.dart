@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/furniture.dart';
 import '../widgets/currency.dart';
@@ -89,6 +90,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     );
     if (ok != true) return;
     if (await c.buy(f.id)) {
+      SfxPlayer.play(Sfx.buy);
       setState(() => _selected = f.id);
       _snack('${f.name}을(를) 샀어요! 방의 칸을 눌러 놓아 보세요.');
     }
@@ -117,6 +119,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               species: st.species!,
               stage: c.stage,
               placements: st.placements,
+              roomAsset: c.roomTheme.asset,
               showPet: false,
               showGrid: true,
               selected: _selected,
@@ -182,7 +185,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               ),
             ),
             Expanded(
-              child: GridView.count(
+              child: _tab == ShopTab.theme ? _themeList() : GridView.count(
                 crossAxisCount: 3,
                 padding: const EdgeInsets.all(10),
                 mainAxisSpacing: 8,
@@ -197,6 +200,97 @@ class _DecorateScreenState extends State<DecorateScreen> {
         );
       },
     );
+  }
+
+  Widget _themeList() {
+    return ListView(
+      padding: const EdgeInsets.all(10),
+      children: [
+        for (final t in roomThemes) _themeCard(t),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
+          child: Text('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+        ),
+      ],
+    );
+  }
+
+  Widget _themeCard(RoomTheme t) {
+    final owned = c.ownsTheme(t);
+    final using = c.state.room == t.id;
+    final items = furnitureCatalog.where((f) => f.theme == t.id).toList();
+    return Container(
+      key: Key('theme-${t.id}'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: using ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+        border: Border.all(color: using ? inkColor : const Color(0xFFEADFCB), width: using ? 2 : 1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(t.asset, width: 120, height: 84, fit: BoxFit.cover, filterQuality: FilterQuality.none),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 2),
+            Text(t.price == 0 ? '처음 방' : '벽지·바닥 세트${items.isEmpty ? '' : ' · 어울리는 가구 ${items.length}종'}',
+                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            const SizedBox(height: 6),
+            if (using)
+              const Text('지금 쓰는 중', style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+            else if (owned)
+              OutlinedButton(
+                key: Key('applyTheme-${t.id}'),
+                onPressed: () async {
+                  await c.applyTheme(t.id);
+                  SfxPlayer.play(Sfx.tap);
+                },
+                child: const Text('바꾸기'),
+              )
+            else
+              FilledButton.icon(
+                key: Key('buyTheme-${t.id}'),
+                onPressed: () => _buyTheme(t),
+                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                label: Text('${t.price}'),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _buyTheme(RoomTheme t) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.name),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(t.asset, width: 240, filterQuality: FilterQuality.none),
+          const SizedBox(height: 8),
+          Text('씨앗 ${t.price}개로 벽지·바닥을 바꿀까요?\n지금 가진 씨앗 ${c.state.seeds}개'),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          FilledButton(
+            key: const Key('confirmBuy'),
+            onPressed: c.state.seeds >= t.price ? () => Navigator.pop(ctx, true) : null,
+            child: const Text('사기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (await c.buyTheme(t.id)) {
+      SfxPlayer.play(Sfx.buy);
+      _snack('${t.name}(으)로 바꿨어요!');
+    }
   }
 
   Widget _card(FurnitureItem f) {

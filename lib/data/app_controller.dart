@@ -40,6 +40,20 @@ class StopResult {
   bool get evolved => stageAfter > stageBefore;
 }
 
+/// 출석 도장을 찍었을 때의 결과.
+class StampResult {
+  StampResult({required this.day, required this.attendanceSeeds, required this.streakSeeds, required this.streak});
+  final String day;
+  final int attendanceSeeds;
+  final int streakSeeds;
+
+  /// 이 도장까지 이어진 연속 출석 일수.
+  final int streak;
+
+  bool get milestone => Rules.streakMilestones.containsKey(streak);
+  int get totalSeeds => attendanceSeeds + streakSeeds;
+}
+
 class AppController extends ChangeNotifier {
   AppController({required this.storage, Clock? clock})
       : clock = clock ?? DateTime.now;
@@ -53,8 +67,12 @@ class AppController extends ChangeNotifier {
   Future<void> load() async {
     state = await storage.load();
     loaded = true;
+    autoStamped = await stampMissedDays();
     notifyListeners();
   }
+
+  /// 앱을 열 때 대신 찍어 준 지난 날 도장(화면에 한 번 알린 뒤 비운다).
+  List<StampResult> autoStamped = [];
 
   Future<void> _commit() async {
     notifyListeners();
@@ -123,8 +141,9 @@ class AppController extends ChangeNotifier {
       .fold(0, (a, s) => a + s.creditedMinutes);
 
   int? get daysSinceLastRecord {
-    if (state.stamps.isEmpty) return null;
-    final last = state.stamps.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) dayKey(s.end), ...state.stamps];
+    if (days.isEmpty) return null;
+    final last = days.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
     final today = DateTime.parse(todayKey);
     return today.difference(DateTime.parse(last)).inDays;
   }
@@ -251,16 +270,14 @@ class AppController extends ChangeNotifier {
       taskTargetMinutes: task?.targetMinutes ?? 0,
     );
 
-    var attendance = 0, streakBonus = 0, welcome = 0;
-    if (reward.creditedMinutes > 0 && !state.stamps.contains(today)) {
+    // 출석 도장은 하루 마감 때 찍는다(closeDay). 여기서는 오래 쉬었다 돌아온 첫 기록만 반긴다.
+    const attendance = 0, streakBonus = 0;
+    var welcome = 0;
+    if (reward.creditedMinutes > 0 && creditedOn(today) == 0) {
       final gap = daysSinceLastRecord;
       if (gap != null && gap >= Rules.welcomeBackAfterDays) {
         welcome = Rules.welcomeBackSeeds;
       }
-      state.stamps.add(today);
-      attendance = Rules.attendanceSeeds;
-      final s = streakEndingOn(end);
-      if (s > 0 && s % 7 == 0) streakBonus = Rules.weeklyStreakSeeds;
     }
 
     state.sessions.add(SessionRecord(
@@ -298,7 +315,51 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
-  // ---------- 하루 마감·휴가 ----------
+  // ---------- 하루 마감·출석 도장 ----------
+  /// 오늘 도장을 찍을 수 있는가: 5분 이상 기록했고 아직 안 찍었다.
+  bool get canStampToday => creditedToday > 0 && !state.stamps.contains(todayKey);
+
+  StampResult _stamp(String day) {
+    state.stamps.add(day);
+    final streak = streakEndingOn(DateTime.parse(day));
+    final r = StampResult(
+      day: day,
+      attendanceSeeds: Rules.attendanceSeeds,
+      streakSeeds: Rules.streakBonusFor(streak),
+      streak: streak,
+    );
+    state.seeds += r.totalSeeds;
+    return r;
+  }
+
+  /// 하루 마감: 한 줄 일기를 남기고(비워도 됨) 출석 도장을 찍는다. 찍을 수 없으면 null.
+  Future<StampResult?> closeDay({String? note}) async {
+    if (note != null) state.notes[todayKey] = note.trim();
+    if (note != null && note.trim().isEmpty) state.notes.remove(todayKey);
+    StampResult? r;
+    if (canStampToday) r = _stamp(todayKey);
+    await _commit();
+    return r;
+  }
+
+  /// 기록은 했지만 마감을 잊은 지난 날에 도장을 대신 찍어 준다. 연속 출석이 끊기지 않게.
+  Future<List<StampResult>> stampMissedDays() async {
+    final today = todayKey;
+    final days = {for (final s in state.sessions) if (s.creditedMinutes > 0) dayKey(s.end)}
+        .where((d) => d.compareTo(today) < 0 && !state.stamps.contains(d))
+        .toList()
+      ..sort();
+    final out = [for (final d in days) _stamp(d)];
+    if (out.isNotEmpty) await storage.save(state);
+    return out;
+  }
+
+  Future<void> setSound(bool on) async {
+    state.soundOn = on;
+    await _commit();
+  }
+
+  // ---------- 휴가 ----------
   Future<void> giveFeedbackToday() async {
     state.feedbackDays.add(todayKey);
     await _commit();
@@ -313,6 +374,33 @@ class AppController extends ChangeNotifier {
     if (f == null || owns(itemId) || state.seeds < f.price) return false;
     state.seeds -= f.price;
     state.owned.add(itemId);
+    await _commit();
+    return true;
+  }
+
+  // ---------- 방 테마 ----------
+  RoomTheme get roomTheme => roomThemeById(state.room);
+  bool ownsTheme(RoomTheme t) => t.price == 0 || state.owned.contains(t.ownKey);
+
+  /// 씨앗으로 테마를 사고 바로 바꾼다. 씨앗이 모자라면 false.
+  Future<bool> buyTheme(String id) async {
+    final t = roomThemeById(id);
+    if (t.id != id) return false;
+    if (!ownsTheme(t)) {
+      if (state.seeds < t.price) return false;
+      state.seeds -= t.price;
+      state.owned.add(t.ownKey);
+    }
+    state.room = t.id;
+    await _commit();
+    return true;
+  }
+
+  /// 가진 테마로 바꾼다.
+  Future<bool> applyTheme(String id) async {
+    final t = roomThemeById(id);
+    if (t.id != id || !ownsTheme(t)) return false;
+    state.room = id;
     await _commit();
     return true;
   }
@@ -383,7 +471,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> debugOwnAll() async {
-    state.owned.addAll(furnitureCatalog.map((f) => f.id));
+    state.owned
+      ..addAll(furnitureCatalog.map((f) => f.id))
+      ..addAll(roomThemes.map((t) => t.ownKey));
     await _commit();
   }
 
@@ -394,6 +484,7 @@ class AppController extends ChangeNotifier {
     state.placements
       ..clear()
       ..addAll(starterLayout());
+    state.room = 'basic';
     await _commit();
   }
 

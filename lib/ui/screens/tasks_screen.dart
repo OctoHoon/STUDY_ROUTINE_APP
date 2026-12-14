@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
 
@@ -38,7 +39,10 @@ class TasksScreen extends StatelessWidget {
                 child: const Icon(Icons.delete_outline),
               ),
               onDismissed: (_) => c.removeTask(t.id),
-              child: _TaskCard(task: t, done: c.taskCreditedToday(t.id), onPlay: () => c.start(t.id)),
+              child: _TaskCard(task: t, done: c.taskCreditedToday(t.id), onPlay: () {
+                SfxPlayer.play(Sfx.start);
+                c.start(t.id);
+              }),
             ),
         ],
       ),

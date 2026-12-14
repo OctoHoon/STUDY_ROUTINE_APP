@@ -4,6 +4,7 @@ import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
+import '../sfx.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 
@@ -22,6 +23,7 @@ Future<void> showRewardDialog(
     if (r.newBranch != null) '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!',
     if (r.welcomeBackSeeds > 0) '다시 와 줘서 고마워 선물 씨앗 ${r.welcomeBackSeeds}',
   ];
+  SfxPlayer.play(r.evolved ? Sfx.evolve : (r.reward.creditedMinutes > 0 ? Sfx.seed : Sfx.tap));
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(

@@ -62,7 +62,11 @@ class RoomStage extends StatefulWidget {
     this.preview,
     this.selected,
     this.onCellTap,
+    this.roomAsset = 'assets/rooms/room_base.png',
   });
+
+  /// 방 바탕 그림(테마).
+  final String roomAsset;
 
   final Species species;
   final int stage;
@@ -306,7 +310,7 @@ class _RoomStageState extends State<RoomStage> {
                   width: box.maxWidth,
                   height: h,
                   child: Image.asset(
-                    'assets/rooms/room_base.png',
+                    widget.roomAsset,
                     fit: BoxFit.fill,
                     filterQuality: FilterQuality.none,
                   ),

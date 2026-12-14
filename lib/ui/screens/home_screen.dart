@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
 import '../../domain/models.dart';
@@ -54,6 +55,7 @@ class HomeScreen extends StatelessWidget {
               species: species,
               stage: stage,
               placements: st.placements,
+              roomAsset: c.roomTheme.asset,
               motto: st.goal,
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
@@ -61,6 +63,24 @@ class HomeScreen extends StatelessWidget {
                   c.isVacationToday ||
                   c.clock().hour >= 23 ||
                   c.clock().hour < 6,
+            ),
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: IconButton(
+                key: const Key('soundToggle'),
+                tooltip: st.soundOn ? '효과음 끄기' : '효과음 켜기',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xCCFFFBF2),
+                  side: const BorderSide(color: inkColor, width: 2),
+                ),
+                onPressed: () async {
+                  await c.setSound(!st.soundOn);
+                  SfxPlayer.enabled = c.state.soundOn;
+                  SfxPlayer.play(Sfx.tap);
+                },
+                icon: Icon(st.soundOn ? Icons.volume_up : Icons.volume_off, size: 18, color: inkColor),
+              ),
             ),
             Positioned(
               right: 10,
@@ -73,11 +93,14 @@ class HomeScreen extends StatelessWidget {
                   foregroundColor: inkColor,
                   side: const BorderSide(color: inkColor, width: 2),
                 ),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => DecorateScreen(controller: c),
-                  ),
-                ),
+                onPressed: () {
+                  SfxPlayer.play(Sfx.tap);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => DecorateScreen(controller: c),
+                    ),
+                  );
+                },
                 icon: const Icon(Icons.chair_outlined, size: 18),
                 label: const Text('꾸미기'),
               ),
@@ -107,6 +130,13 @@ class HomeScreen extends StatelessWidget {
                         fontSize: 12,
                         color: Color(0xFF8A7A6A),
                       ),
+                    ),
+                    const SizedBox(height: 4),
+                    EvolveBar(
+                      progress: species.progressFor(st.sunshine),
+                      label: next == null
+                          ? '다 자랐어요!'
+                          : '${Species.stageNames[stage + 1]}까지 햇살 ${next - st.sunshine}',
                     ),
                   ],
                 ),
@@ -173,15 +203,6 @@ class HomeScreen extends StatelessWidget {
                         color: Color(0xFF8A7A6A),
                       ),
                     ),
-                    Text(
-                      next == null
-                          ? '다 자랐어요'
-                          : '다음 진화까지 햇살 ${next - st.sunshine}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF8A7A6A),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -219,7 +240,10 @@ class HomeScreen extends StatelessWidget {
                 key: Key('taskChip-${t.id}'),
                 task: t,
                 doneMinutes: done,
-                onPlay: () => c.start(t.id),
+                onPlay: () {
+                  SfxPlayer.play(Sfx.start);
+                  c.start(t.id);
+                },
               );
             },
           ),
@@ -321,5 +345,43 @@ class _TaskChip extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 다음 진화까지 햇살 진행 막대.
+class EvolveBar extends StatelessWidget {
+  const EvolveBar({super.key, required this.progress, required this.label});
+  final double progress;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      PixelImage(sunIcon, size: 14),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Container(
+          key: const Key('evolveBar'),
+          height: 10,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: inkColor, width: 1.5),
+          ),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: progress.clamp(0.0, 1.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFC533),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+    ]);
   }
 }

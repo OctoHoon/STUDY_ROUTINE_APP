@@ -37,6 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   intl: ^0.20.3
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +65,7 @@ flutter:
     - assets/ui/
     - assets/rooms/
     - assets/furniture/
+    - assets/sfx/
     - assets/pets/cat/
     - assets/pets/cat/s1/
     - assets/pets/cat/s2/

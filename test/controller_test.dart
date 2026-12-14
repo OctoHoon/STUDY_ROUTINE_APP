@@ -3,6 +3,7 @@ import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/models.dart';
+import 'package:haru_sprout/domain/rules.dart';
 import 'package:haru_sprout/domain/species.dart';
 
 void main() {
@@ -23,23 +24,44 @@ void main() {
     expect(c.state.petName, '토끼');
   });
 
-  test('기록 → 보상 → 출석 도장', () async {
+  test('기록 → 보상, 하루 마감 때 한 줄 일기와 출석 도장', () async {
     final task = c.state.tasks.first; // 공부하기 90분
+    expect(c.canStampToday, isFalse);
     await c.start(task.id);
     now = now.add(const Duration(minutes: 30));
     final r = await c.stop();
     expect(r!.reward.creditedMinutes, 30);
-    expect(r.attendanceSeeds, 10);
-    expect(c.state.seeds, 40);
+    expect(c.state.seeds, 30);
     expect(c.state.sunshine, 30);
-    expect(c.state.stamps, {'2026-12-07'});
+    expect(c.state.stamps, isEmpty); // 도장은 마감 때 찍는다.
 
-    // 같은 날 두 번째 기록은 출석 보너스가 없다. 목표 90분을 넘기면 보너스.
+    // 목표 90분을 넘기면 보너스.
     await c.start(task.id);
     now = now.add(const Duration(minutes: 60));
     final r2 = await c.stop();
-    expect(r2!.attendanceSeeds, 0);
-    expect(r2.reward.goalBonusSeeds, 18);
+    expect(r2!.reward.goalBonusSeeds, 18);
+
+    final seeds = c.state.seeds;
+    final s = await c.closeDay(note: '  영어 끝!  ');
+    expect(s!.attendanceSeeds, 10);
+    expect(s.streak, 1);
+    expect(c.state.seeds, seeds + 10);
+    expect(c.state.stamps, {'2026-12-07'});
+    expect(c.noteOn('2026-12-07'), '영어 끝!');
+    // 두 번 찍을 수는 없고, 일기만 고친다.
+    expect(await c.closeDay(note: ''), isNull);
+    expect(c.noteOn('2026-12-07'), '');
+  });
+
+  test('마감을 잊은 날은 다음에 앱을 열 때 도장을 대신 찍어 준다', () async {
+    await c.start(c.state.tasks.first.id);
+    now = now.add(const Duration(minutes: 20));
+    await c.stop();
+    now = DateTime(2026, 12, 8, 9);
+    final reopened = AppController(storage: storage, clock: () => now);
+    await reopened.load();
+    expect(reopened.autoStamped.single.day, '2026-12-07');
+    expect(reopened.state.stamps, {'2026-12-07'});
   });
 
   test('앱을 다시 열어도 진행 중인 기록이 이어진다', () async {
@@ -61,25 +83,25 @@ void main() {
     expect(r!.welcomeBackSeeds, 30);
   });
 
-  test('7일 연속 출석 보너스, 휴가일은 연속을 끊지 않는다', () async {
-    StopResult? last;
-    for (var d = 0; d < 7; d++) {
+  test('연속 출석 고비(3·7일) 보너스, 휴가일은 연속을 끊지 않는다', () async {
+    final results = <StampResult>[];
+    for (var d = 0; d < 8; d++) {
       if (d == 3) {
         await c.toggleVacation(now);
       } else {
         await c.start(c.state.tasks.first.id);
         now = now.add(const Duration(minutes: 10));
-        last = await c.stop();
+        await c.stop();
+        results.add((await c.closeDay())!);
       }
       now = DateTime(now.year, now.month, now.day + 1, 9);
     }
-    expect(c.streakEndingOn(DateTime(2026, 12, 13)), 6);
-    expect(last!.streakSeeds, 0);
-
-    await c.start(c.state.tasks.first.id);
-    now = now.add(const Duration(minutes: 10));
-    final r = await c.stop();
-    expect(r!.streakSeeds, 50);
+    expect(results.map((r) => r.streak), [1, 2, 3, 4, 5, 6, 7]);
+    expect(results[2].streakSeeds, 20); // 3일 고비
+    expect(results[2].milestone, isTrue);
+    expect(results[3].streakSeeds, 0);
+    expect(results[6].streakSeeds, 50); // 7일 고비
+    expect(Rules.streakBonusFor(21), 50); // 고비가 아닌 7의 배수
   });
 
   test('휴가는 한 달 2일까지', () async {
@@ -158,6 +180,22 @@ void main() {
     expect(again.owned, contains('bed_cloud'));
     expect(again.placements.map((p) => p.itemId), contains('bed_cloud'));
     expect(again.placements.firstWhere((p) => p.itemId == 'treadmill').flipped, isTrue);
+  });
+
+  test('방 테마: 사면 바로 바뀌고, 가진 테마끼리는 공짜로 바꾼다', () async {
+    expect(c.roomTheme.id, 'basic');
+    c.state.seeds = 1000;
+    expect(await c.buyTheme('wizard'), isFalse); // 1200 필요
+    expect(await c.applyTheme('farm'), isFalse); // 아직 없음
+    expect(await c.buyTheme('farm'), isTrue);
+    expect(c.state.seeds, 100);
+    expect(c.roomTheme.id, 'farm');
+    expect(await c.applyTheme('basic'), isTrue);
+    expect(await c.applyTheme('farm'), isTrue);
+    expect(c.state.seeds, 100);
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.room, 'farm');
+    expect(again.owned, contains('theme_farm'));
   });
 
   test('상점 이전 저장본은 기본 가구와 기본 배치를 받는다', () {

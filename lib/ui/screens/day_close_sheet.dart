@@ -1,27 +1,84 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
+import '../../domain/rules.dart';
+import '../sfx.dart';
+import '../widgets/currency.dart';
+import '../widgets/pet_sprite.dart';
+import '../widgets/pet_stamp.dart';
 
-/// 하루 마감: 오늘 기록을 돌아보고, 못 한 일은 스스로 피드백한다.
+/// 하루 마감: 캐릭터가 오늘 어땠는지 묻고, 한 줄 일기(비워도 됨)를 남기면 출석 도장을 찍는다.
 Future<void> showDayCloseSheet(BuildContext context, AppController c) {
+  SfxPlayer.play(Sfx.tap);
   return showModalBottomSheet(
     context: context,
+    isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) {
-      final today = c.todayKey;
-      final rows = c.state.tasks.map((t) {
-        final m = c.taskCreditedToday(t.id);
-        return (t, m);
-      }).toList();
-      final undone = rows.where((r) => r.$2 < r.$1.targetMinutes).toList();
-      final gave = c.state.feedbackDays.contains(today);
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('오늘 하루', style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text('기록 ${c.creditedToday}분'),
-          const SizedBox(height: 8),
+    backgroundColor: const Color(0xFFFFFBF2),
+    builder: (_) => _DayCloseSheet(controller: c, parent: context),
+  );
+}
+
+class _DayCloseSheet extends StatefulWidget {
+  const _DayCloseSheet({required this.controller, required this.parent});
+  final AppController controller;
+  final BuildContext parent;
+
+  @override
+  State<_DayCloseSheet> createState() => _DayCloseSheetState();
+}
+
+class _DayCloseSheetState extends State<_DayCloseSheet> {
+  late final TextEditingController _note =
+      TextEditingController(text: widget.controller.noteOn(widget.controller.todayKey));
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final today = c.todayKey;
+    final rows = [for (final t in c.state.tasks) (t, c.taskCreditedToday(t.id))];
+    final undone = rows.where((r) => r.$2 < r.$1.targetMinutes).toList();
+    final gave = c.state.feedbackDays.contains(today);
+    final stamped = c.state.stamps.contains(today);
+    final canStamp = c.canStampToday;
+    final species = c.state.species!;
+    final pet = petStageAsset(species, c.stage);
+    final ask = stamped
+        ? '오늘 도장은 이미 찍었어! 일기는 고쳐도 돼.'
+        : canStamp
+            ? _praise(c.creditedToday, c.todayGoalMinutes)
+            : '오늘은 아직 기록이 없네. 5분만 해도 도장 찍을 수 있어!';
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            PixelImage(pet, size: 64),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                key: const Key('closeAsk'),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: inkColor, width: 2),
+                ),
+                child: Text(ask, style: const TextStyle(fontSize: 14, color: inkColor)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Text('오늘 기록 ${c.creditedToday}분 · 연속 출석 ${c.streak}일',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
           for (final (t, m) in rows)
             ListTile(
               dense: true,
@@ -30,18 +87,185 @@ Future<void> showDayCloseSheet(BuildContext context, AppController c) {
               title: Text(t.title),
               trailing: Text('$m / ${t.targetMinutes}분'),
             ),
-          const SizedBox(height: 8),
-          if (undone.isNotEmpty && !gave)
+          const SizedBox(height: 4),
+          TextField(
+            key: const Key('closeNote'),
+            controller: _note,
+            maxLength: 40,
+            decoration: const InputDecoration(
+              hintText: '한 줄 일기 (비워도 돼요)',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          if (undone.isNotEmpty && !gave && !canStamp)
             OutlinedButton(
               onPressed: () async {
+                SfxPlayer.play(Sfx.tap);
                 await c.giveFeedbackToday();
-                if (ctx.mounted) Navigator.pop(ctx);
+                if (context.mounted) Navigator.pop(context);
               },
               child: const Text('오늘은 다 못 했어요'),
             ),
-          if (gave) Text('💬 ${c.mood.line}'),
+          if (gave) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('💬 ${c.mood.line}')),
+          const SizedBox(height: 4),
+          FilledButton.icon(
+            key: const Key('stampButton'),
+            style: FilledButton.styleFrom(backgroundColor: stampInk, padding: const EdgeInsets.symmetric(vertical: 14)),
+            onPressed: () async {
+              final nav = Navigator.of(context);
+              final r = await c.closeDay(note: _note.text);
+              nav.pop();
+              if (r != null && widget.parent.mounted) {
+                await showStampCelebration(widget.parent, pet, r);
+              } else {
+                SfxPlayer.play(Sfx.tap);
+              }
+            },
+            icon: Icon(canStamp ? Icons.approval : Icons.edit_note),
+            label: Text(canStamp ? '도장 찍기' : '일기 저장', style: const TextStyle(fontSize: 16)),
+          ),
         ]),
-      );
-    },
+      ),
+    );
+  }
+}
+
+/// 목표 대비 반응: 모자라도 한 만큼 칭찬하고, 넘치면 축하, 2배 넘으면 걱정해 준다.
+String _praise(int done, int goal) {
+  String hm(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+  if (done >= goal * 2) return '목표의 두 배나 했어! 대단하지만 무리하지 마. 한 줄 남기고 푹 쉬자.';
+  if (done >= goal) return '목표 달성! 신난다! 오늘 어땠어? 한 줄 남기고 도장 찍자!';
+  return '오늘 ${hm(done)} 했어! 목표까지 ${hm(goal - done)} 남았지만 한 만큼 잘한 거야. 오늘 어땠어?';
+}
+
+/// 도장이 "쾅" 내려찍히고 연속 출석을 크게 보여 준다. 고비(3·7·14·30…일)에는 더 크게 축하한다.
+Future<void> showStampCelebration(BuildContext context, String petAsset, StampResult r, {String? note}) {
+  return showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: '도장',
+    barrierColor: Colors.black45,
+    transitionDuration: const Duration(milliseconds: 150),
+    pageBuilder: (ctx, _, _) => _StampCelebration(petAsset: petAsset, result: r, note: note),
   );
+}
+
+class _StampCelebration extends StatefulWidget {
+  const _StampCelebration({required this.petAsset, required this.result, this.note});
+  final String petAsset;
+  final StampResult result;
+  final String? note;
+
+  @override
+  State<_StampCelebration> createState() => _StampCelebrationState();
+}
+
+class _StampCelebrationState extends State<_StampCelebration> with SingleTickerProviderStateMixin {
+  late final AnimationController _a =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..forward();
+  Timer? _thud, _cheer;
+
+  @override
+  void initState() {
+    super.initState();
+    _thud = Timer(const Duration(milliseconds: 330), () => SfxPlayer.play(Sfx.stamp));
+    _cheer = Timer(const Duration(milliseconds: 800),
+        () => SfxPlayer.play(widget.result.milestone ? Sfx.cheer : Sfx.seed));
+  }
+
+  @override
+  void dispose() {
+    _thud?.cancel();
+    _cheer?.cancel();
+    _a.dispose();
+    super.dispose();
+  }
+
+  String get _cheerLine {
+    final n = widget.result.streak;
+    if (widget.result.milestone) {
+      return switch (n) {
+        3 => '3일 연속! 습관이 싹트고 있어!',
+        7 => '일주일 연속! 정말 대단해!',
+        14 => '2주 연속! 이제 진짜 습관이야!',
+        30 => '한 달 연속!! 최고야!',
+        _ => '$n일 연속!! 믿을 수 없어!',
+      };
+    }
+    return n <= 1 ? '오늘도 잘했어! 내일 또 만나!' : '내일도 이어 가자!';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.result;
+    return Center(
+      child: AnimatedBuilder(
+        animation: _a,
+        builder: (context, _) {
+          final t = _a.value;
+          // 0~0.24: 위에서 크게 내려옴, 0.24~0.34: 눌렸다 튀어 오름, 이후 글자가 나타남.
+          final drop = Curves.easeIn.transform((t / 0.24).clamp(0, 1));
+          final squash = t < 0.24 ? 1.0 : 1 - 0.12 * (1 - ((t - 0.24) / 0.1).clamp(0, 1));
+          final scale = (2.6 - 1.6 * drop) * squash;
+          final text = ((t - 0.4) / 0.25).clamp(0.0, 1.0);
+          return Material(
+            color: Colors.transparent,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Opacity(
+                opacity: drop.clamp(0.2, 1.0),
+                child: Transform.scale(scale: scale, child: PetStamp(asset: widget.petAsset, turn: -0.06, size: 130)),
+              ),
+              const SizedBox(height: 24),
+              Opacity(
+                opacity: text,
+                child: Transform.translate(
+                  offset: Offset(0, 16 * (1 - text)),
+                  child: Container(
+                    key: const Key('streakCard'),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBF2),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: inkColor, width: 3),
+                    ),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(widget.note ?? '출석 도장 쾅!', style: const TextStyle(fontSize: 15, color: stampInk)),
+                      const SizedBox(height: 4),
+                      Text('연속 출석 ${r.streak}일째',
+                          style: TextStyle(
+                              fontSize: r.milestone ? 34 : 28, color: inkColor, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Text(_cheerLine, style: const TextStyle(fontSize: 15, color: inkColor)),
+                      const SizedBox(height: 10),
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: '씨앗', prefix: '+'),
+                        if (r.streakSeeds > 0) ...[
+                          const SizedBox(width: 6),
+                          Text('(연속 보너스 ${r.streakSeeds} 포함)',
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                        ],
+                      ]),
+                      if (Rules.streakMilestones.keys.any((m) => m > r.streak)) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                            '다음 고비: ${Rules.streakMilestones.keys.firstWhere((m) => m > r.streak)}일',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                      ],
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (t > 0.6)
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('좋아!', style: TextStyle(color: Colors.white, fontSize: 16)),
+                ),
+            ]),
+          );
+        },
+      ),
+    );
+  }
 }

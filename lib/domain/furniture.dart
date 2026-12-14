@@ -15,6 +15,7 @@ Offset cellCenter(num c, num r) => Offset((c - r) * 32 + 224, (c + r - 2) * 16 +
 enum FurnitureRole { study, exercise, bed, hobby, rug, decor }
 
 enum ShopTab {
+  theme('벽지·바닥'),
   study('책상'),
   exercise('운동'),
   bed('침대'),
@@ -34,7 +35,11 @@ class FurnitureItem {
     required this.w,
     required this.h,
     this.lift = 0,
+    this.theme,
   });
+
+  /// 테마 가구면 테마 id(상점에서 묶어 보여 줌).
+  final String? theme;
 
   final String id;
   final String name;
@@ -85,7 +90,42 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'monstera', name: '몬스테라', role: FurnitureRole.decor, price: 220, w: 1, h: 1),
   FurnitureItem(id: 'rug_round', name: '동그란 러그', role: FurnitureRole.rug, price: 0, w: 2, h: 2),
   FurnitureItem(id: 'lamp', name: '스탠드 조명', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
+  // 농장 테마
+  FurnitureItem(id: 'desk_farm', name: '농가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'farm'),
+  FurnitureItem(id: 'bed_farm', name: '농가 퀼트 침대', role: FurnitureRole.bed, price: 650, w: 2, h: 2, theme: 'farm'),
+  FurnitureItem(id: 'hay', name: '건초 더미', role: FurnitureRole.decor, price: 200, w: 1, h: 2, theme: 'farm'),
+  FurnitureItem(id: 'veg_basket', name: '채소 바구니', role: FurnitureRole.decor, price: 180, w: 1, h: 1, theme: 'farm'),
+  // 마법사 테마
+  FurnitureItem(id: 'desk_wizard', name: '수정 구슬 책상', role: FurnitureRole.study, price: 550, w: 1, h: 2, theme: 'wizard'),
+  FurnitureItem(id: 'bed_wizard', name: '별밤 침대', role: FurnitureRole.bed, price: 700, w: 2, h: 2, theme: 'wizard'),
+  FurnitureItem(id: 'cauldron', name: '보글보글 가마솥', role: FurnitureRole.hobby, price: 420, w: 1, h: 1, theme: 'wizard'),
+  FurnitureItem(id: 'rug_stars', name: '별과 달 러그', role: FurnitureRole.rug, price: 260, w: 2, h: 2, theme: 'wizard'),
+  // 저택 테마
+  FurnitureItem(id: 'desk_luxury', name: '앤티크 책상', role: FurnitureRole.study, price: 650, w: 1, h: 2, theme: 'luxury'),
+  FurnitureItem(id: 'bed_luxury', name: '닫집 침대', role: FurnitureRole.bed, price: 900, w: 1, h: 1, theme: 'luxury'),
+  FurnitureItem(id: 'mirror_gold', name: '금빛 전신 거울', role: FurnitureRole.decor, price: 380, w: 1, h: 1, theme: 'luxury'),
+  FurnitureItem(id: 'rug_red', name: '붉은 카펫', role: FurnitureRole.rug, price: 300, w: 2, h: 2, theme: 'luxury'),
 ];
+
+/// 방 테마(벽지·바닥 세트).
+class RoomTheme {
+  const RoomTheme({required this.id, required this.name, required this.price, required this.asset});
+  final String id;
+  final String name;
+  final int price; // 0이면 기본.
+  final String asset;
+  String get ownKey => 'theme_$id';
+}
+
+const roomThemes = <RoomTheme>[
+  RoomTheme(id: 'basic', name: '기본 공부방', price: 0, asset: 'assets/rooms/room_base.png'),
+  RoomTheme(id: 'farm', name: '농장 오두막', price: 900, asset: 'assets/rooms/room_farm.png'),
+  RoomTheme(id: 'wizard', name: '마법사의 탑', price: 1200, asset: 'assets/rooms/room_wizard.png'),
+  RoomTheme(id: 'luxury', name: '럭셔리 저택', price: 1500, asset: 'assets/rooms/room_luxury.png'),
+];
+
+RoomTheme roomThemeById(String? id) =>
+    roomThemes.firstWhere((t) => t.id == id, orElse: () => roomThemes.first);
 
 FurnitureItem? furnitureById(String id) {
   for (final f in furnitureCatalog) {

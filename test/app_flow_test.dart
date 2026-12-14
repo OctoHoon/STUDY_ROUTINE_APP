@@ -37,7 +37,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('수고했어요!'), findsOneWidget);
-    expect(c.state.seeds, 35);
+    expect(c.state.seeds, 25); // 출석 도장 씨앗은 하루 마감 때
     await tester.tap(find.byKey(const Key('rewardOk')));
     await tester.pump(const Duration(milliseconds: 300));
   });
@@ -80,6 +80,7 @@ void main() {
     await c.start(t.id);
     now = now.add(const Duration(minutes: 40));
     await c.stop();
+    await c.closeDay();
     tester.view.physicalSize = const Size(1179, 2556);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -100,5 +101,40 @@ void main() {
     // 저장 형식 호환: 다시 읽어도 일기가 남는다.
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.notes['2026-12-07'], '단어 100개 외움');
+  });
+
+  testWidgets('하루 마감: 캐릭터가 묻고, 한 줄 일기를 남기면 도장 쾅과 연속 출석', (tester) async {
+    var now = DateTime(2026, 12, 7, 21);
+    final c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름');
+    await c.start(c.state.tasks.first.id);
+    now = now.add(const Duration(minutes: 30));
+    await c.stop();
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(HaruApp(controller: c));
+    await tester.tap(find.text('하루 마감'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('closeAsk')), findsOneWidget);
+    expect(find.textContaining('목표까지'), findsOneWidget); // 모자라도 칭찬
+    await tester.enterText(find.byKey(const Key('closeNote')), '조금이라도 했다');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.byKey(const Key('stampButton')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const Key('stampButton')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(const Key('streakCard')), findsOneWidget);
+    expect(find.text('연속 출석 1일째'), findsOneWidget);
+    expect(c.state.stamps, {'2026-12-07'});
+    expect(c.noteOn('2026-12-07'), '조금이라도 했다');
+    await tester.tap(find.text('좋아!'));
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }

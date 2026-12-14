@@ -12,8 +12,18 @@ class Rules {
   /// 그날 첫 기록 때 주는 출석 씨앗.
   static const int attendanceSeeds = 10;
 
-  /// 7일 연속 출석 때 추가로 주는 씨앗.
+  /// 7일 연속 출석마다 추가로 주는 씨앗(아래 고비가 아닌 날).
   static const int weeklyStreakSeeds = 50;
+
+  /// 연속 출석 고비와 그날 주는 씨앗. 캐릭터가 크게 축하한다.
+  static const Map<int, int> streakMilestones = {3: 20, 7: 50, 14: 80, 30: 150, 50: 200, 100: 500};
+
+  /// 연속 [streak]일째 도장을 찍을 때 더 주는 씨앗.
+  static int streakBonusFor(int streak) {
+    final m = streakMilestones[streak];
+    if (m != null) return m;
+    return streak > 0 && streak % 7 == 0 ? weeklyStreakSeeds : 0;
+  }
 
   /// 3일 이상 쉬었다가 돌아오면 주는 복귀 선물.
   static const int welcomeBackSeeds = 30;

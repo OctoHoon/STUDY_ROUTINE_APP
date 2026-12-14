@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_controller.dart';
+import 'screens/day_close_sheet.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/records_screen.dart';
 import 'screens/tasks_screen.dart';
 import 'screens/test_screen.dart';
 import 'screens/timer_screen.dart';
+import 'sfx.dart';
+import 'widgets/pet_sprite.dart';
 
 /// 앱 이름은 임시다. 확정되면 여기와 스토어 설정만 바꾼다.
 const appTitle = 'Haru Sprout';
@@ -30,6 +33,7 @@ class HaruApp extends StatelessWidget {
       home: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
+          SfxPlayer.enabled = controller.state.soundOn;
           if (!controller.state.onboarded) {
             return OnboardingScreen(controller: controller);
           }
@@ -55,6 +59,20 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
 
   @override
+  void initState() {
+    super.initState();
+    // 마감을 잊은 지난 날에 대신 찍어 둔 도장이 있으면 한 번 알려 준다.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final c = widget.controller;
+      final missed = c.autoStamped;
+      if (missed.isEmpty || !mounted || c.state.species == null) return;
+      c.autoStamped = [];
+      await showStampCelebration(context, petStageAsset(c.state.species!, c.stage), missed.last,
+          note: missed.length == 1 ? '어제 마감을 깜빡했지? 도장 찍어 뒀어!' : '마감을 깜빡한 ${missed.length}일에 도장 찍어 뒀어!');
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = widget.controller;
     final pages = [
@@ -68,7 +86,10 @@ class _MainShellState extends State<MainShell> {
       body: SafeArea(child: pages[_index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          SfxPlayer.play(Sfx.tap);
+          setState(() => _index = i);
+        },
         destinations: [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '집'),
           NavigationDestination(icon: Icon(Icons.checklist_outlined), selectedIcon: Icon(Icons.checklist), label: '할 일'),

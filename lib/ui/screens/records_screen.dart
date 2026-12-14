@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -9,8 +7,9 @@ import '../../domain/rules.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/pet_sprite.dart';
+import '../widgets/pet_stamp.dart';
 
-const _stampInk = Color(0xFFD9534F);
+const _stampInk = stampInk;
 
 /// 기록: 달마다 출석 도장 달력, 날짜를 누르면 그날의 하루 시계·활동·한 줄 일기.
 class RecordsScreen extends StatefulWidget {
@@ -123,11 +122,17 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     color: future ? Colors.black26 : Colors.black54,
                     fontWeight: isToday ? FontWeight.bold : null)),
           ),
+          if (stamped && species != null && c.creditedOn(k) >= c.todayGoalMinutes)
+            const Positioned(
+              right: 2,
+              top: 1,
+              child: Text('✦', key: Key('goalSparkle'), style: TextStyle(fontSize: 10, color: Color(0xFFFFB300))),
+            ),
           if (stamped && species != null)
             Center(
               child: Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: _Stamp(
+                child: PetStamp(
                   asset: petStageAsset(species, c.stage),
                   // 날짜마다 조금씩 다르게 기울여 손으로 찍은 느낌.
                   turn: ((d.day * 37) % 21 - 10) / 100,
@@ -199,31 +204,6 @@ String _hm(int minutes) {
   if (minutes < 60) return '$minutes분';
   final h = minutes ~/ 60, m = minutes % 60;
   return m == 0 ? '$h시간' : '$h시간 $m분';
-}
-
-/// 빨간 인주로 찍은 펫 얼굴 도장.
-class _Stamp extends StatelessWidget {
-  const _Stamp({required this.asset, required this.turn});
-  final String asset;
-  final double turn;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: turn * math.pi,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _stampInk.withValues(alpha: 0.08),
-          border: Border.all(color: _stampInk.withValues(alpha: 0.75), width: 2),
-        ),
-        alignment: Alignment.center,
-        child: PixelImage(asset, size: 30),
-      ),
-    );
-  }
 }
 
 /// 그날의 하루 시계, 활동 목록, 한 줄 일기를 보여 주는 시트.

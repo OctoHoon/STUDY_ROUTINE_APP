@@ -1,0 +1,23 @@
+/// 가구 그림의 실제 크기(도트 픽셀). tool/ 스크립트가 만든다.
+const furnitureSizes = <String, (int, int)>{
+  'desk_wood': (93, 94),
+  'desk_pink': (98, 97),
+  'desk_log': (110, 98),
+  'desk_white': (96, 100),
+  'treadmill': (77, 64),
+  'bike': (66, 95),
+  'yoga': (102, 70),
+  'punchbag': (70, 117),
+  'bed_quilt': (120, 94),
+  'bed_cloud': (118, 86),
+  'bed_basket': (96, 74),
+  'bed_canopy': (107, 124),
+  'bookshelf': (69, 117),
+  'easel': (55, 114),
+  'guitar': (53, 103),
+  'record': (66, 86),
+  'plant': (54, 69),
+  'monstera': (88, 107),
+  'rug_round': (107, 57),
+  'lamp': (40, 114),
+};

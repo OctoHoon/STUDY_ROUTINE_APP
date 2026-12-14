@@ -127,4 +127,42 @@ void main() {
     expect(r2!.newBranch, isNull);
     expect(c.state.branch, TaskCategory.exercise);
   });
+
+  test('상점: 씨앗으로 가구를 사고, 겹치지 않게 놓고, 돌리고, 넣는다', () async {
+    expect(c.state.placements.length, 6); // 기본 배치
+    expect(c.owns('bed_cloud'), isFalse);
+    c.state.seeds = 700;
+    expect(await c.buy('bed_cloud'), isTrue);
+    expect(c.state.seeds, 20);
+    expect(await c.buy('bed_canopy'), isFalse); // 씨앗 부족
+    expect(await c.buy('bed_cloud'), isFalse); // 이미 있음
+
+    // 기본 침대(4,3)~(5,4)와 겹치는 자리는 안 된다.
+    expect(await c.place('bed_cloud', 5, 4), isFalse);
+    expect(await c.place('bed_cloud', 5, 4), isFalse);
+    // 방 밖도 안 된다.
+    expect(await c.place('bed_cloud', 6, 0), isFalse);
+    await c.putAway('bed_quilt');
+    expect(await c.place('bed_cloud', 5, 4), isTrue);
+    // 러그는 가구와 겹쳐도 된다(바닥에 깔림).
+    expect(await c.place('rug_round', 4, 3), isTrue);
+
+    // 1x2 가구를 돌리면 2x1이 된다.
+    final tm = c.placementOf('treadmill')!;
+    expect((tm.w, tm.h), (1, 2));
+    expect(await c.rotate('treadmill'), isTrue);
+    expect((tm.w, tm.h), (2, 1));
+
+    // 저장했다 다시 읽어도 그대로.
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.owned, contains('bed_cloud'));
+    expect(again.placements.map((p) => p.itemId), contains('bed_cloud'));
+    expect(again.placements.firstWhere((p) => p.itemId == 'treadmill').flipped, isTrue);
+  });
+
+  test('상점 이전 저장본은 기본 가구와 기본 배치를 받는다', () {
+    final old = AppState.fromJsonString('{"v":1,"goal":"g","species":"cat","seeds":10}');
+    expect(old.placements.length, 6);
+    expect(old.owned, contains('desk_wood'));
+  });
 }

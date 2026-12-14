@@ -63,6 +63,7 @@ flutter:
   assets:
     - assets/ui/
     - assets/rooms/
+    - assets/furniture/
     - assets/pets/cat/
     - assets/pets/cat/adult/
     - assets/pets/rabbit/

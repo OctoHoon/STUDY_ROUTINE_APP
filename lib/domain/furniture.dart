@@ -1,0 +1,192 @@
+import 'dart:ui' show Offset, Rect;
+
+import 'models.dart';
+
+/// 방 그림(도트 픽셀) 크기와 바닥 칸.
+const roomW = 480.0;
+const roomH = 336.0;
+const roomCols = 7;
+const roomRows = 6;
+
+/// 칸 (c, r) 바닥 마름모의 가운데(방 그림 좌표). 마름모는 가로 64, 세로 32.
+Offset cellCenter(num c, num r) => Offset((c - r) * 32 + 224, (c + r - 2) * 16 + 160);
+
+/// 가구가 펫에게 주는 쓰임.
+enum FurnitureRole { study, exercise, bed, hobby, rug, decor }
+
+enum ShopTab {
+  study('책상'),
+  exercise('운동'),
+  bed('침대'),
+  hobby('취미'),
+  decor('꾸미기');
+
+  const ShopTab(this.label);
+  final String label;
+}
+
+class FurnitureItem {
+  const FurnitureItem({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.price,
+    required this.w,
+    required this.h,
+    this.lift = 0,
+  });
+
+  final String id;
+  final String name;
+  final FurnitureRole role;
+  final int price; // 씨앗. 0이면 처음부터 가진 기본 가구.
+
+  /// 돌리지 않았을 때 차지하는 칸(c 방향 w, r 방향 h).
+  final int w, h;
+
+  /// 그림 바닥을 마름모 아래 꼭짓점보다 얼마나 내려 그릴지(도트 픽셀).
+  final double lift;
+
+  String get asset => 'assets/furniture/$id.png';
+  bool get flat => role == FurnitureRole.rug;
+
+  ShopTab get tab => switch (role) {
+        FurnitureRole.study => ShopTab.study,
+        FurnitureRole.exercise => ShopTab.exercise,
+        FurnitureRole.bed => ShopTab.bed,
+        FurnitureRole.hobby => ShopTab.hobby,
+        FurnitureRole.rug || FurnitureRole.decor => ShopTab.decor,
+      };
+}
+
+const furnitureCatalog = <FurnitureItem>[
+  // 책상
+  FurnitureItem(id: 'desk_wood', name: '나무 책상', role: FurnitureRole.study, price: 0, w: 1, h: 2),
+  FurnitureItem(id: 'desk_pink', name: '분홍 하트 책상', role: FurnitureRole.study, price: 480, w: 1, h: 2),
+  FurnitureItem(id: 'desk_log', name: '통나무 책상', role: FurnitureRole.study, price: 420, w: 1, h: 2),
+  FurnitureItem(id: 'desk_white', name: '하얀 노트북 책상', role: FurnitureRole.study, price: 520, w: 1, h: 2),
+  // 운동
+  FurnitureItem(id: 'treadmill', name: '러닝머신', role: FurnitureRole.exercise, price: 0, w: 1, h: 2),
+  FurnitureItem(id: 'bike', name: '민트 실내 자전거', role: FurnitureRole.exercise, price: 450, w: 1, h: 1),
+  FurnitureItem(id: 'yoga', name: '요가 매트와 아령', role: FurnitureRole.exercise, price: 300, w: 1, h: 2),
+  FurnitureItem(id: 'punchbag', name: '빨간 샌드백', role: FurnitureRole.exercise, price: 380, w: 1, h: 1),
+  // 침대
+  FurnitureItem(id: 'bed_quilt', name: '퀼트 침대', role: FurnitureRole.bed, price: 0, w: 2, h: 2),
+  FurnitureItem(id: 'bed_cloud', name: '구름 침대', role: FurnitureRole.bed, price: 680, w: 2, h: 2),
+  FurnitureItem(id: 'bed_basket', name: '폭신 바구니', role: FurnitureRole.bed, price: 350, w: 1, h: 2),
+  FurnitureItem(id: 'bed_canopy', name: '분홍 캐노피 침대', role: FurnitureRole.bed, price: 820, w: 2, h: 2),
+  // 취미
+  FurnitureItem(id: 'bookshelf', name: '책장', role: FurnitureRole.hobby, price: 0, w: 1, h: 1),
+  FurnitureItem(id: 'easel', name: '이젤', role: FurnitureRole.hobby, price: 360, w: 1, h: 1),
+  FurnitureItem(id: 'guitar', name: '통기타', role: FurnitureRole.hobby, price: 300, w: 1, h: 1),
+  FurnitureItem(id: 'record', name: '레코드 플레이어', role: FurnitureRole.hobby, price: 400, w: 1, h: 1),
+  // 꾸미기
+  FurnitureItem(id: 'plant', name: '작은 화분', role: FurnitureRole.decor, price: 0, w: 1, h: 1),
+  FurnitureItem(id: 'monstera', name: '몬스테라', role: FurnitureRole.decor, price: 220, w: 1, h: 1),
+  FurnitureItem(id: 'rug_round', name: '동그란 러그', role: FurnitureRole.rug, price: 0, w: 2, h: 2),
+  FurnitureItem(id: 'lamp', name: '스탠드 조명', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
+];
+
+FurnitureItem? furnitureById(String id) {
+  for (final f in furnitureCatalog) {
+    if (f.id == id) return f;
+  }
+  return null;
+}
+
+/// 방에 놓인 가구 하나.
+class Placement {
+  Placement({required this.itemId, required this.c, required this.r, this.flipped = false});
+
+  final String itemId;
+  int c, r;
+  bool flipped;
+
+  FurnitureItem get item => furnitureById(itemId)!;
+  int get w => flipped ? item.h : item.w;
+  int get h => flipped ? item.w : item.h;
+
+  /// 차지하는 칸들.
+  Iterable<(int, int)> get cells sync* {
+    for (var i = 0; i < w; i++) {
+      for (var j = 0; j < h; j++) {
+        yield (c + i, r + j);
+      }
+    }
+  }
+
+  /// 그림을 세우는 기준: 가로는 바닥 마름모의 가운데, 세로는 아래 꼭짓점.
+  Offset get base => Offset(
+        (cellCenter(c, r + h - 1).dx + cellCenter(c + w - 1, r).dx) / 2,
+        cellCenter(c + w - 1, r + h - 1).dy + 16,
+      );
+
+  /// 바닥 마름모의 가운데.
+  Offset get center => (cellCenter(c, r) + cellCenter(c + w - 1, r + h - 1)) / 2;
+
+  /// 그리는 순서 기준: 뒤(위)에서 앞(아래)으로.
+  double get depth => item.flat ? -1000 + base.dy : base.dy;
+
+  /// 펫이 이 가구를 쓰러 서는 곳(방 그림 좌표, 발 위치).
+  Offset get useSpot {
+    switch (item.role) {
+      case FurnitureRole.exercise:
+      case FurnitureRole.bed:
+      case FurnitureRole.rug:
+        return center;
+      case FurnitureRole.study:
+      case FurnitureRole.hobby:
+      case FurnitureRole.decor:
+        // 돌리지 않은 가구는 앞면이 오른쪽 아래(+c), 돌리면 왼쪽 아래(+r)를 본다.
+        final (fc, fr) = flipped ? (c + (w - 1) / 2, r + h) : (c + w, r + (h - 1) / 2);
+        if (fc > roomCols - 1 || fr > roomRows - 1) return center;
+        return cellCenter(fc, fr);
+    }
+  }
+
+  Map<String, dynamic> toJson() => {'id': itemId, 'c': c, 'r': r, if (flipped) 'f': true};
+  static Placement? fromJson(Map<String, dynamic> j) {
+    final id = j['id'] as String;
+    if (furnitureById(id) == null) return null;
+    return Placement(itemId: id, c: j['c'] as int, r: j['r'] as int, flipped: (j['f'] as bool?) ?? false);
+  }
+}
+
+/// 처음 받는 기본 배치(원래 공부방과 비슷하게).
+List<Placement> starterLayout() => [
+      Placement(itemId: 'bookshelf', c: 0, r: 1),
+      Placement(itemId: 'desk_wood', c: 2, r: 0, flipped: true),
+      Placement(itemId: 'rug_round', c: 0, r: 3),
+      Placement(itemId: 'treadmill', c: 4, r: 1),
+      Placement(itemId: 'bed_quilt', c: 4, r: 3),
+      Placement(itemId: 'plant', c: 3, r: 5),
+    ];
+
+Set<String> starterOwned() => {
+      for (final f in furnitureCatalog)
+        if (f.price == 0) f.id,
+    };
+
+/// 놓을 수 있는지: 방 안이고, 바닥에 까는 러그끼리·가구끼리 겹치지 않아야 한다.
+bool canPlace(List<Placement> all, Placement p, {Placement? ignore}) {
+  for (final (cc, rr) in p.cells) {
+    if (cc < 0 || rr < 0 || cc >= roomCols || rr >= roomRows) return false;
+  }
+  final mine = p.cells.toSet();
+  for (final o in all) {
+    if (identical(o, ignore) || identical(o, p)) continue;
+    if (o.item.flat != p.item.flat) continue;
+    if (o.cells.any(mine.contains)) return false;
+  }
+  return true;
+}
+
+/// 활동 분류마다 펫이 찾아갈 가구의 쓰임.
+FurnitureRole roleFor(TaskCategory c) => switch (c) {
+      TaskCategory.study => FurnitureRole.study,
+      TaskCategory.exercise => FurnitureRole.exercise,
+      TaskCategory.hobby || TaskCategory.life => FurnitureRole.hobby,
+    };
+
+/// 방 전체가 보이는 그림 영역(방 그림 좌표).
+const roomRect = Rect.fromLTWH(0, 0, roomW, roomH);

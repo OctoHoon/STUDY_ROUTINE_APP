@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/branch.dart';
+import '../domain/furniture.dart';
 import '../domain/models.dart';
 import '../domain/mood.dart';
 import '../domain/rules.dart';
@@ -279,6 +280,54 @@ class AppController extends ChangeNotifier {
   // ---------- 하루 마감·휴가 ----------
   Future<void> giveFeedbackToday() async {
     state.feedbackDays.add(todayKey);
+    await _commit();
+  }
+
+  // ---------- 상점·방 꾸미기 ----------
+  bool owns(String itemId) => state.owned.contains(itemId);
+
+  /// 씨앗으로 가구를 산다. 이미 있거나 씨앗이 모자라면 false.
+  Future<bool> buy(String itemId) async {
+    final f = furnitureById(itemId);
+    if (f == null || owns(itemId) || state.seeds < f.price) return false;
+    state.seeds -= f.price;
+    state.owned.add(itemId);
+    await _commit();
+    return true;
+  }
+
+  Placement? placementOf(String itemId) {
+    for (final p in state.placements) {
+      if (p.itemId == itemId) return p;
+    }
+    return null;
+  }
+
+  /// 가진 가구를 (c, r)에 놓거나 옮긴다. 놓을 수 없으면 false.
+  Future<bool> place(String itemId, int c, int r, {bool? flipped}) async {
+    if (!owns(itemId)) return false;
+    final existing = placementOf(itemId);
+    final p = Placement(itemId: itemId, c: c, r: r, flipped: flipped ?? existing?.flipped ?? false);
+    if (!canPlace(state.placements, p, ignore: existing)) return false;
+    if (existing != null) state.placements.remove(existing);
+    state.placements.add(p);
+    await _commit();
+    return true;
+  }
+
+  /// 놓인 가구를 돌린다(좌우 뒤집기). 돌린 모양이 들어갈 자리가 없으면 false.
+  Future<bool> rotate(String itemId) async {
+    final p = placementOf(itemId);
+    if (p == null) return false;
+    final q = Placement(itemId: itemId, c: p.c, r: p.r, flipped: !p.flipped);
+    if (!canPlace(state.placements, q, ignore: p)) return false;
+    p.flipped = !p.flipped;
+    await _commit();
+    return true;
+  }
+
+  Future<void> putAway(String itemId) async {
+    state.placements.removeWhere((p) => p.itemId == itemId);
     await _commit();
   }
 

@@ -2,53 +2,82 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../domain/furniture.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import 'currency.dart';
+import 'furniture_sizes.dart';
 import 'pet_sprite.dart';
 
-/// 방 그림의 원래 크기(도트 픽셀).
-const roomPixelWidth = 488.0;
-const roomPixelHeight = 344.0;
+/// 펫 그림 상자에서 발이 닿는 높이(상자 위에서부터, 도트 픽셀).
+const _rigFeet = 84.0;
+const _stageFeet = 60.0;
 
-/// 펫이 서는 자리(방 그림 좌표, 64px 상자의 왼쪽 위)와 그 자리에서 하는 동작.
+/// 칸 위치에서 펫이 하는 동작.
 class _Spot {
-  const _Spot(this.x, this.y, this.anim, this.dir);
-  final double x, y;
+  const _Spot(this.pos, this.anim, this.dir, {this.onTop = false});
+  final Offset pos; // 발 위치(방 그림 좌표)
   final String? anim; // 어른 고양이 동작 이름. null이면 서 있기.
   final String dir;
+  final bool onTop; // 가구 위(침대·러닝머신)라 가구보다 앞에 그린다.
+
+  @override
+  bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim;
+  @override
+  int get hashCode => Object.hash(pos, anim);
 }
 
-const _idle = _Spot(190, 150, null, 'south');
-const _bed = _Spot(282, 204, 'sleep', 'south');
-const _spots = {
-  TaskCategory.study: _Spot(160, 92, 'study', 'north'),
-  TaskCategory.exercise: _Spot(250, 130, 'run', 'east'),
-  TaskCategory.hobby: _Spot(150, 165, 'read', 'south'),
-  TaskCategory.life: _Spot(150, 165, 'read', 'south'),
-};
+/// 방 그림 좌표 → 칸. 바닥 밖이면 null.
+(int, int)? cellAt(Offset p) {
+  final a = (p.dx - 224) / 32; // c - r
+  final b = (p.dy - 160) / 16 + 2; // c + r
+  final c = ((a + b) / 2).round();
+  final r = ((b - a) / 2).round();
+  if (c < 0 || r < 0 || c >= roomCols || r >= roomRows) return null;
+  return (c, r);
+}
 
-/// 화면 폭에 꽉 맞춘 아이소메트릭 방. 활동 중이면 펫이 그 가구로 걸어가 같은 동작을 한다.
-/// [sleeping]이면(휴가·밤) 침대에서 잔다.
+/// 놓을 자리를 미리 보여 주는 표시.
+class PlacementPreview {
+  const PlacementPreview(this.placement, this.ok);
+  final Placement placement;
+  final bool ok;
+}
+
+/// 화면 폭에 꽉 맞춘 아이소메트릭 방. 놓인 가구를 그리고, 활동 중이면 펫이 그 가구로 걸어가
+/// 같은 동작을 한다. [sleeping]이면(휴가·밤) 침대에서 잔다.
+/// 꾸미기 중에는 [onCellTap]으로 칸을 누를 수 있고 [preview]·[selected]를 보여 준다.
 class RoomStage extends StatefulWidget {
   const RoomStage({
     super.key,
     required this.species,
     required this.stage,
+    required this.placements,
     this.activity,
     this.sleeping = false,
     this.motto,
     this.onMottoTap,
     this.bubble,
+    this.showPet = true,
+    this.showGrid = false,
+    this.preview,
+    this.selected,
+    this.onCellTap,
   });
 
   final Species species;
   final int stage;
+  final List<Placement> placements;
   final TaskCategory? activity;
   final bool sleeping;
   final String? motto;
   final VoidCallback? onMottoTap;
   final String? bubble;
+  final bool showPet;
+  final bool showGrid;
+  final PlacementPreview? preview;
+  final String? selected;
+  final void Function(int c, int r)? onCellTap;
 
   @override
   State<RoomStage> createState() => _RoomStageState();
@@ -62,9 +91,43 @@ class _RoomStageState extends State<RoomStage> {
   bool _moving = false;
   String _walkDir = 'walk_east';
 
-  _Spot _spotFor(TaskCategory? a, bool sleeping) =>
-      a != null ? _spots[a]! : (sleeping ? _bed : _idle);
-  _Spot get _target => _spotFor(widget.activity, widget.sleeping);
+  Placement? _find(List<Placement> ps, FurnitureRole role) {
+    for (final p in ps) {
+      if (p.item.role == role) return p;
+    }
+    return null;
+  }
+
+  _Spot _spotFor(TaskCategory? a, bool sleeping, List<Placement> ps) {
+    final idle = _Spot(cellCenter(3, 3), null, 'south');
+    if (a != null) {
+      final p = _find(ps, roleFor(a));
+      final anim = switch (a) {
+        TaskCategory.study => 'study',
+        TaskCategory.exercise => 'run',
+        _ => 'read',
+      };
+      final dir = switch (a) {
+        TaskCategory.study => 'north',
+        TaskCategory.exercise => 'east',
+        _ => 'south',
+      };
+      if (p != null) {
+        return _Spot(p.useSpot, anim, dir, onTop: a == TaskCategory.exercise);
+      }
+      // 맞는 가구가 없으면 러그(없으면 방 가운데)에서 한다.
+      final rug = _find(ps, FurnitureRole.rug);
+      return _Spot(rug?.center ?? idle.pos, anim, dir, onTop: true);
+    }
+    if (sleeping) {
+      final bed = _find(ps, FurnitureRole.bed);
+      return _Spot(bed?.center ?? idle.pos, 'sleep', 'south', onTop: true);
+    }
+    return idle;
+  }
+
+  _Spot get _target =>
+      _spotFor(widget.activity, widget.sleeping, widget.placements);
 
   @override
   void initState() {
@@ -77,9 +140,10 @@ class _RoomStageState extends State<RoomStage> {
   @override
   void didUpdateWidget(RoomStage old) {
     super.didUpdateWidget(old);
-    final from = _spotFor(old.activity, old.sleeping);
-    if (from != _target) {
-      _walkDir = _target.y > from.y ? 'walk_south' : 'walk_east';
+    final from = _spotFor(old.activity, old.sleeping, old.placements);
+    final to = _target;
+    if (from != to) {
+      _walkDir = to.pos.dy > from.pos.dy ? 'walk_south' : 'walk_east';
       _moving = true;
       _arrive?.cancel();
       _arrive = Timer(_walk, () {
@@ -107,69 +171,228 @@ class _RoomStageState extends State<RoomStage> {
     return petFacingAsset(widget.species, widget.stage, t.dir);
   }
 
+  Widget _furniture(Placement p, double scale, {double opacity = 1}) {
+    final f = p.item;
+    final (iw, ih) = furnitureSizes[f.id] ?? (64, 64);
+    final b = p.base;
+    Widget img = Image.asset(
+      f.asset,
+      width: iw * scale,
+      height: ih * scale,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.none,
+    );
+    if (p.flipped) img = Transform.flip(flipX: true, child: img);
+    if (opacity < 1) img = Opacity(opacity: opacity, child: img);
+    if (widget.selected == f.id) {
+      img = DecoratedBox(
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Colors.yellow.withValues(alpha: 0.35),
+              blurRadius: 12,
+            ),
+          ],
+        ),
+        child: img,
+      );
+    }
+    return Positioned(
+      left: (b.dx - iw / 2) * scale,
+      top: 20 + (b.dy - ih + f.lift) * scale,
+      child: IgnorePointer(child: img),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final scale = box.maxWidth / roomPixelWidth;
-      final h = roomPixelHeight * scale;
-      final t = _target;
-      final s = widget.species;
-      final st = widget.stage;
-      final rig = hasRigFor(s, st);
-      final boxPx = rig ? rigBox : stageBox;
-      final asset = rig ? _rigAsset(t) : petStageAsset(s, st);
-      // 단계 그림만 있는 펫은 통통 튀는 느낌을 준다. 자는 중이면 가만히 있는다.
-      final bob = rig || t.anim == 'sleep' ? 0.0 : ((_frame ~/ 4) % 2 == 0 ? 0.0 : -2.0);
-      final petSize = boxPx * scale;
-      final offset = (boxPx - stageBox) / 2 * scale;
-      return SizedBox(
-        height: h + 24,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFBFE3F2), Color(0xFFE9F4F0)],
-                ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scale = box.maxWidth / roomW;
+        final h = roomH * scale;
+        final t = _target;
+        final s = widget.species;
+        final st = widget.stage;
+        final rig = hasRigFor(s, st);
+        final boxPx = rig ? rigBox : stageBox;
+        final feet = rig ? _rigFeet : _stageFeet;
+        final asset = rig ? _rigAsset(t) : petStageAsset(s, st);
+        // 단계 그림만 있는 펫은 통통 튀는 느낌을 준다. 자는 중이면 가만히 있는다.
+        final bob = rig || t.anim == 'sleep'
+            ? 0.0
+            : ((_frame ~/ 4) % 2 == 0 ? 0.0 : -2.0);
+        final petSize = boxPx * scale;
+        final petLeft = (t.pos.dx - boxPx / 2) * scale;
+        final petTop = 20 + (t.pos.dy - feet + bob) * scale;
+
+        final pv = widget.preview;
+        final items = [
+          for (final p in widget.placements)
+            if (pv == null || pv.placement.itemId != p.itemId) p,
+        ];
+        final layers = <(double, Widget)>[
+          for (final p in items) (p.depth, _furniture(p, scale)),
+          if (widget.showPet)
+            (
+              t.pos.dy + (t.onTop ? 40 : 16),
+              AnimatedPositioned(
+                key: const ValueKey('pet'),
+                duration: _walk,
+                curve: Curves.easeInOut,
+                left: petLeft,
+                top: petTop,
+                child: IgnorePointer(child: PixelImage(asset, size: petSize)),
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            top: 20,
-            width: box.maxWidth,
-            height: h,
-            child: Image.asset('assets/rooms/cozy_study.png',
-                fit: BoxFit.fill, filterQuality: FilterQuality.none),
-          ),
-          AnimatedPositioned(
-            duration: _walk,
-            curve: Curves.easeInOut,
-            left: t.x * scale - offset,
-            top: 20 + t.y * scale - offset + bob * scale,
-            child: PixelImage(asset, size: petSize),
-          ),
-          if (widget.motto != null)
-            Positioned(
-              top: 6,
-              left: 0,
-              right: 0,
-              child: Center(child: _Motto(text: widget.motto!, onTap: widget.onMottoTap)),
+          if (pv != null)
+            (
+              pv.placement.depth + 0.5,
+              _furniture(pv.placement, scale, opacity: 0.85),
             ),
-          if (widget.bubble != null)
-            AnimatedPositioned(
-              duration: _walk,
-              curve: Curves.easeInOut,
-              left: (t.x * scale + stageBox * scale * 0.3).clamp(4, box.maxWidth - 190),
-              top: 20 + t.y * scale - 26,
-              child: _Bubble(text: t.anim == 'sleep' ? 'Zzz…' : widget.bubble!),
+        ]..sort((a, b) => a.$1.compareTo(b.$1));
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: widget.onCellTap == null
+              ? null
+              : (d) {
+                  final cell = cellAt(
+                    Offset(
+                      d.localPosition.dx / scale,
+                      (d.localPosition.dy - 20) / scale,
+                    ),
+                  );
+                  if (cell != null) widget.onCellTap!(cell.$1, cell.$2);
+                },
+          child: SizedBox(
+            height: h + 24,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFBFE3F2), Color(0xFFE9F4F0)],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  top: 20,
+                  width: box.maxWidth,
+                  height: h,
+                  child: Image.asset(
+                    'assets/rooms/room_base.png',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.none,
+                  ),
+                ),
+                if (widget.showGrid || pv != null)
+                  Positioned(
+                    left: 0,
+                    top: 20,
+                    width: box.maxWidth,
+                    height: h,
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _GridPainter(
+                          scale: scale,
+                          grid: widget.showGrid,
+                          mark: pv?.placement.cells.toList() ?? const [],
+                          ok: pv?.ok ?? true,
+                        ),
+                      ),
+                    ),
+                  ),
+                for (final l in layers) l.$2,
+                if (widget.motto != null)
+                  Positioned(
+                    top: 6,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: _Motto(
+                        text: widget.motto!,
+                        onTap: widget.onMottoTap,
+                      ),
+                    ),
+                  ),
+                if (widget.bubble != null && widget.showPet)
+                  AnimatedPositioned(
+                    duration: _walk,
+                    curve: Curves.easeInOut,
+                    left: (petLeft + petSize * 0.55).clamp(
+                      4,
+                      box.maxWidth - 190,
+                    ),
+                    top: petTop - 4,
+                    child: _Bubble(
+                      text: t.anim == 'sleep' ? 'Zzz…' : widget.bubble!,
+                    ),
+                  ),
+              ],
             ),
-        ]),
-      );
-    });
+          ),
+        );
+      },
+    );
   }
+}
+
+class _GridPainter extends CustomPainter {
+  _GridPainter({
+    required this.scale,
+    required this.grid,
+    required this.mark,
+    required this.ok,
+  });
+  final double scale;
+  final bool grid;
+  final List<(int, int)> mark;
+  final bool ok;
+
+  Path _diamond(int c, int r) {
+    final m = cellCenter(c, r);
+    return Path()
+      ..moveTo((m.dx) * scale, (m.dy - 16) * scale)
+      ..lineTo((m.dx + 32) * scale, m.dy * scale)
+      ..lineTo(m.dx * scale, (m.dy + 16) * scale)
+      ..lineTo((m.dx - 32) * scale, m.dy * scale)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (grid) {
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: 0.45);
+      for (var c = 0; c < roomCols; c++) {
+        for (var r = 0; r < roomRows; r++) {
+          canvas.drawPath(_diamond(c, r), line);
+        }
+      }
+    }
+    final fill = Paint()
+      ..color = (ok ? const Color(0xFF7BC47F) : const Color(0xFFE85D5D))
+          .withValues(alpha: 0.45);
+    for (final (c, r) in mark) {
+      if (c < 0 || r < 0 || c >= roomCols || r >= roomRows) continue;
+      canvas.drawPath(_diamond(c, r), fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter o) =>
+      o.grid != grid ||
+      o.ok != ok ||
+      o.mark.toString() != mark.toString() ||
+      o.scale != scale;
 }
 
 class _Motto extends StatelessWidget {
@@ -191,10 +414,12 @@ class _Motto extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           boxShadow: const [BoxShadow(offset: Offset(0, 2), color: wood)],
         ),
-        child: Text('가훈 · $text',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF5A3412))),
+        child: Text(
+          '가훈 · $text',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF5A3412)),
+        ),
       ),
     );
   }
@@ -214,10 +439,12 @@ class _Bubble extends StatelessWidget {
         border: Border.all(color: inkColor, width: 2),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(text,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: inkColor)),
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12, color: inkColor),
+      ),
     );
   }
 }

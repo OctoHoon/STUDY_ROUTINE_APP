@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../domain/furniture.dart';
 import '../domain/models.dart';
 import '../domain/species.dart';
 
@@ -19,12 +20,16 @@ class AppState {
     Set<String>? vacations,
     Set<String>? feedbackDays,
     Map<String, String>? notes,
+    Set<String>? owned,
+    List<Placement>? placements,
   })  : tasks = tasks ?? [],
         sessions = sessions ?? [],
         stamps = stamps ?? {},
         vacations = vacations ?? {},
         feedbackDays = feedbackDays ?? {},
-        notes = notes ?? {};
+        notes = notes ?? {},
+        owned = owned ?? starterOwned(),
+        placements = placements ?? starterLayout();
 
   String? goal;
   Species? species;
@@ -50,6 +55,12 @@ class AppState {
   /// 날짜별 한 줄 일기(yyyy-MM-dd → 글).
   final Map<String, String> notes;
 
+  /// 가진 가구 id.
+  final Set<String> owned;
+
+  /// 방에 놓인 가구.
+  final List<Placement> placements;
+
   bool get onboarded => goal != null && species != null;
 
   String toJsonString() => jsonEncode({
@@ -67,6 +78,8 @@ class AppState {
         'vacations': vacations.toList(),
         'feedbackDays': feedbackDays.toList(),
         'notes': notes,
+        'owned': owned.toList(),
+        'placements': placements.map((p) => p.toJson()).toList(),
       });
 
   factory AppState.fromJsonString(String s) {
@@ -90,6 +103,14 @@ class AppState {
       vacations: set('vacations'),
       feedbackDays: set('feedbackDays'),
       notes: ((j['notes'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as String)),
+      // 상점 이전 저장본에는 없으므로 기본 가구와 기본 배치를 준다.
+      owned: j['owned'] == null ? null : {...starterOwned(), ...set('owned')},
+      placements: j['placements'] == null
+          ? null
+          : [
+              for (final e in (j['placements'] as List))
+                if (Placement.fromJson(e as Map<String, dynamic>) case final p?) p,
+            ],
     );
   }
 }

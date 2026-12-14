@@ -91,7 +91,12 @@ class _TimerScreenState extends State<TimerScreen> {
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
         child: ListView(padding: EdgeInsets.zero, children: [
-          RoomStage(species: species, stage: stage, activity: cat, bubble: _bubbleFor(cat)),
+          RoomStage(
+              species: species,
+              stage: stage,
+              placements: c.state.placements,
+              activity: cat,
+              bubble: _bubbleFor(cat)),
           Container(height: 2, color: inkColor),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),

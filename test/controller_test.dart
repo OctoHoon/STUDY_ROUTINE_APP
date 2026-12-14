@@ -165,4 +165,21 @@ void main() {
     expect(old.placements.length, 6);
     expect(old.owned, contains('desk_wood'));
   });
+
+  test('시험용: 종·단계 바꾸기, 씨앗 넣기, 가구 모두 갖기', () async {
+    await c.setTestMode(true);
+    await c.debugSetPet(Species.cat, 3);
+    expect(c.state.species, Species.cat);
+    expect(c.stage, 3);
+    expect(c.state.branch, isNotNull);
+    await c.debugSetPet(Species.rabbit, 0);
+    expect(c.stage, 0);
+    expect(c.state.branch, isNull);
+    await c.debugAddSeeds(10000);
+    expect(c.state.seeds, greaterThanOrEqualTo(10000));
+    await c.debugOwnAll();
+    expect(c.owns('bed_canopy'), isTrue);
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.testMode, isTrue);
+  });
 }

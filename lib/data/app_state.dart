@@ -22,6 +22,7 @@ class AppState {
     Map<String, String>? notes,
     Set<String>? owned,
     List<Placement>? placements,
+    this.testMode = false,
   })  : tasks = tasks ?? [],
         sessions = sessions ?? [],
         stamps = stamps ?? {},
@@ -61,6 +62,9 @@ class AppState {
   /// 방에 놓인 가구.
   final List<Placement> placements;
 
+  /// 시험용 탭을 보여 줄지(?test=1 로 켠다).
+  bool testMode;
+
   bool get onboarded => goal != null && species != null;
 
   String toJsonString() => jsonEncode({
@@ -80,6 +84,7 @@ class AppState {
         'notes': notes,
         'owned': owned.toList(),
         'placements': placements.map((p) => p.toJson()).toList(),
+        if (testMode) 'test': true,
       });
 
   factory AppState.fromJsonString(String s) {
@@ -104,6 +109,7 @@ class AppState {
       feedbackDays: set('feedbackDays'),
       notes: ((j['notes'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as String)),
       // 상점 이전 저장본에는 없으므로 기본 가구와 기본 배치를 준다.
+      testMode: (j['test'] as bool?) ?? false,
       owned: j['owned'] == null ? null : {...starterOwned(), ...set('owned')},
       placements: j['placements'] == null
           ? null

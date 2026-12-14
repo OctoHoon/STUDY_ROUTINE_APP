@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+
+import '../../data/app_controller.dart';
+import '../../domain/branch.dart';
+import '../../domain/models.dart';
+import '../../domain/species.dart';
+import '../widgets/pet_sprite.dart';
+
+/// 시험용 탭: 종·단계 바꾸기, 씨앗 넣기, 가구 모두 갖기. ?test=1 로 연 사람에게만 보인다.
+class TestScreen extends StatelessWidget {
+  const TestScreen({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final st = c.state;
+    final sp = st.species!;
+    final t = Theme.of(context).textTheme;
+    void done(String m) => ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(milliseconds: 1200)));
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text('시험용', style: t.headlineSmall),
+      Text('이 탭은 주소 뒤에 ?test=1 을 붙여 연 기기에서만 보여요.', style: t.bodySmall),
+      const SizedBox(height: 16),
+      Text('캐릭터', style: t.titleMedium),
+      const SizedBox(height: 8),
+      for (final s in Species.values) ...[
+        Text('${s.label} (${s.difficulty})', style: t.bodyMedium),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 92,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (var i = 0; i < Species.stageNames.length; i++)
+              GestureDetector(
+                key: Key('pick-${s.name}-$i'),
+                onTap: () async {
+                  await c.debugSetPet(s, i);
+                  done('${s.label} ${Species.stageNames[i]}(으)로 바꿨어요');
+                },
+                child: Container(
+                  width: 72,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: sp == s && c.stage == i ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+                    border: Border.all(color: const Color(0xFFEADFCB)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    PetSprite(species: s, stage: i, size: 52),
+                    Text(Species.stageNames[i], style: const TextStyle(fontSize: 11)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 8),
+      ],
+      Row(children: [
+        const Text('진화 갈래: '),
+        DropdownButton<TaskCategory?>(
+          value: st.branch,
+          items: [
+            const DropdownMenuItem(value: null, child: Text('아직 없음')),
+            for (final b in TaskCategory.values) DropdownMenuItem(value: b, child: Text(b.branchLabel)),
+          ],
+          onChanged: (b) => c.debugSetBranch(b),
+        ),
+      ]),
+      Text('햇살 ${st.sunshine}', style: t.bodySmall),
+      const Divider(height: 32),
+      Text('상점', style: t.titleMedium),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton(
+          key: const Key('addSeeds'),
+          onPressed: () async {
+            await c.debugAddSeeds(10000);
+            done('씨앗 10,000개를 넣었어요');
+          },
+          child: const Text('씨앗 +10,000'),
+        ),
+        FilledButton(
+          key: const Key('ownAll'),
+          onPressed: () async {
+            await c.debugOwnAll();
+            done('가구를 모두 가졌어요. 꾸미기에서 놓아 보세요');
+          },
+          child: const Text('가구 모두 갖기'),
+        ),
+        OutlinedButton(
+          onPressed: () async {
+            await c.debugResetRoom();
+            done('방을 처음 상태로 되돌렸어요');
+          },
+          child: const Text('방 처음으로'),
+        ),
+      ]),
+      Text('씨앗 ${st.seeds}개', style: t.bodySmall),
+      const Divider(height: 32),
+      OutlinedButton(
+        onPressed: () => c.setTestMode(false),
+        child: const Text('시험용 탭 끄기'),
+      ),
+    ]);
+  }
+}

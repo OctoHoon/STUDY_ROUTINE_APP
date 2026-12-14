@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/records_screen.dart';
 import 'screens/tasks_screen.dart';
+import 'screens/test_screen.dart';
 import 'screens/timer_screen.dart';
 
 /// 앱 이름은 임시다. 확정되면 여기와 스토어 설정만 바꾼다.
@@ -60,16 +61,20 @@ class _MainShellState extends State<MainShell> {
       HomeScreen(controller: c, onGoTasks: () => setState(() => _index = 1)),
       TasksScreen(controller: c),
       RecordsScreen(controller: c),
+      if (c.state.testMode) TestScreen(controller: c),
     ];
+    if (_index >= pages.length) _index = 0;
     return Scaffold(
       body: SafeArea(child: pages[_index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '집'),
           NavigationDestination(icon: Icon(Icons.checklist_outlined), selectedIcon: Icon(Icons.checklist), label: '할 일'),
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: '기록'),
+          if (c.state.testMode)
+            NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: '테스트'),
         ],
       ),
     );

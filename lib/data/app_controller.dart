@@ -331,6 +331,51 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  // ---------- 시험용 ----------
+  Future<void> setTestMode(bool on) async {
+    if (state.testMode == on) return;
+    state.testMode = on;
+    await _commit();
+  }
+
+  /// 종을 바꾸고 단계에 맞춰 햇살을 정한다(그 단계에 막 올라선 값).
+  Future<void> debugSetPet(Species species, int stage) async {
+    state.species = species;
+    final th = species.thresholds;
+    state.sunshine = stage <= 0 ? 0 : th[(stage - 1).clamp(0, th.length - 1)];
+    if (stage < Species.branchStage) {
+      state.branch = null;
+    } else {
+      state.branch ??= TaskCategory.study;
+    }
+    await _commit();
+  }
+
+  Future<void> debugSetBranch(TaskCategory? b) async {
+    state.branch = b;
+    await _commit();
+  }
+
+  Future<void> debugAddSeeds(int n) async {
+    state.seeds += n;
+    await _commit();
+  }
+
+  Future<void> debugOwnAll() async {
+    state.owned.addAll(furnitureCatalog.map((f) => f.id));
+    await _commit();
+  }
+
+  Future<void> debugResetRoom() async {
+    state.owned
+      ..clear()
+      ..addAll(starterOwned());
+    state.placements
+      ..clear()
+      ..addAll(starterLayout());
+    await _commit();
+  }
+
   int vacationsUsedInMonth(DateTime month) => state.vacations
       .where((k) => k.startsWith('${dayKey(month).substring(0, 7)}-'))
       .length;

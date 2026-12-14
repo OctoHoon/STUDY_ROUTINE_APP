@@ -10,5 +10,9 @@ Future<void> main() async {
   await initializeDateFormatting('ko');
   final controller = AppController(storage: PrefsStorage());
   await controller.load();
+  // 시험용 탭: 주소 뒤에 ?test=1 을 붙여 열면 켜지고 ?test=0 이면 꺼진다.
+  final t = Uri.base.queryParameters['test'];
+  if (t == '1') await controller.setTestMode(true);
+  if (t == '0') await controller.setTestMode(false);
   runApp(HaruApp(controller: controller));
 }

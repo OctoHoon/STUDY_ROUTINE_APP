@@ -27,7 +27,7 @@ class PetPainter extends CustomPainter {
   static const _colors = {
     Species.rabbit: Color(0xFFFFE3EC),
     Species.cat: Color(0xFFFFD8A8),
-    Species.slime: Color(0xFFA8E6CF),
+    Species.octopus: Color(0xFFFFB3B3),
   };
 
   @override
@@ -62,15 +62,15 @@ class PetPainter extends CustomPainter {
     final cy = ground - r * breathe - bounce;
 
     canvas.save();
-    if (species == Species.slime) {
-      _slime(canvas, cx, cy, r, fill, line);
+    if (species == Species.octopus) {
+      _blob(canvas, cx, cy, r, fill, line);
     } else {
       _ears(canvas, cx, cy, r, fill, line);
       canvas.drawCircle(Offset(cx, cy), r, fill);
       canvas.drawCircle(Offset(cx, cy), r, line);
     }
     _face(canvas, cx, cy, r, line);
-    if (stage == Species.adultStage) _crown(canvas, cx, cy - r * (species == Species.slime ? 0.9 : 1.05), r);
+    if (stage == Species.adultStage) _crown(canvas, cx, cy - r * (species == Species.octopus ? 0.9 : 1.05), r);
     _prop(canvas, cx, cy, r);
     canvas.restore();
   }
@@ -114,7 +114,7 @@ class PetPainter extends CustomPainter {
     }
   }
 
-  void _slime(Canvas canvas, double cx, double cy, double r, Paint fill, Paint line) {
+  void _blob(Canvas canvas, double cx, double cy, double r, Paint fill, Paint line) {
     final p = Path()
       ..moveTo(cx - r * 1.1, cy + r)
       ..quadraticBezierTo(cx - r * 1.2, cy - r * 0.2, cx - r * 0.5, cy - r * 0.8)

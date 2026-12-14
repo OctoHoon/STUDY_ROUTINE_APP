@@ -76,7 +76,12 @@ flutter:
     - assets/pets/rabbit/s4/
     - assets/pets/rabbit/s5/
     - assets/pets/rabbit/
-    - assets/pets/slime/
+    - assets/pets/octopus/
+    - assets/pets/octopus/s1/
+    - assets/pets/octopus/s2/
+    - assets/pets/octopus/s3/
+    - assets/pets/octopus/s4/
+    - assets/pets/octopus/s5/
 
   fonts:
     - family: GowunDodum

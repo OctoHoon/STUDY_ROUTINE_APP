@@ -51,7 +51,7 @@ void main() {
     test('종별 배율로 진화 기준이 달라진다', () {
       expect(Species.rabbit.thresholds, [60, 600, 3000, 12000]);
       expect(Species.cat.thresholds, [90, 900, 4500, 18000]);
-      expect(Species.slime.thresholds, [150, 1500, 7500, 30000]);
+      expect(Species.octopus.thresholds, [150, 1500, 7500, 30000]);
     });
 
     test('단계와 진행률', () {
@@ -61,8 +61,14 @@ void main() {
       expect(Species.rabbit.stageFor(12000), 4);
       expect(Species.rabbit.progressFor(30), closeTo(0.5, 1e-9));
       expect(Species.rabbit.progressFor(20000), 1);
-      expect(Species.slime.stageFor(140), 0);
+      expect(Species.octopus.stageFor(140), 0);
       expect(Species.stageNames.length, 5);
+    });
+
+    test('예전 저장본의 슬라임은 문어로 읽는다', () {
+      expect(Species.fromName('slime'), Species.octopus);
+      expect(Species.fromName('octopus'), Species.octopus);
+      expect(Species.octopus.label, '문어');
     });
   });
 

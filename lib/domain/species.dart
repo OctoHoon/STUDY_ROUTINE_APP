@@ -2,7 +2,7 @@
 enum Species {
   rabbit('토끼', '쉬움', 1.0),
   cat('고양이', '보통', 1.5),
-  slime('슬라임', '어려움', 2.5);
+  octopus('문어', '어려움', 2.5);
 
   const Species(this.label, this.difficulty, this.multiplier);
 
@@ -45,6 +45,9 @@ enum Species {
     return stage >= thresholds.length ? null : thresholds[stage];
   }
 
-  static Species fromName(String name) =>
-      Species.values.firstWhere((s) => s.name == name, orElse: () => Species.rabbit);
+  /// 예전 저장본의 'slime'은 문어로 바꿔 읽는다(슬라임은 문어로 교체됨).
+  static Species fromName(String name) {
+    final n = name == 'slime' ? 'octopus' : name;
+    return Species.values.firstWhere((s) => s.name == n, orElse: () => Species.rabbit);
+  }
 }

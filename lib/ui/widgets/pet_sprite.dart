@@ -1,34 +1,32 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/species.dart';
+import 'pet_rigs.dart';
 
 /// 단계별 펫 도트 그림 경로. stage는 0(알)~4(어른).
 String petStageAsset(Species s, int stage) =>
     'assets/pets/${s.name}/stage${stage.clamp(0, Species.adultStage) + 1}.png';
 
-/// 방향별 그림과 걷기 동작은 지금 어른 고양이만 있다.
-bool hasRigFor(Species s, int stage) => s == Species.cat && stage >= Species.adultStage;
-
-/// 동작 그림은 96px 상자 가운데에 맞춰 두었다(단계 그림은 64px).
+/// 동작 그림은 96px 상자에 발이 아래에서 8px 위(88px)에 오도록 맞춰 두었다(단계 그림은 64px).
 const rigBox = 96.0;
 const stageBox = 64.0;
+const rigFeet = 88.0;
 
-/// 어른 고양이 동작별 프레임 수.
-const rigAnimFrames = {
-  'walk_south': 9,
-  'walk_east': 9,
-  'study': 9,
-  'run': 9,
-  'rest': 9,
-  'read': 5,
-  'sleep': 9,
-};
+String _rigDir(Species s, int stage) => 'assets/pets/${s.name}/s${stage + 1}';
+Map<String, int>? _rig(Species s, int stage) => petRigs['${s.name}${stage + 1}'];
+
+/// 방향별 그림과 동작이 있는 종·단계인지.
+bool hasRigFor(Species s, int stage) => _rig(s, stage) != null;
+
+bool hasAnim(Species s, int stage, String anim) => _rig(s, stage)?.containsKey(anim) ?? false;
+
+int animFrames(Species s, int stage, String anim) => _rig(s, stage)?[anim] ?? 1;
 
 String petFacingAsset(Species s, int stage, String dir) =>
-    hasRigFor(s, stage) ? 'assets/pets/cat/adult/$dir.png' : petStageAsset(s, stage);
+    hasRigFor(s, stage) ? '${_rigDir(s, stage)}/$dir.png' : petStageAsset(s, stage);
 
-String petAnimFrame(String anim, int i) =>
-    'assets/pets/cat/adult/${anim}_${(i % rigAnimFrames[anim]!).toString().padLeft(3, '0')}.png';
+String petAnimFrame(Species s, int stage, String anim, int i) =>
+    '${_rigDir(s, stage)}/${anim}_${(i % animFrames(s, stage, anim)).toString().padLeft(3, '0')}.png';
 
 /// 도트를 흐리지 않게 그리는 그림.
 class PixelImage extends StatelessWidget {

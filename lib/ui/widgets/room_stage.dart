@@ -9,8 +9,7 @@ import 'currency.dart';
 import 'furniture_sizes.dart';
 import 'pet_sprite.dart';
 
-/// 펫 그림 상자에서 발이 닿는 높이(상자 위에서부터, 도트 픽셀).
-const _rigFeet = 84.0;
+/// 단계 그림 상자에서 발이 닿는 높이(상자 위에서부터, 도트 픽셀).
 const _stageFeet = 60.0;
 
 /// 칸 위치에서 펫이 하는 동작.
@@ -113,7 +112,14 @@ class _RoomStageState extends State<RoomStage> {
         _ => 'south',
       };
       if (p != null) {
-        return _Spot(p.useSpot, anim, dir, onTop: a == TaskCategory.exercise);
+        final special = switch (p.itemId) {
+          'bike' => 'pedal',
+          'yoga' => 'yoga',
+          'punchbag' => 'punch',
+          _ => anim,
+        };
+        final sdir = special == 'yoga' ? 'south' : dir;
+        return _Spot(p.useSpot, special, sdir, onTop: a == TaskCategory.exercise);
       }
       // 맞는 가구가 없으면 러그(없으면 방 가운데)에서 한다.
       final rug = _find(ps, FurnitureRole.rug);
@@ -159,16 +165,30 @@ class _RoomStageState extends State<RoomStage> {
     super.dispose();
   }
 
-  /// 서 있을 때는 가끔(약 8초마다) 기지개를 켠다.
+  /// 동작이 없는 단계는 비슷한 동작으로 대신한다(가구별 운동 → 달리기).
+  String? _animOrFallback(String? anim) {
+    final sp = widget.species, st = widget.stage;
+    if (anim == null) return null;
+    if (hasAnim(sp, st, anim)) return anim;
+    if ((anim == 'pedal' || anim == 'yoga' || anim == 'punch') && hasAnim(sp, st, 'run')) return 'run';
+    return null;
+  }
+
+  /// 서 있을 때는 가끔(약 8초마다) 기지개를 켠다. 알은 늘 흔들흔들한다.
   String _rigAsset(_Spot t) {
-    if (_moving) return petAnimFrame(_walkDir, _frame);
-    if (t.anim != null) {
-      final slow = t.anim == 'sleep' ? _frame ~/ 2 : _frame;
-      return petAnimFrame(t.anim!, slow);
+    final sp = widget.species, st = widget.stage;
+    if (_moving && hasAnim(sp, st, _walkDir)) return petAnimFrame(sp, st, _walkDir, _frame);
+    final a = _animOrFallback(t.anim);
+    if (a != null) {
+      final slow = a == 'sleep' || a == 'wobble' ? _frame ~/ 2 : _frame;
+      return petAnimFrame(sp, st, a, slow);
     }
+    if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame ~/ 2);
     final cycle = _frame % 66;
-    if (cycle < rigAnimFrames['rest']!) return petAnimFrame('rest', cycle);
-    return petFacingAsset(widget.species, widget.stage, t.dir);
+    if (hasAnim(sp, st, 'rest') && cycle < animFrames(sp, st, 'rest')) {
+      return petAnimFrame(sp, st, 'rest', cycle);
+    }
+    return petFacingAsset(sp, st, t.dir);
   }
 
   Widget _furniture(Placement p, double scale, {double opacity = 1}) {
@@ -215,7 +235,7 @@ class _RoomStageState extends State<RoomStage> {
         final st = widget.stage;
         final rig = hasRigFor(s, st);
         final boxPx = rig ? rigBox : stageBox;
-        final feet = rig ? _rigFeet : _stageFeet;
+        final feet = rig ? rigFeet : _stageFeet;
         final asset = rig ? _rigAsset(t) : petStageAsset(s, st);
         // 단계 그림만 있는 펫은 통통 튀는 느낌을 준다. 자는 중이면 가만히 있는다.
         final bob = rig || t.anim == 'sleep'

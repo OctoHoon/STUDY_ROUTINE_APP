@@ -65,7 +65,16 @@ flutter:
     - assets/rooms/
     - assets/furniture/
     - assets/pets/cat/
-    - assets/pets/cat/adult/
+    - assets/pets/cat/s1/
+    - assets/pets/cat/s2/
+    - assets/pets/cat/s3/
+    - assets/pets/cat/s4/
+    - assets/pets/cat/s5/
+    - assets/pets/rabbit/s1/
+    - assets/pets/rabbit/s2/
+    - assets/pets/rabbit/s3/
+    - assets/pets/rabbit/s4/
+    - assets/pets/rabbit/s5/
     - assets/pets/rabbit/
     - assets/pets/slime/
 

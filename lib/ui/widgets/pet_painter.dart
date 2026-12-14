@@ -27,6 +27,7 @@ class PetPainter extends CustomPainter {
   static const _colors = {
     Species.rabbit: Color(0xFFFFE3EC),
     Species.cat: Color(0xFFFFD8A8),
+    Species.shihtzu: Color(0xFFF5E6D3),
     Species.octopus: Color(0xFFFFB3B3),
   };
 

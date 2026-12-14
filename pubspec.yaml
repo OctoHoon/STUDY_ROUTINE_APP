@@ -77,6 +77,12 @@ flutter:
     - assets/pets/rabbit/s5/
     - assets/pets/rabbit/
     - assets/pets/octopus/
+    - assets/pets/shihtzu/
+    - assets/pets/shihtzu/s1/
+    - assets/pets/shihtzu/s2/
+    - assets/pets/shihtzu/s3/
+    - assets/pets/shihtzu/s4/
+    - assets/pets/shihtzu/s5/
     - assets/pets/octopus/s1/
     - assets/pets/octopus/s2/
     - assets/pets/octopus/s3/

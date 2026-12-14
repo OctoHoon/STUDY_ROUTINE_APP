@@ -2,6 +2,7 @@
 enum Species {
   rabbit('토끼', '쉬움', 1.0),
   cat('고양이', '보통', 1.5),
+  shihtzu('시츄', '보통', 1.5),
   octopus('문어', '어려움', 2.5);
 
   const Species(this.label, this.difficulty, this.multiplier);

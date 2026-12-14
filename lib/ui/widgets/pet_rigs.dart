@@ -15,4 +15,9 @@ const petRigs = <String, Map<String, int>>{
   'rabbit3': {'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'rabbit4': {'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'rabbit5': {'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'shihtzu1': {'wobble': 9},
+  'shihtzu2': {'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9},
+  'shihtzu3': {'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'shihtzu4': {'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'shihtzu5': {'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
 };

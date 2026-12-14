@@ -18,6 +18,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
       builder: (ctx, _) {
         final st = c.state;
         final at = TimeOfDay(hour: st.reminderMinutes ~/ 60, minute: st.reminderMinutes % 60);
+        final atText = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
         Future<void> reapply() => Reminder.apply(
             on: c.state.reminderOn, minutes: c.state.reminderMinutes, petName: c.state.petName ?? '펫');
         return SafeArea(
@@ -39,7 +40,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 key: const Key('setReminder'),
                 title: const Text('저녁 마감 알림'),
                 subtitle: Text(Reminder.supported
-                    ? '매일 ${at.format(ctx)}에 한 번 알려 줘요'
+                    ? '매일 $atText에 한 번 알려 줘요'
                     : '휴대폰 앱에서 동작해요 (웹 시험판은 알림 없음)'),
                 value: st.reminderOn,
                 onChanged: (v) async {
@@ -52,7 +53,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 enabled: st.reminderOn,
                 leading: const Icon(Icons.schedule),
                 title: const Text('알림 시각'),
-                trailing: Text(at.format(ctx), style: const TextStyle(fontWeight: FontWeight.bold)),
+                trailing: Text(atText, style: const TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () async {
                   final t = await showTimePicker(context: ctx, initialTime: at);
                   if (t == null) return;

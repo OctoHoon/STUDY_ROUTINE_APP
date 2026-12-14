@@ -80,7 +80,11 @@ class HomeScreen extends StatelessWidget {
                   SfxPlayer.enabled = c.state.soundOn;
                   SfxPlayer.play(Sfx.tap);
                 },
-                icon: Icon(st.soundOn ? Icons.volume_up : Icons.volume_off, size: 18, color: inkColor),
+                icon: Icon(
+                  st.soundOn ? Icons.volume_up : Icons.volume_off,
+                  size: 18,
+                  color: inkColor,
+                ),
               ),
             ),
             Positioned(
@@ -175,7 +179,8 @@ class HomeScreen extends StatelessWidget {
                 nowHour: hourNowOf(c.clock()),
                 done: c.creditedToday >= c.todayGoalMinutes,
                 label: hm(c.creditedToday),
-                sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                sublabel:
+                    '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
                 species: species,
                 stage: stage,
               ),
@@ -374,39 +379,47 @@ class EvolveBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
-      PixelImage(sunIcon, size: 14),
-      const SizedBox(width: 4),
-      Expanded(
-        flex: 2,
-        child: Container(
-          key: const Key('evolveBar'),
-          height: 10,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: inkColor, width: 1.5),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: progress.clamp(0.0, 1.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFC533),
-                borderRadius: BorderRadius.circular(4),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            PixelImage(sunIcon, size: 14),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Container(
+                key: const Key('evolveBar'),
+                height: 10,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: inkColor, width: 1.5),
+                ),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: progress.clamp(0.0, 1.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFC533),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
-      ),
-      const SizedBox(width: 6),
-      Flexible(
-        flex: 3,
-        child: Text(label,
+        Padding(
+          padding: const EdgeInsets.only(left: 18, top: 1),
+          child: Text(
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
-      ),
-    ]);
+            style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A)),
+          ),
+        ),
+      ],
+    );
   }
 }

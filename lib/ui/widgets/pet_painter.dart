@@ -29,6 +29,12 @@ class PetPainter extends CustomPainter {
     Species.cat: Color(0xFFFFD8A8),
     Species.shihtzu: Color(0xFFF5E6D3),
     Species.octopus: Color(0xFFFFB3B3),
+    Species.snowman: Color(0xFFF4F6FF),
+    Species.frog: Color(0xFFBDE7A8),
+    Species.tree: Color(0xFF9CD39A),
+    Species.jelly: Color(0xFFE3D4F7),
+    Species.reindeer: Color(0xFFE0B98F),
+    Species.penguin: Color(0xFFCFD8E6),
   };
 
   @override
@@ -71,7 +77,7 @@ class PetPainter extends CustomPainter {
       canvas.drawCircle(Offset(cx, cy), r, line);
     }
     _face(canvas, cx, cy, r, line);
-    if (stage == Species.adultStage) _crown(canvas, cx, cy - r * (species == Species.octopus ? 0.9 : 1.05), r);
+    if (stage == species.lastStage) _crown(canvas, cx, cy - r * (species == Species.octopus ? 0.9 : 1.05), r);
     _prop(canvas, cx, cy, r);
     canvas.restore();
   }

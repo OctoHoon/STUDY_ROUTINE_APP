@@ -12,9 +12,27 @@ import 'pet_sprite.dart';
 /// 단계 그림 상자에서 발이 닿는 높이(상자 위에서부터, 도트 픽셀).
 const _stageFeet = 60.0;
 
+/// 이불 속에서 잘 때 펫 머리가 오는 곳(침대 그림 좌표, 돌리지 않은 모습 기준).
+/// 침대 그림에서 이 높이 아래쪽 이불을 [<id>_cover.png]로 잘라 펫 위에 한 번 더 그린다.
+const bedHeadAnchors = <String, Offset>{
+  'bed_quilt': Offset(74, 46),
+  'bed_cloud': Offset(66, 44),
+  'bed_basket': Offset(48, 56),
+  'bed_canopy': Offset(68, 80),
+  'bed_farm': Offset(70, 54),
+  'bed_wizard': Offset(72, 55),
+  'bed_luxury': Offset(48, 96),
+};
+
+/// 잘 때 발 위치를 머리 기준점보다 얼마나 아래에 둘지(도트 픽셀). 몸이 이불에 가려진다.
+const _sleepSink = 0.0;
+
+/// 자는 그림에서 머리가 상자 가운데보다 옆으로 치우친 정도(도트 픽셀).
+const _sleepHeadShift = 10.0;
+
 /// 칸 위치에서 펫이 하는 동작.
 class _Spot {
-  const _Spot(this.pos, this.anim, this.dir, {this.onTop = false, this.mirror = false});
+  const _Spot(this.pos, this.anim, this.dir, {this.onTop = false, this.mirror = false, this.cover});
   final Offset pos; // 발 위치(방 그림 좌표)
   final String? anim; // 어른 고양이 동작 이름. null이면 서 있기.
   final String dir;
@@ -22,6 +40,9 @@ class _Spot {
 
   /// 동작 그림을 좌우로 뒤집을지(가구 방향에 맞춤).
   final bool mirror;
+
+  /// 이불 속에서 잘 때 펫 위에 덮을 침대(이불 겹을 그린다).
+  final Placement? cover;
 
   @override
   bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim;
@@ -57,6 +78,7 @@ class RoomStage extends StatefulWidget {
     required this.placements,
     this.activity,
     this.sleeping = false,
+    this.mood,
     this.motto,
     this.onMottoTap,
     this.bubble,
@@ -76,6 +98,9 @@ class RoomStage extends StatefulWidget {
   final List<Placement> placements;
   final TaskCategory? activity;
   final bool sleeping;
+
+  /// 하는 일이 없을 때 가끔 보여 줄 기분 동작('cheer' 기뻐하기, 'sulk' 시무룩).
+  final String? mood;
   final String? motto;
   final VoidCallback? onMottoTap;
   final String? bubble;
@@ -140,6 +165,15 @@ class _RoomStageState extends State<RoomStage> {
     }
     if (sleeping) {
       final bed = _find(ps, FurnitureRole.bed);
+      final head = bed == null ? null : bedHeadAnchors[bed.itemId];
+      if (bed != null && head != null && hasAnim(widget.species, widget.stage, 'sleep')) {
+        final (iw, ih) = furnitureSizes[bed.itemId] ?? (64, 64);
+        final b = bed.base;
+        final hx = bed.flipped ? iw - head.dx + _sleepHeadShift : head.dx - _sleepHeadShift;
+        final pos = Offset(b.dx - iw / 2 + hx, b.dy - ih + bed.item.lift + head.dy + _sleepSink);
+        // 자는 그림은 머리가 왼쪽이다. 베개가 오른쪽 위인 침대에서는 뒤집어 머리를 베개 쪽으로.
+        return _Spot(pos, 'sleep', 'south', onTop: true, mirror: !bed.flipped, cover: bed);
+      }
       return _Spot(bed?.center ?? idle.pos, 'sleep', 'south', onTop: true);
     }
     return idle;
@@ -198,18 +232,22 @@ class _RoomStageState extends State<RoomStage> {
     }
     if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame ~/ 2);
     final cycle = _frame % 66;
+    final m = widget.mood;
+    if (m != null && hasAnim(sp, st, m) && cycle >= 33 && cycle < 33 + animFrames(sp, st, m) * 2) {
+      return petAnimFrame(sp, st, m, (cycle - 33) ~/ 2);
+    }
     if (hasAnim(sp, st, 'rest') && cycle < animFrames(sp, st, 'rest')) {
       return petAnimFrame(sp, st, 'rest', cycle);
     }
     return petFacingAsset(sp, st, t.dir);
   }
 
-  Widget _furniture(Placement p, double scale, {double opacity = 1}) {
+  Widget _furniture(Placement p, double scale, {double opacity = 1, bool cover = false}) {
     final f = p.item;
     final (iw, ih) = furnitureSizes[f.id] ?? (64, 64);
     final b = p.base;
     Widget img = Image.asset(
-      f.asset,
+      cover ? f.asset.replaceFirst('.png', '_cover.png') : f.asset,
       width: iw * scale,
       height: ih * scale,
       fit: BoxFit.fill,
@@ -217,7 +255,7 @@ class _RoomStageState extends State<RoomStage> {
     );
     if (p.flipped) img = Transform.flip(flipX: true, child: img);
     if (opacity < 1) img = Opacity(opacity: opacity, child: img);
-    if (widget.selected == f.id) {
+    if (widget.selected == f.id && !cover) {
       img = DecoratedBox(
         decoration: BoxDecoration(
           boxShadow: [
@@ -267,7 +305,7 @@ class _RoomStageState extends State<RoomStage> {
           for (final p in items) (p.depth, _furniture(p, scale)),
           if (widget.showPet)
             (
-              t.pos.dy + (t.onTop ? 40 : 16),
+              t.cover != null ? t.cover!.depth + 0.5 : t.pos.dy + (t.onTop ? 40 : 16),
               AnimatedPositioned(
                 key: const ValueKey('pet'),
                 duration: _walk,
@@ -282,6 +320,8 @@ class _RoomStageState extends State<RoomStage> {
                 ),
               ),
             ),
+          if (widget.showPet && t.cover != null && !_moving)
+            (t.cover!.depth + 0.6, _furniture(t.cover!, scale, cover: true)),
           if (pv != null)
             (
               pv.placement.depth + 0.5,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../sfx.dart';
 import 'settings_sheet.dart';
 import '../../data/app_controller.dart';
+import '../../domain/mood.dart';
 import '../../domain/branch.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
@@ -60,6 +61,11 @@ class HomeScreen extends StatelessWidget {
               motto: st.goal,
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
+              mood: switch (c.mood) {
+                Mood.missedYou || Mood.sulky => 'sulk',
+                Mood.happy when c.creditedToday >= c.todayGoalMinutes && c.todayGoalMinutes > 0 => 'cheer',
+                _ => null,
+              },
               sleeping:
                   c.isVacationToday ||
                   c.clock().hour >= 23 ||
@@ -139,7 +145,7 @@ class HomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${st.petName} · ${Species.stageNames[stage]}',
+                      '${st.petName} · ${species.names[stage]}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 19, color: inkColor),
@@ -158,7 +164,7 @@ class HomeScreen extends StatelessWidget {
                       progress: species.progressFor(st.sunshine),
                       label: next == null
                           ? '다 자랐어요!'
-                          : '${Species.stageNames[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})',
+                          : '${species.names[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})',
                     ),
                   ],
                 ),

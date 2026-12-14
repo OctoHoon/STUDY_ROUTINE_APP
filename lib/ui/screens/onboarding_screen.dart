@@ -55,7 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                for (final s in Species.values)
+                for (final s in Species.starters)
                   Expanded(
                     child: GestureDetector(
                       onTap: () => setState(() => _species = s),

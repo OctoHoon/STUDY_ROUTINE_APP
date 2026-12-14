@@ -27,7 +27,7 @@ Future<void> showRewardDialog(
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(r.evolved ? '${Species.stageNames[r.stageAfter]}(으)로 자랐어요!' : '수고했어요!'),
+      title: Text(r.evolved ? '${species.names[r.stageAfter]}(으)로 자랐어요!' : '수고했어요!'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         PetSprite(species: species, stage: r.stageAfter, size: 120),
         const SizedBox(height: 8),

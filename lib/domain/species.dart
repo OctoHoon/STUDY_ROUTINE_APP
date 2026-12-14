@@ -3,9 +3,34 @@ enum Species {
   rabbit('토끼', '쉬움', 1.0),
   cat('고양이', '보통', 1.5),
   shihtzu('시츄', '보통', 1.5),
-  octopus('문어', '어려움', 2.5);
+  octopus('문어', '어려움', 2.5),
+  // 12-15 추가 6종. 처음 고를 수는 없고 도감·해금용(해금 방식은 미정).
+  snowman('눈사람', '보통', 1.5, starter: false),
+  frog('개구리', '쉬움', 1.0, starter: false),
+  tree('트리', '보통', 1.5, starter: false),
+  jelly('해파리', '어려움', 2.5, starter: false),
+  reindeer('루돌프', '보통', 1.5, starter: false),
+  penguin('펭귄', '쉬움', 1.0, starter: false),
+  // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
+  sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['씨앗', '새싹', '꽃']);
 
-  const Species(this.label, this.difficulty, this.multiplier);
+  const Species(this.label, this.difficulty, this.multiplier,
+      {this.starter = true, this.ownThresholds, this.ownNames});
+
+  /// 이 종만의 진화 기준(없으면 공통 5단계).
+  final List<int>? ownThresholds;
+  final List<String>? ownNames;
+
+  /// 이 종의 단계 이름.
+  List<String> get names => ownNames ?? stageNames;
+
+  /// 이 종의 마지막(다 자란) 단계 번호.
+  int get lastStage => thresholds.length;
+
+  /// 처음 시작할 때 고를 수 있는 종.
+  final bool starter;
+
+  static List<Species> get starters => values.where((s) => s.starter).toList();
 
   final String label;
   final String difficulty;
@@ -21,7 +46,7 @@ enum Species {
   static const int adultStage = 4;
 
   List<int> get thresholds =>
-      baseThresholds.map((t) => (t * multiplier).round()).toList();
+      ownThresholds ?? baseThresholds.map((t) => (t * multiplier).round()).toList();
 
   /// 누적 햇살로 단계(0=알 … 4=어른)를 구한다.
   int stageFor(int sunshine) {

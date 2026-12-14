@@ -76,12 +76,12 @@ class DexScreen extends StatelessWidget {
             child: Center(
               child: known
                   ? PixelImage(petStageAsset(s, st), size: 80)
-                  : petSilhouette(petStageAsset(s, Species.adultStage), 80),
+                  : petSilhouette(petStageAsset(s, s.lastStage), 80),
             ),
           ),
           Text(known ? s.label : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(
-            known ? (isNow ? '함께 · ${Species.stageNames[st]}' : Species.stageNames[st]) : '아직 못 만났어요',
+            known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : '아직 못 만났어요',
             style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -104,18 +104,18 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(st == null ? '???' : s.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 2),
-          Text('키우기 ${s.difficulty} · 어른까지 ${s.hoursToAdult}시간',
+          Text('키우기 ${s.difficulty} · 다 자랄 때까지 ${s.hoursToAdult}시간',
               style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
           const SizedBox(height: 14),
           Row(children: [
-            for (var i = 0; i <= Species.adultStage; i++)
+            for (var i = 0; i <= s.lastStage; i++)
               Expanded(
                 child: Column(key: Key('dexStage-${s.name}-$i'), children: [
                   st != null && i <= st
                       ? PixelImage(petStageAsset(s, i), size: 60)
                       : petSilhouette(petStageAsset(s, i), 60),
                   const SizedBox(height: 4),
-                  Text(st != null && i <= st ? Species.stageNames[i] : '?',
+                  Text(st != null && i <= st ? s.names[i] : '?',
                       style: const TextStyle(fontSize: 12)),
                 ]),
               ),
@@ -124,7 +124,7 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
           Text(
             st == null
                 ? '아직 만나지 못한 친구예요.'
-                : st >= Species.adultStage
+                : st >= s.lastStage
                     ? '다 자란 모습까지 모두 봤어요!'
                     : '다음 모습은 더 자라면 볼 수 있어요.',
             style: const TextStyle(fontSize: 13),

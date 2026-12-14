@@ -5,7 +5,7 @@ import 'pet_rigs.dart';
 
 /// 단계별 펫 도트 그림 경로. stage는 0(알)~4(어른).
 String petStageAsset(Species s, int stage) =>
-    'assets/pets/${s.name}/stage${stage.clamp(0, Species.adultStage) + 1}.png';
+    'assets/pets/${s.name}/stage${stage.clamp(0, s.lastStage) + 1}.png';
 
 /// 동작 그림은 96px 상자에 발이 아래에서 8px 위(88px)에 오도록 맞춰 두었다(단계 그림은 64px).
 const rigBox = 96.0;

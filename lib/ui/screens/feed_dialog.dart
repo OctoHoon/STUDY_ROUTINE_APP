@@ -56,7 +56,10 @@ class _FeedDialogState extends State<_FeedDialog> {
 
   String _petFrame(Species s, int st) {
     final hop = (_tick ~/ 2) % 2 == 0;
-    if (_done && hasAnim(s, st, 'rest')) return petAnimFrame(s, st, 'rest', _tick - _biteEvery * 3 - 3);
+    final after = _tick - _biteEvery * 3 - 3;
+    if (_done && hasAnim(s, st, 'cheer')) return petAnimFrame(s, st, 'cheer', after);
+    if (_done && hasAnim(s, st, 'rest')) return petAnimFrame(s, st, 'rest', after);
+    if (!_done && hasAnim(s, st, 'eat')) return petAnimFrame(s, st, 'eat', _tick);
     if (hasRigFor(s, st)) return petFacingAsset(s, st, hop ? 'south' : 'south');
     return petStageAsset(s, st);
   }
@@ -71,7 +74,7 @@ class _FeedDialogState extends State<_FeedDialog> {
     return AlertDialog(
       key: const Key('feedDialog'),
       title: Text(_done
-          ? (r.evolved ? '${Species.stageNames[r.stageAfter]}(으)로 자랐어요!' : '잘 먹었어요!')
+          ? (r.evolved ? '${s.names[r.stageAfter]}(으)로 자랐어요!' : '잘 먹었어요!')
           : '${r.snack.name} 냠냠…'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(

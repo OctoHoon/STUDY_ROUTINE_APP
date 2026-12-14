@@ -96,6 +96,46 @@ flutter:
     - assets/pets/octopus/s3/
     - assets/pets/octopus/s4/
     - assets/pets/octopus/s5/
+    - assets/pets/penguin/
+    - assets/pets/penguin/s1/
+    - assets/pets/penguin/s2/
+    - assets/pets/penguin/s3/
+    - assets/pets/penguin/s4/
+    - assets/pets/penguin/s5/
+    - assets/pets/sprout/
+    - assets/pets/sprout/s1/
+    - assets/pets/sprout/s2/
+    - assets/pets/sprout/s3/
+    - assets/pets/reindeer/
+    - assets/pets/reindeer/s1/
+    - assets/pets/reindeer/s2/
+    - assets/pets/reindeer/s3/
+    - assets/pets/reindeer/s4/
+    - assets/pets/reindeer/s5/
+    - assets/pets/jelly/
+    - assets/pets/jelly/s1/
+    - assets/pets/jelly/s2/
+    - assets/pets/jelly/s3/
+    - assets/pets/jelly/s4/
+    - assets/pets/jelly/s5/
+    - assets/pets/tree/
+    - assets/pets/tree/s1/
+    - assets/pets/tree/s2/
+    - assets/pets/tree/s3/
+    - assets/pets/tree/s4/
+    - assets/pets/tree/s5/
+    - assets/pets/frog/
+    - assets/pets/frog/s1/
+    - assets/pets/frog/s2/
+    - assets/pets/frog/s3/
+    - assets/pets/frog/s4/
+    - assets/pets/frog/s5/
+    - assets/pets/snowman/
+    - assets/pets/snowman/s1/
+    - assets/pets/snowman/s2/
+    - assets/pets/snowman/s3/
+    - assets/pets/snowman/s4/
+    - assets/pets/snowman/s5/
 
   fonts:
     - family: GowunDodum

@@ -32,12 +32,12 @@ class TestScreen extends StatelessWidget {
         SizedBox(
           height: 92,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (var i = 0; i < Species.stageNames.length; i++)
+            for (var i = 0; i <= s.lastStage; i++)
               GestureDetector(
                 key: Key('pick-${s.name}-$i'),
                 onTap: () async {
                   await c.debugSetPet(s, i);
-                  done('${s.label} ${Species.stageNames[i]}(으)로 바꿨어요');
+                  done('${s.label} ${s.names[i]}(으)로 바꿨어요');
                 },
                 child: Container(
                   width: 72,
@@ -49,7 +49,7 @@ class TestScreen extends StatelessWidget {
                   ),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     PetSprite(species: s, stage: i, size: 52),
-                    Text(Species.stageNames[i], style: const TextStyle(fontSize: 11)),
+                    Text(s.names[i], style: const TextStyle(fontSize: 11)),
                   ]),
                 ),
               ),

@@ -296,4 +296,21 @@ void main() {
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.dex, {'rabbit': 3, 'cat': 1});
   });
+  test('간식: 씨앗의 1/3 햇살, 하루 3번까지', () async {
+    c.state.seeds = 1000;
+    final r = await c.feed('fishbun');
+    expect(r!.snack.sunshine, 40);
+    expect(c.state.seeds, 880);
+    expect(c.state.sunshine, 40);
+    await c.feed('cookie');
+    await c.feed('cookie');
+    expect(c.snacksLeftToday, 0);
+    expect(await c.feed('cookie'), isNull);
+    now = now.add(const Duration(days: 1));
+    expect(c.snacksLeftToday, 3);
+    c.state.seeds = 10;
+    expect(await c.feed('melon'), isNull);
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.snackLog['2026-12-07'], 3);
+  });
 }

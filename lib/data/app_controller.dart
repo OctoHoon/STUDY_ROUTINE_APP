@@ -4,6 +4,7 @@ import '../domain/branch.dart';
 import '../domain/furniture.dart';
 import '../domain/models.dart';
 import '../domain/mood.dart';
+import '../domain/snacks.dart';
 import '../domain/rules.dart';
 import '../domain/species.dart';
 import 'app_state.dart';
@@ -12,6 +13,14 @@ import 'storage.dart';
 typedef Clock = DateTime Function();
 
 /// 기록을 끝냈을 때 화면에 보여 줄 결과.
+class FeedResult {
+  FeedResult({required this.snack, required this.stageBefore, required this.stageAfter, this.newBranch});
+  final Snack snack;
+  final int stageBefore, stageAfter;
+  final TaskCategory? newBranch;
+  bool get evolved => stageAfter > stageBefore;
+}
+
 class StopResult {
   StopResult({
     required this.reward,
@@ -431,6 +440,28 @@ class AppController extends ChangeNotifier {
     state.owned.add(itemId);
     await _commit();
     return true;
+  }
+
+  // ---------- 간식 ----------
+  int get snacksLeftToday => snacksPerDay - (state.snackLog[todayKey] ?? 0);
+
+  /// 간식을 사서 먹인다. 씨앗이 모자라거나 오늘 3번을 다 먹었으면 null.
+  Future<FeedResult?> feed(String snackId) async {
+    final s = snackById(snackId);
+    if (s == null || snacksLeftToday <= 0 || state.seeds < s.price) return null;
+    final before = stage;
+    state.seeds -= s.price;
+    state.sunshine += s.sunshine;
+    final today = todayKey;
+    state.snackLog[today] = (state.snackLog[today] ?? 0) + 1;
+    state.snackLog.removeWhere((k, _) => k.compareTo(dayKey(DateTime.parse(today).subtract(const Duration(days: 7)))) < 0);
+    TaskCategory? newBranch;
+    if (state.branch == null && stage >= Species.branchStage) {
+      newBranch = decideBranch(minutesByCategory());
+      state.branch = newBranch;
+    }
+    await _commit();
+    return FeedResult(snack: s, stageBefore: before, stageAfter: stage, newBranch: newBranch);
   }
 
   // ---------- 방 테마 ----------

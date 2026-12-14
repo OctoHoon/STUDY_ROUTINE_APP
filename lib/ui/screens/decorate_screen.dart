@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/furniture.dart';
+import '../../domain/snacks.dart';
+import 'feed_dialog.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/room_stage.dart';
@@ -185,7 +187,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               ),
             ),
             Expanded(
-              child: _tab == ShopTab.theme ? _themeList() : GridView.count(
+              child: _tab == ShopTab.theme ? _themeList() : _tab == ShopTab.snack ? _snackGrid() : GridView.count(
                 crossAxisCount: 3,
                 padding: const EdgeInsets.all(10),
                 mainAxisSpacing: 8,
@@ -199,6 +201,60 @@ class _DecorateScreenState extends State<DecorateScreen> {
           ]),
         );
       },
+    );
+  }
+
+  Widget _snackGrid() {
+    final left = c.snacksLeftToday;
+    return ListView(padding: const EdgeInsets.all(10), children: [
+      Text(left > 0 ? '오늘 간식 $left번 더 줄 수 있어요. 먹으면 햇살이 쌓여요.' : '오늘 간식은 다 먹었어요. 내일 또 줘요!',
+          key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+      const SizedBox(height: 8),
+      GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 3,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.78,
+        children: [for (final s in snackCatalog) _snackCard(s, left > 0)],
+      ),
+    ]);
+  }
+
+  Widget _snackCard(Snack s, bool canEat) {
+    final enough = c.state.seeds >= s.price;
+    return GestureDetector(
+      key: Key('snack-${s.id}'),
+      onTap: () async {
+        if (!canEat) return _snack('오늘 간식은 다 먹었어요.');
+        if (!enough) return _snack('씨앗이 모자라요.');
+        final r = await c.feed(s.id);
+        if (r != null && mounted) await showFeedDialog(context, c, r);
+      },
+      child: Opacity(
+        opacity: canEat && enough ? 1 : 0.5,
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBF2),
+            border: Border.all(color: const Color(0xFFEADFCB)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.all(6),
+          child: Column(children: [
+            Expanded(child: Center(child: PixelImage(s.asset, size: 64))),
+            Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 2),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+              Text(' ${s.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(width: 6),
+              Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+              Text(' +${s.sunshine}', style: const TextStyle(fontSize: 12)),
+            ]),
+          ]),
+        ),
+      ),
     );
   }
 

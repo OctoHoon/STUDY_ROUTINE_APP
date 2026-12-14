@@ -239,11 +239,21 @@ class _ClockPainter extends CustomPainter {
 
 /// 그날의 기록 시간대를 시계 조각으로 바꾼다.
 List<ClockPart> clockPartsOn(AppController c, String day, {bool withActive = false}) {
+  // 하루는 새벽 4시~다음 날 새벽 4시. 자정을 넘긴 부분은 시계의 0~4시 자리에 그린다.
   final d0 = DateTime.parse(day);
-  return [
-    for (final (s, e, cat, running) in c.timeBlocksOn(day, withActive: withActive))
-      ClockPart(ClockPart.hourOf(s, d0), ClockPart.hourOf(e, d0), cat, running: running),
-  ];
+  final out = <ClockPart>[];
+  for (final (s, e, cat, running) in c.timeBlocksOn(day, withActive: withActive)) {
+    final a = ClockPart.hourOf(s, d0), b = ClockPart.hourOf(e, d0);
+    if (b <= 24) {
+      out.add(ClockPart(a, b, cat, running: running));
+    } else if (a >= 24) {
+      out.add(ClockPart(a - 24, b - 24, cat, running: running));
+    } else {
+      out.add(ClockPart(a, 24, cat, running: running));
+      out.add(ClockPart(0, b - 24, cat, running: running));
+    }
+  }
+  return out;
 }
 
 /// 지금 시각(0~24시).

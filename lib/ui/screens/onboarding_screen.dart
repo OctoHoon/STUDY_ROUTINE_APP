@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../reminder.dart';
+
 import '../../data/app_controller.dart';
 import '../../domain/species.dart';
 import '../widgets/pet_sprite.dart';
@@ -67,6 +69,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             PetSprite(species: s, stage: 0, size: 80),
                             Text(s.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                             Text('키우기 ${s.difficulty}', style: Theme.of(context).textTheme.bodySmall),
+                            Text('어른까지 ${s.hoursToAdult}시간',
+                                key: Key('adultHours-${s.name}'),
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, color: Colors.black54)),
                           ]),
                         ),
                       ),
@@ -74,6 +80,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
               ],
             ),
+            const SizedBox(height: 4),
+            const Text('햇살 1 = 기록 1분이에요. 하루 2시간씩이면 토끼는 약 100일 만에 어른이 돼요.',
+                style: TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
@@ -88,11 +97,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             FilledButton(
               key: const Key('startButton'),
               onPressed: canStart
-                  ? () => widget.controller.onboard(
+                  ? () async {
+                      await widget.controller.onboard(
                         goal: _goal.text,
                         species: _species,
                         petName: _name.text,
-                      )
+                      );
+                      final st = widget.controller.state;
+                      Reminder.apply(on: st.reminderOn, minutes: st.reminderMinutes, petName: st.petName ?? '펫');
+                    }
                   : null,
               child: const Padding(
                 padding: EdgeInsets.all(12),

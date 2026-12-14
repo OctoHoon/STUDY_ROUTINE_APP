@@ -33,7 +33,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final prefix = dayKey(month).substring(0, 7);
     final stampCount = c.state.stamps.where((k) => k.startsWith('$prefix-')).length;
     final monthMinutes = c.state.sessions
-        .where((s) => dayKey(s.end).startsWith('$prefix-'))
+        .where((s) => logicalDayKey(s.end).startsWith('$prefix-'))
         .fold<int>(0, (a, s) => a + s.creditedMinutes);
     final t = Theme.of(context).textTheme;
     return ListView(

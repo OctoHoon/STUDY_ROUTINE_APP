@@ -33,7 +33,7 @@ class Rules {
   static const int sessionCheckMinutes = 180;
 
   /// 한 달에 쓸 수 있는 휴가 일수.
-  static const int vacationDaysPerMonth = 2;
+  static const int vacationDaysPerMonth = 4;
 }
 
 /// 한 번의 기록에 대한 보상.

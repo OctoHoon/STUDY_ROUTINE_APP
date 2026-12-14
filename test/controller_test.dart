@@ -104,10 +104,11 @@ void main() {
     expect(Rules.streakBonusFor(21), 50); // 고비가 아닌 7의 배수
   });
 
-  test('휴가는 한 달 2일까지', () async {
-    expect(await c.toggleVacation(DateTime(2026, 12, 10)), true);
-    expect(await c.toggleVacation(DateTime(2026, 12, 11)), true);
-    expect(await c.toggleVacation(DateTime(2026, 12, 12)), false);
+  test('휴가는 한 달 4일까지', () async {
+    for (final d in [10, 11, 12, 13]) {
+      expect(await c.toggleVacation(DateTime(2026, 12, d)), true);
+    }
+    expect(await c.toggleVacation(DateTime(2026, 12, 14)), false);
   });
 
   test('3시간 확인에 응답하지 않으면 그 시각까지만 인정', () async {
@@ -184,8 +185,8 @@ void main() {
 
   test('방 테마: 사면 바로 바뀌고, 가진 테마끼리는 공짜로 바꾼다', () async {
     expect(c.roomTheme.id, 'basic');
-    c.state.seeds = 1000;
-    expect(await c.buyTheme('wizard'), isFalse); // 1200 필요
+    c.state.seeds = 2100;
+    expect(await c.buyTheme('wizard'), isFalse); // 3000 필요
     expect(await c.applyTheme('farm'), isFalse); // 아직 없음
     expect(await c.buyTheme('farm'), isTrue);
     expect(c.state.seeds, 100);
@@ -236,5 +237,52 @@ void main() {
     expect(blocks[0].$3, TaskCategory.study);
     expect(blocks[1].$4, isTrue);
     expect(c.timeBlocksOn('2026-12-07').length, 1);
+  });
+  test('하루는 새벽 4시에 바뀐다: 밤샘 기록은 전날, 시계는 0~4시 자리에', () async {
+    final task = c.state.tasks.first;
+    now = DateTime(2026, 12, 7, 23, 30);
+    await c.start(task.id);
+    now = DateTime(2026, 12, 8, 1, 0); // 자정을 넘겨 끝냄
+    await c.stop();
+    expect(c.todayKey, '2026-12-07'); // 새벽 1시는 아직 7일
+    expect(c.creditedOn('2026-12-07'), 90);
+    final blocks = c.timeBlocksOn('2026-12-07');
+    expect(blocks.single.$2, DateTime(2026, 12, 8, 1));
+    now = DateTime(2026, 12, 8, 4, 1);
+    expect(c.todayKey, '2026-12-08');
+    expect(c.creditedToday, 0);
+  });
+
+  test('휴가는 못 한 날로 치지 않고, 하루 빠지면 살짝 시무룩', () async {
+    final task = c.state.tasks.first;
+    await c.start(task.id);
+    now = now.add(const Duration(minutes: 30));
+    await c.stop();
+    now = DateTime(2026, 12, 9, 9); // 8일을 건너뜀
+    expect(c.mood.name, 'missedYou');
+    await c.toggleVacation(DateTime(2026, 12, 8));
+    expect(c.mood.name, 'normal');
+  });
+
+  test('기록 내보내기 CSV와 알림 설정 저장', () async {
+    final task = c.state.tasks.first;
+    await c.start(task.id);
+    now = now.add(const Duration(minutes: 30));
+    await c.stop();
+    await c.setNote(c.todayKey, '첫 날, "잘했다"');
+    final csv = c.exportCsv();
+    expect(csv, contains('2026-12-07,09:00,09:30'));
+    expect(csv, contains('"첫 날, ""잘했다"""'));
+    await c.setReminder(on: false, minutes: 22 * 60);
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.reminderOn, isFalse);
+    expect(again.reminderMinutes, 22 * 60);
+  });
+
+  test('난이도는 어른까지 시간으로', () {
+    expect(Species.rabbit.hoursToAdult, 200);
+    expect(Species.octopus.hoursToAdult, 500);
+    expect(Species.timeForSunshine(45), '45분');
+    expect(Species.timeForSunshine(61), '약 2시간');
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../sfx.dart';
+import 'settings_sheet.dart';
 import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
 import '../../domain/models.dart';
@@ -83,6 +84,23 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             Positioned(
+              left: 54,
+              bottom: 6,
+              child: IconButton(
+                key: const Key('settingsButton'),
+                tooltip: '설정',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xCCFFFBF2),
+                  side: const BorderSide(color: inkColor, width: 2),
+                ),
+                onPressed: () {
+                  SfxPlayer.play(Sfx.tap);
+                  showSettingsSheet(context, c);
+                },
+                icon: const Icon(Icons.settings, size: 18, color: inkColor),
+              ),
+            ),
+            Positioned(
               right: 10,
               bottom: 8,
               child: FilledButton.tonalIcon(
@@ -136,7 +154,7 @@ class HomeScreen extends StatelessWidget {
                       progress: species.progressFor(st.sunshine),
                       label: next == null
                           ? '다 자랐어요!'
-                          : '${Species.stageNames[stage + 1]}까지 햇살 ${next - st.sunshine}',
+                          : '${Species.stageNames[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})',
                     ),
                   ],
                 ),
@@ -360,6 +378,7 @@ class EvolveBar extends StatelessWidget {
       PixelImage(sunIcon, size: 14),
       const SizedBox(width: 4),
       Expanded(
+        flex: 2,
         child: Container(
           key: const Key('evolveBar'),
           height: 10,
@@ -381,7 +400,13 @@ class EvolveBar extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+      Flexible(
+        flex: 3,
+        child: Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+      ),
     ]);
   }
 }

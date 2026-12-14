@@ -25,6 +25,8 @@ class AppState {
     this.testMode = false,
     this.soundOn = true,
     this.room = 'basic',
+    this.reminderOn = true,
+    this.reminderMinutes = 21 * 60 + 30,
   })  : tasks = tasks ?? [],
         sessions = sessions ?? [],
         stamps = stamps ?? {},
@@ -73,6 +75,12 @@ class AppState {
   /// 지금 쓰는 방 테마 id.
   String room;
 
+  /// 저녁 하루 마감 알림(하루 한 번).
+  bool reminderOn;
+
+  /// 알림 시각(자정부터 분). 기본 21:30.
+  int reminderMinutes;
+
   bool get onboarded => goal != null && species != null;
 
   String toJsonString() => jsonEncode({
@@ -95,6 +103,8 @@ class AppState {
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
         if (room != 'basic') 'room': room,
+        if (!reminderOn) 'remind': false,
+        if (reminderMinutes != 21 * 60 + 30) 'remindAt': reminderMinutes,
       });
 
   factory AppState.fromJsonString(String s) {
@@ -122,6 +132,8 @@ class AppState {
       testMode: (j['test'] as bool?) ?? false,
       soundOn: (j['sound'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',
+      reminderOn: (j['remind'] as bool?) ?? true,
+      reminderMinutes: (j['remindAt'] as int?) ?? 21 * 60 + 30,
       owned: j['owned'] == null ? null : {...starterOwned(), ...set('owned')},
       placements: j['placements'] == null
           ? null

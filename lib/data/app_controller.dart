@@ -126,10 +126,10 @@ class AppController extends ChangeNotifier {
   }
 
   // ---------- 집계 ----------
-  String get todayKey => dayKey(clock());
+  String get todayKey => logicalDayKey(clock());
 
   Iterable<SessionRecord> sessionsOn(String day) =>
-      state.sessions.where((s) => dayKey(s.end) == day);
+      state.sessions.where((s) => logicalDayKey(s.end) == day);
 
   int creditedOn(String day) =>
       sessionsOn(day).fold(0, (a, s) => a + s.creditedMinutes);
@@ -141,7 +141,7 @@ class AppController extends ChangeNotifier {
       .fold(0, (a, s) => a + s.creditedMinutes);
 
   int? get daysSinceLastRecord {
-    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) dayKey(s.end), ...state.stamps];
+    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) logicalDayKey(s.end), ...state.stamps];
     if (days.isEmpty) return null;
     final last = days.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
     final today = DateTime.parse(todayKey);
@@ -182,7 +182,7 @@ class AppController extends ChangeNotifier {
   /// 그날 실제로 기록한 시간대 (시작, 끝, 분류). 24시간 하루 시계에 칠한다.
   /// 자정을 넘긴 기록은 그날 안쪽만 남긴다. [withActive]면 지금 기록 중인 것도 넣는다.
   List<(DateTime, DateTime, TaskCategory, bool)> timeBlocksOn(String day, {bool withActive = false}) {
-    final d0 = DateTime.parse(day);
+    final d0 = dayStartOf(day);
     final d1 = d0.add(const Duration(days: 1));
     final out = <(DateTime, DateTime, TaskCategory, bool)>[];
     void add(DateTime a, DateTime b, String taskId, bool running) {
@@ -215,9 +215,21 @@ class AppController extends ChangeNotifier {
 
   bool get isVacationToday => state.vacations.contains(todayKey);
 
+  /// 마지막 기록 뒤 지난 날 수에서 휴가일을 뺀 값. 휴가는 '못 한 날'로 치지 않는다.
+  int? get daysSinceLastRecordExcludingVacations {
+    final gap = daysSinceLastRecord;
+    if (gap == null || gap <= 1) return gap;
+    final today = DateTime.parse(todayKey);
+    var n = gap;
+    for (var i = 1; i < gap; i++) {
+      if (state.vacations.contains(dayKey(today.subtract(Duration(days: i))))) n--;
+    }
+    return n;
+  }
+
   Mood get mood => computeMood(
         todayMinutes: creditedToday,
-        daysSinceLastRecord: daysSinceLastRecord,
+        daysSinceLastRecord: daysSinceLastRecordExcludingVacations,
         isVacationToday: isVacationToday,
         gaveFeedbackToday: state.feedbackDays.contains(todayKey),
       );
@@ -241,7 +253,7 @@ class AppController extends ChangeNotifier {
     return n;
   }
 
-  int get streak => streakEndingOn(clock());
+  int get streak => streakEndingOn(DateTime.parse(todayKey));
 
   // ---------- 기록 ----------
   Future<void> start(String taskId) async {
@@ -260,7 +272,7 @@ class AppController extends ChangeNotifier {
     final end = endAt ?? clock();
     final rawMinutes = end.difference(a.start).inMinutes;
     final task = taskById(a.taskId);
-    final today = dayKey(end);
+    final today = logicalDayKey(end);
     final stageBefore = stage;
 
     final reward = computeSessionReward(
@@ -345,13 +357,42 @@ class AppController extends ChangeNotifier {
   /// 기록은 했지만 마감을 잊은 지난 날에 도장을 대신 찍어 준다. 연속 출석이 끊기지 않게.
   Future<List<StampResult>> stampMissedDays() async {
     final today = todayKey;
-    final days = {for (final s in state.sessions) if (s.creditedMinutes > 0) dayKey(s.end)}
+    final days = {for (final s in state.sessions) if (s.creditedMinutes > 0) logicalDayKey(s.end)}
         .where((d) => d.compareTo(today) < 0 && !state.stamps.contains(d))
         .toList()
       ..sort();
     final out = [for (final d in days) _stamp(d)];
     if (out.isNotEmpty) await storage.save(state);
     return out;
+  }
+
+  Future<void> setReminder({bool? on, int? minutes}) async {
+    if (on != null) state.reminderOn = on;
+    if (minutes != null) state.reminderMinutes = minutes;
+    await _commit();
+  }
+
+  /// 기록을 표 형식(CSV)으로. 엑셀·스프레드시트에서 바로 열린다.
+  String exportCsv() {
+    String q(String v) => '"${v.replaceAll('"', '""')}"';
+    final b = StringBuffer('\uFEFF날짜,시작,끝,할 일,분류,인정 분,씨앗\n');
+    final sorted = [...state.sessions]..sort((a, b) => a.start.compareTo(b.start));
+    String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    for (final s in sorted) {
+      final t = taskById(s.taskId);
+      b.writeln([
+        logicalDayKey(s.end), hm(s.start), hm(s.end), q(t?.title ?? '(지운 할 일)'),
+        t?.category.label ?? '', s.creditedMinutes, s.seeds,
+      ].join(','));
+    }
+    if (state.notes.isNotEmpty) {
+      b.writeln();
+      b.writeln('날짜,한 줄 일기');
+      for (final k in (state.notes.keys.toList()..sort())) {
+        b.writeln('$k,${q(state.notes[k]!)}');
+      }
+    }
+    return b.toString();
   }
 
   Future<void> setSound(bool on) async {

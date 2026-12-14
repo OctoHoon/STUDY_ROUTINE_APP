@@ -90,5 +90,15 @@ class ActiveSession {
       );
 }
 
+/// 하루가 바뀌는 시각. 새벽 4시 전 기록은 전날로 친다(밤샘 공부를 끊지 않으려고).
+const dayStartHour = 4;
+
+/// 어떤 순간이 속한 '하루'(yyyy-MM-dd). 새벽 4시 전이면 전날.
+String logicalDayKey(DateTime t) => dayKey(t.subtract(const Duration(hours: dayStartHour)));
+
+/// 하루 [day]가 시작하는 순간(그날 새벽 4시).
+DateTime dayStartOf(String day) => DateTime.parse(day).add(const Duration(hours: dayStartHour));
+
+/// 달력 날짜(자정 기준)를 yyyy-MM-dd로.
 String dayKey(DateTime t) =>
     '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';

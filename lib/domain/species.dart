@@ -41,10 +41,17 @@ enum Species {
     return (sunshine - lo) / (hi - lo);
   }
 
+  /// 알에서 어른까지 필요한 기록 시간(햇살 1 = 기록 1분).
+  int get hoursToAdult => (thresholds.last / 60).round();
+
   int? nextThreshold(int sunshine) {
     final stage = stageFor(sunshine);
     return stage >= thresholds.length ? null : thresholds[stage];
   }
+
+  /// 햇살(=기록 분)을 "약 N시간"·"N분"으로.
+  static String timeForSunshine(int sunshine) =>
+      sunshine < 60 ? '$sunshine분' : '약 ${(sunshine / 60).ceil()}시간';
 
   /// 예전 저장본의 'slime'은 문어로 바꿔 읽는다(슬라임은 문어로 교체됨).
   static Species fromName(String name) {

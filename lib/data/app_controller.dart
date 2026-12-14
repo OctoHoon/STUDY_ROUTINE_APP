@@ -68,6 +68,7 @@ class AppController extends ChangeNotifier {
     state = await storage.load();
     loaded = true;
     autoStamped = await stampMissedDays();
+    _recordDex();
     notifyListeners();
   }
 
@@ -75,9 +76,22 @@ class AppController extends ChangeNotifier {
   List<StampResult> autoStamped = [];
 
   Future<void> _commit() async {
+    _recordDex();
     notifyListeners();
     await storage.save(state);
   }
+
+  /// 지금 펫의 단계를 도감에 남긴다(내려가지는 않는다).
+  void _recordDex() {
+    final sp = state.species;
+    if (sp == null) return;
+    final k = Species.fromName(sp.name).name;
+    final cur = state.dex[k];
+    if (cur == null || stage > cur) state.dex[k] = stage;
+  }
+
+  /// 도감에서 이 종이 도달한 가장 높은 단계. 아직 없으면 null.
+  int? dexStage(Species s) => state.dex[s.name];
 
   // ---------- 시작 ----------
   Future<void> onboard({

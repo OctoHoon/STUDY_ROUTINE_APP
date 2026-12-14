@@ -21,6 +21,7 @@ class AppState {
     Set<String>? feedbackDays,
     Map<String, String>? notes,
     Set<String>? owned,
+    Map<String, int>? dex,
     List<Placement>? placements,
     this.testMode = false,
     this.soundOn = true,
@@ -34,6 +35,7 @@ class AppState {
         feedbackDays = feedbackDays ?? {},
         notes = notes ?? {},
         owned = owned ?? starterOwned(),
+        dex = dex ?? {},
         placements = placements ?? starterLayout();
 
   String? goal;
@@ -62,6 +64,9 @@ class AppState {
 
   /// 가진 가구 id.
   final Set<String> owned;
+
+  /// 도감: 키워 본 종 이름 → 도달한 가장 높은 단계(0=알 … 4=어른).
+  final Map<String, int> dex;
 
   /// 방에 놓인 가구.
   final List<Placement> placements;
@@ -99,6 +104,7 @@ class AppState {
         'feedbackDays': feedbackDays.toList(),
         'notes': notes,
         'owned': owned.toList(),
+        if (dex.isNotEmpty) 'dex': dex,
         'placements': placements.map((p) => p.toJson()).toList(),
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
@@ -130,6 +136,7 @@ class AppState {
       notes: ((j['notes'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as String)),
       // 상점 이전 저장본에는 없으므로 기본 가구와 기본 배치를 준다.
       testMode: (j['test'] as bool?) ?? false,
+      dex: ((j['dex'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
       soundOn: (j['sound'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,

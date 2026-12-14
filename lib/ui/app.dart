@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/app_controller.dart';
 import 'screens/day_close_sheet.dart';
+import 'screens/dex_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/records_screen.dart';
@@ -11,8 +12,8 @@ import 'screens/timer_screen.dart';
 import 'sfx.dart';
 import 'widgets/pet_sprite.dart';
 
-/// 앱 이름은 임시다. 확정되면 여기와 스토어 설정만 바꾼다.
-const appTitle = 'Haru Sprout';
+/// 앱 이름(12-14 확정). 영문 표기는 Haru Sprout.
+const appTitle = '하루새싹';
 
 class HaruApp extends StatelessWidget {
   const HaruApp({super.key, required this.controller});
@@ -79,6 +80,7 @@ class _MainShellState extends State<MainShell> {
       HomeScreen(controller: c, onGoTasks: () => setState(() => _index = 1)),
       TasksScreen(controller: c),
       RecordsScreen(controller: c),
+      DexScreen(controller: c),
       if (c.state.testMode) TestScreen(controller: c),
     ];
     if (_index >= pages.length) _index = 0;
@@ -94,6 +96,7 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '집'),
           NavigationDestination(icon: Icon(Icons.checklist_outlined), selectedIcon: Icon(Icons.checklist), label: '할 일'),
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: '기록'),
+          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '도감'),
           if (c.state.testMode)
             NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: '테스트'),
         ],

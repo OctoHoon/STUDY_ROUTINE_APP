@@ -285,4 +285,15 @@ void main() {
     expect(Species.timeForSunshine(45), '45분');
     expect(Species.timeForSunshine(61), '약 2시간');
   });
+  test('도감: 키운 종은 가장 높은 단계로 남고, 내려가지 않는다', () async {
+    expect(c.dexStage(Species.rabbit), 0);
+    expect(c.dexStage(Species.cat), isNull);
+    await c.debugSetPet(Species.rabbit, 3);
+    expect(c.dexStage(Species.rabbit), 3);
+    await c.debugSetPet(Species.cat, 1);
+    expect(c.dexStage(Species.rabbit), 3);
+    expect(c.dexStage(Species.cat), 1);
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.dex, {'rabbit': 3, 'cat': 1});
+  });
 }

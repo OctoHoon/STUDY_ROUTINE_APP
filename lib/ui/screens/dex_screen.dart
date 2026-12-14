@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+
+import '../../data/app_controller.dart';
+import '../../domain/species.dart';
+import '../sfx.dart';
+import '../widgets/currency.dart';
+import '../widgets/pet_sprite.dart';
+
+const _silhouette = Color(0xFF5A4C40);
+
+/// 실루엣: 모양만 보이고 색은 감춘다.
+Widget petSilhouette(String asset, double size) => ColorFiltered(
+      colorFilter: const ColorFilter.mode(_silhouette, BlendMode.srcIn),
+      child: PixelImage(asset, size: size),
+    );
+
+/// 캐릭터 도감. 키워 본 종은 도달한 가장 높은 단계 모습으로, 아직 없는 종은 실루엣으로.
+class DexScreen extends StatelessWidget {
+  const DexScreen({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        final found = Species.values.where((s) => c.dexStage(s) != null).length;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            Row(children: [
+              Text('캐릭터 도감', style: Theme.of(context).textTheme.titleLarge),
+              const Spacer(),
+              Text('$found / ${Species.values.length}', key: const Key('dexCount'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8A7A6A))),
+            ]),
+            const SizedBox(height: 4),
+            const Text('키워 본 친구는 가장 많이 자란 모습으로 남아요.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+            const SizedBox(height: 12),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.82,
+              children: [for (final s in Species.values) _card(context, s)],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, Species s) {
+    final st = controller.dexStage(s);
+    final known = st != null;
+    final isNow = controller.state.species == s;
+    return GestureDetector(
+      key: Key('dex-${s.name}'),
+      onTap: () {
+        SfxPlayer.play(Sfx.tap);
+        showDexDetail(context, controller, s);
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: known ? const Color(0xFFFFFBF2) : const Color(0xFFEFE8DC),
+          border: Border.all(color: isNow ? inkColor : const Color(0xFFEADFCB), width: isNow ? 2 : 1),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        padding: const EdgeInsets.all(6),
+        child: Column(children: [
+          Expanded(
+            child: Center(
+              child: known
+                  ? PixelImage(petStageAsset(s, st), size: 80)
+                  : petSilhouette(petStageAsset(s, Species.adultStage), 80),
+            ),
+          ),
+          Text(known ? s.label : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+            known ? (isNow ? '함께 · ${Species.stageNames[st]}' : Species.stageNames[st]) : '아직 못 만났어요',
+            style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 종 하나의 다섯 단계. 아직 못 본 단계는 실루엣.
+Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
+  final st = c.dexStage(s);
+  return showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(st == null ? '???' : s.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 2),
+          Text('키우기 ${s.difficulty} · 어른까지 ${s.hoursToAdult}시간',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+          const SizedBox(height: 14),
+          Row(children: [
+            for (var i = 0; i <= Species.adultStage; i++)
+              Expanded(
+                child: Column(key: Key('dexStage-${s.name}-$i'), children: [
+                  st != null && i <= st
+                      ? PixelImage(petStageAsset(s, i), size: 60)
+                      : petSilhouette(petStageAsset(s, i), 60),
+                  const SizedBox(height: 4),
+                  Text(st != null && i <= st ? Species.stageNames[i] : '?',
+                      style: const TextStyle(fontSize: 12)),
+                ]),
+              ),
+          ]),
+          const SizedBox(height: 10),
+          Text(
+            st == null
+                ? '아직 만나지 못한 친구예요.'
+                : st >= Species.adultStage
+                    ? '다 자란 모습까지 모두 봤어요!'
+                    : '다음 모습은 더 자라면 볼 수 있어요.',
+            style: const TextStyle(fontSize: 13),
+          ),
+        ]),
+      ),
+    ),
+  );
+}

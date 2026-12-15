@@ -220,9 +220,204 @@ def make_sfx():
         place(x, note('bell', n, 0.15, 0.35, d=0.2, s=0.1, r=0.2), 0.38 + k * 0.07)
     sfx('hatch', x)
 
+def make_rise():
+    # 진화 직전 3.6초: 빨라지는 반짝 아르페지오 + 올라가는 울림
+    dur = 3.6; x = np.zeros(int((dur + 0.5) * SR))
+    notes = ['C5','E5','G5','C6','E6','G6']
+    t = 0.0; k = 0
+    while t < dur:
+        gap = 0.28 * (1 - t / dur) + 0.045
+        n = notes[k % len(notes)]
+        oct_up = 1 if t > dur * 0.6 else 0
+        nn = n[:-1] + str(int(n[-1]) + oct_up)
+        place(x, note('bell', nn, 0.08, 0.25 + 0.25 * t / dur, d=0.12, s=0.05, r=0.15), t)
+        t += gap; k += 1
+    n = int(dur * SR)
+    place(x, 0.18 * sweep(200, 900, dur, 'tri') * np.linspace(0.2, 1, n), 0)
+    sfx('rise', x)
+
+
+# ================= v2 곡 (12-15 사용자: 1차 곡이 별로 → 로파이·활동별로 다시) =================
+def reverb(x, secs=1.6, wet=0.25, seed=1):
+    r = np.random.default_rng(seed)
+    n = int(secs * SR)
+    ir = r.standard_normal(n) * np.exp(-np.arange(n) / SR * (6.9 / secs))
+    ir = lp_fast(ir, 4000)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    L = len(x) + n
+    N = 1 << (L - 1).bit_length()
+    y = np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]
+    return x + wet * y
+
+def epiano(n, dur, vol, a=0.004, d=0.9, s=0.25, r=0.35, trem=4.5):
+    """부드러운 전자 피아노: 사인 + 잘 사라지는 배음 + 살짝 떨림."""
+    f = hz(n); L = int((dur + r) * SR); t = np.arange(L) / SR
+    e = env(L, a=a, d=d, s=s, r=r, hold=dur)
+    w = (np.sin(2 * np.pi * f * t)
+         + 0.45 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 5)
+         + 0.12 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t * 9)
+         + 0.05 * np.sin(2 * np.pi * 7.0 * f * t) * np.exp(-t * 30))
+    return vol * e * w * (1 + 0.08 * np.sin(2 * np.pi * trem * t))
+
+def kick(vol=1.0):
+    n = int(0.25 * SR); t = np.arange(n) / SR
+    f = 50 + 90 * np.exp(-t * 35)
+    return vol * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14)
+
+def snare(vol=1.0, soft=False):
+    n = int(0.18 * SR); t = np.arange(n) / SR
+    nz = rng.standard_normal(n)
+    nz = lp_fast(nz, 3500 if soft else 7000) if True else nz
+    body = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30)
+    return vol * (0.8 * nz * np.exp(-t * (28 if soft else 22)) + 0.4 * body)
+
+def hat(vol=1.0, open_=False):
+    n = int((0.12 if open_ else 0.04) * SR); t = np.arange(n) / SR
+    nz = np.diff(rng.standard_normal(n + 1))
+    return vol * nz * np.exp(-t * (25 if open_ else 90))
+
+def crackle(L, amt=0.02):
+    x = lp_fast(rng.standard_normal(L), 1200) * 0.15
+    pops = np.zeros(L)
+    idx = rng.integers(0, L, L // 9000)
+    pops[idx] = rng.uniform(-1, 1, len(idx))
+    return amt * (x + lp_fast(pops, 3000) * 3)
+
+def chord_notes(names):
+    return names.split()
+
+def lofi_home():
+    """집: 로파이 힙합풍. 78BPM, 스윙, 전자 피아노 화음 + 브러시 드럼 + 부드러운 베이스."""
+    bpm = 78; b = 60 / bpm; bar = 4 * b
+    sw = 0.16 * b  # 스윙: 뒤 8분음표를 늦춤
+    prog = [('F2', 'A3 C4 E4 G4'), ('E2', 'G3 B3 D4 F#4'), ('D2', 'F3 A3 C4 E4'), ('C2', 'E3 G3 B3 D4')]
+    prog = [(r, chord_notes(c)) for r, c in prog] * 4
+    mel = {  # 마디별 (박 위치, 음, 길이(박))
+        0: [(0.5, 'C5', 1), (1.5, 'E5', 0.5), (2, 'G5', 1.5)],
+        1: [(0.5, 'F#5', 0.5), (1, 'E5', 1), (2.5, 'D5', 1)],
+        2: [(0, 'C5', 1), (1.5, 'A4', 0.5), (2, 'C5', 0.5), (2.5, 'E5', 1.5)],
+        3: [(1, 'D5', 0.5), (1.5, 'B4', 2)],
+        4: [(0.5, 'A5', 0.5), (1, 'G5', 1), (2, 'E5', 0.5), (2.5, 'G5', 1)],
+        5: [(0, 'F#5', 1.5), (2, 'B4', 0.5), (2.5, 'D5', 1)],
+        6: [(0.5, 'E5', 0.5), (1, 'C5', 0.5), (1.5, 'A4', 1), (3, 'C5', 0.5)],
+        7: [(0, 'B4', 2.5)],
+    }
+    L = int(len(prog) * bar * SR); buf = np.zeros(L + SR * 3)
+    drums = np.zeros_like(buf)
+    for i, (root, ch) in enumerate(prog):
+        t0 = i * bar
+        # 화음: 1박에 길게, 3박 뒤에 살짝 다시
+        for k, n in enumerate(ch):
+            place(buf, epiano(n, bar * 0.55, 0.075, d=1.2), t0 + k * 0.012)
+            place(buf, epiano(n, bar * 0.3, 0.045, d=0.6), t0 + 2.5 * b + sw + k * 0.01)
+        # 베이스
+        place(buf, note('sine', root, b * 1.6, 0.28, a=0.01, d=0.5, s=0.6, r=0.15), t0)
+        fifth = ch[1][:-1] + str(int(ch[1][-1]) - 1)
+        place(buf, note('sine', fifth, b * 0.8, 0.22, a=0.01, d=0.4, s=0.5, r=0.12), t0 + 2.5 * b + sw)
+        # 멜로디(두 번째 반복부터)
+        if i >= 4:
+            for at, n, ln in mel[i % 8]:
+                off = sw if (at * 2) % 2 == 1 else 0
+                place(buf, epiano(n, ln * b * 0.9, 0.11, d=0.8, s=0.3), t0 + at * b + off)
+        # 드럼: 킥 1·3(+3박 뒤 8분), 스네어 2·4, 하이햇 8분 스윙
+        if i >= 2:
+            place(drums, kick(0.55), t0); place(drums, kick(0.4), t0 + 2.5 * b + sw); place(drums, kick(0.5), t0 + 2 * b)
+            place(drums, snare(0.22, soft=True), t0 + b); place(drums, snare(0.22, soft=True), t0 + 3 * b)
+        for k in range(8):
+            off = sw if k % 2 else 0
+            place(drums, hat(0.05 if k % 2 else 0.07), t0 + k * b / 2 + off)
+    x = finish_loop(reverb(buf, 1.8, 0.35), L) + finish_loop(lp_fast(drums, 6000), L)
+    x = lp_fast(x, 7000) + crackle(L, 0.012)
+    return norm(x, 0.6)
+
+def lofi_night():
+    """밤: 드럼 없이 느린 전자 피아노 자장가. 62BPM."""
+    bpm = 62; b = 60 / bpm; bar = 4 * b
+    prog = [('C2', 'E3 G3 B3 D4'), ('A1', 'C3 E3 G3 B3'), ('F1', 'A2 C3 E3 G3'), ('G1', 'B2 D3 F3 A3')]
+    prog = [(r, chord_notes(c)) for r, c in prog] * 3
+    mel = [['E5', None, 'G5', None, 'D5', None, None, None], ['C5', None, 'E5', None, 'B4', None, None, None],
+           ['A4', None, 'C5', 'E5', 'D5', None, 'C5', None], ['B4', None, None, None, 'D5', None, None, None]]
+    L = int(len(prog) * bar * SR); buf = np.zeros(L + SR * 4)
+    for i, (root, ch) in enumerate(prog):
+        t0 = i * bar
+        for k, n in enumerate(ch):  # 천천히 굴리는 화음
+            place(buf, epiano(n, bar * 0.8, 0.06, d=1.8, s=0.3, r=0.8), t0 + k * 0.09)
+        place(buf, note('sine', root, bar * 0.9, 0.2, a=0.05, d=1.5, s=0.5, r=0.6), t0)
+        if i >= 4:
+            for k, n in enumerate(mel[i % 4]):
+                if n: place(buf, epiano(n, b * 0.9, 0.09, d=1.0, s=0.2, r=0.8), t0 + k * b / 2)
+    x = finish_loop(reverb(buf, 2.6, 0.5, seed=2), L)
+    x = lp_fast(x, 5000) + crackle(L, 0.006)
+    return norm(x, 0.5)
+
+def study_track():
+    """공부: 아주 잔잔한 피아노 띄엄띄엄 + 은은한 화음. 드럼 없음, 70BPM."""
+    bpm = 70; b = 60 / bpm; bar = 4 * b
+    prog = [('D2', 'F3 A3 C4 E4'), ('Bb1', 'D3 F3 A3 C4'), ('F1', 'A2 C3 E3 G3'), ('C2', 'E3 G3 Bb3 D4')]
+    prog = [(r, chord_notes(c)) for r, c in prog] * 4
+    penta = ['D5', 'F5', 'G5', 'A5', 'C6', 'A5', 'G5', 'F5', 'E5', 'D5']
+    r2 = np.random.default_rng(11)
+    L = int(len(prog) * bar * SR); buf = np.zeros(L + SR * 4)
+    for i, (root, ch) in enumerate(prog):
+        t0 = i * bar
+        for k, n in enumerate(ch):
+            place(buf, note('sine', n, bar * 0.95, 0.035, a=1.2, d=3, s=0.9, r=1.2), t0)
+        place(buf, note('sine', root, bar * 0.95, 0.12, a=0.8, d=3, s=0.8, r=1.0), t0)
+        for k in range(8):
+            if r2.random() < 0.32:
+                n = penta[r2.integers(0, len(penta))]
+                place(buf, epiano(n, b * 0.7, 0.07, d=1.0, s=0.15, r=0.9), t0 + k * b / 2)
+    x = finish_loop(reverb(buf, 3.0, 0.55, seed=3), L)
+    return norm(lp_fast(x, 4500), 0.42)
+
+def workout_track():
+    """운동: 신나는 도트풍 댄스. 128BPM, 쿵쿵 킥 + 통통 베이스 + 경쾌한 멜로디."""
+    bpm = 128; b = 60 / bpm; bar = 4 * b
+    prog = [('A2', ['A4', 'C5', 'E5']), ('F2', ['F4', 'A4', 'C5']), ('C3', ['C5', 'E5', 'G5']), ('G2', ['G4', 'B4', 'D5'])] * 4
+    lead = [
+        ['E5', '-', 'A5', '-', 'C6', '-', 'B5', 'A5', '-', 'G5', '-', 'E5', '-', '-', 'G5', '-'],
+        ['F5', '-', 'A5', '-', 'C6', '-', 'A5', '-', 'F5', '-', 'G5', 'A5', '-', '-', None, None],
+        ['E5', '-', 'G5', '-', 'C6', '-', 'E6', '-', 'D6', 'C6', '-', 'B5', '-', 'G5', '-', '-'],
+        ['G5', '-', 'B5', '-', 'D6', '-', 'B5', 'G5', '-', 'A5', '-', 'B5', '-', '-', '-', '-'],
+    ]
+    L = int(len(prog) * bar * SR); buf = np.zeros(L + SR * 2); drums = np.zeros_like(buf)
+    for i, (root, ch) in enumerate(prog):
+        t0 = i * bar
+        for k in range(8):  # 옥타브 오가는 베이스
+            n = root if k % 2 == 0 else root[:-1] + str(int(root[-1]) + 1)
+            place(buf, note('square', n, b / 2 * 0.7, 0.13, d=0.08, s=0.5, duty=0.5), t0 + k * b / 2)
+        for k in range(16):  # 반짝이 아르페지오
+            place(buf, note('square', ch[k % 3], b / 4 * 0.6, 0.035, d=0.05, s=0.2, duty=0.125), t0 + k * b / 4)
+        if i >= 4:
+            seq = lead[i % 4]; k = 0
+            while k < 16:
+                n = seq[k]
+                if n in (None, '-'): k += 1; continue
+                ln = 1
+                while k + ln < 16 and seq[k + ln] == '-': ln += 1
+                place(buf, note('square', n, ln * b / 4 * 0.9, 0.11, d=0.15, s=0.6, duty=0.25, vib=0.15), t0 + k * b / 4)
+                place(buf, note('tri', n, ln * b / 4 * 0.9, 0.08, d=0.2, s=0.6), t0 + k * b / 4)
+                k += ln
+        for k in range(4):
+            place(drums, kick(0.9), t0 + k * b)
+            place(drums, hat(0.18, open_=True), t0 + k * b + b / 2)
+        place(drums, snare(0.45), t0 + b); place(drums, snare(0.45), t0 + 3 * b)
+        for k in range(16): place(drums, hat(0.05), t0 + k * b / 4)
+    x = finish_loop(reverb(buf, 0.8, 0.15, seed=4), L) + finish_loop(drums, L)
+    x = norm(lp_fast(x, 9000), 1.0)
+    return norm(np.tanh(2.0 * x), 0.62)  # 킥이 튀지 않게 살짝 눌러 다른 곡과 크기를 맞춤
+
+def make_v2():
+    write_m4a('day', lofi_home())
+    write_m4a('night', lofi_night())
+    write_m4a('study', study_track())
+    write_m4a('workout', workout_track())
+
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['day', 'night', 'focus', 'sfx']
+    which = sys.argv[1:] or ['v2', 'sfx']
+    if 'v2' in which: make_v2()
     if 'day' in which: day_track()
     if 'night' in which: night_track()
     if 'focus' in which: focus_track()
     if 'sfx' in which: make_sfx()
+    if 'sfx' in which or 'rise' in which: make_rise()

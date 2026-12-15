@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/furniture.dart';
@@ -491,17 +492,36 @@ class _RoomStageState extends State<RoomStage> {
                     if (widget.interactive)
                       Positioned(
                         key: const Key('petHit'),
-                        left: petSize * 0.25,
-                        top: petSize * 0.35,
-                        width: petSize * 0.5,
-                        height: petSize * 0.58,
-                        child: GestureDetector(
+                        left: petSize * 0.15,
+                        top: petSize * 0.25,
+                        width: petSize * 0.7,
+                        height: petSize * 0.72,
+                        // 톡 = 쓰다듬기. 살짝(0.18초) 누르고 있거나 옆으로 끌면 들어 올린다.
+                        child: RawGestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: _onPet,
-                          onLongPressStart: (d) => _onLift(d.globalPosition, scale),
-                          onLongPressMoveUpdate: (d) => _onDragMove(d.globalPosition, scale),
-                          onLongPressEnd: (_) => _onDrop(),
-                          onLongPressCancel: _onDrop,
+                          gestures: {
+                            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                              TapGestureRecognizer.new,
+                              (g) => g.onTap = _onPet,
+                            ),
+                            LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                              () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 180)),
+                              (g) => g
+                                ..onLongPressStart = ((d) => _onLift(d.globalPosition, scale))
+                                ..onLongPressMoveUpdate = ((d) => _onDragMove(d.globalPosition, scale))
+                                ..onLongPressEnd = ((_) => _onDrop())
+                                ..onLongPressCancel = _onDrop,
+                            ),
+                            HorizontalDragGestureRecognizer:
+                                GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
+                              HorizontalDragGestureRecognizer.new,
+                              (g) => g
+                                ..onStart = ((d) => _onLift(d.globalPosition, scale))
+                                ..onUpdate = ((d) => _onDragMove(d.globalPosition, scale))
+                                ..onEnd = ((_) => _onDrop())
+                                ..onCancel = _onDrop,
+                            ),
+                          },
                         ),
                       ),
                   ]),

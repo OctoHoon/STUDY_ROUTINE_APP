@@ -6,16 +6,27 @@ import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
 import '../../domain/species.dart';
 import '../sfx.dart';
+import 'evolve_scene.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 
 /// 간식 먹는 연출: 펫 앞의 간식이 세 입에 걸쳐 줄어들고 사라진 뒤 햇살을 보여 준다.
-Future<void> showFeedDialog(BuildContext context, AppController c, FeedResult r) {
-  return showDialog(
+/// 다 먹고 자랐으면 창을 닫은 뒤 진화 장면을 보여 준다.
+Future<void> showFeedDialog(BuildContext context, AppController c, FeedResult r) async {
+  await showDialog(
     context: context,
     barrierDismissible: false,
     builder: (_) => _FeedDialog(c: c, r: r),
   );
+  if (r.evolved && context.mounted) {
+    final sp = c.state.species!;
+    await showEvolveScene(context,
+        species: sp,
+        from: r.stageBefore,
+        to: r.stageAfter,
+        name: c.state.petName ?? sp.label,
+        note: r.newBranch == null ? null : '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!');
+  }
 }
 
 class _FeedDialog extends StatefulWidget {
@@ -43,7 +54,7 @@ class _FeedDialogState extends State<_FeedDialog> {
       setState(() => _tick++);
       if (_tick == _biteEvery) SfxPlayer.play(Sfx.eat);
       if (_tick == _biteEvery * 3 + 3) {
-        SfxPlayer.play(widget.r.evolved ? (widget.r.stageBefore == 0 ? Sfx.hatch : Sfx.evolve) : Sfx.seed);
+        SfxPlayer.play(widget.r.evolved ? Sfx.rise : Sfx.seed);
       }
     });
   }
@@ -68,13 +79,13 @@ class _FeedDialogState extends State<_FeedDialog> {
   Widget build(BuildContext context) {
     final r = widget.r;
     final s = widget.c.state.species!;
-    final st = _done ? r.stageAfter : r.stageBefore;
+    final st = r.stageBefore; // 자란 모습은 진화 장면에서 공개
     final left = 1 - _bites / 3;
     final chew = !_done && (_tick % _biteEvery) < 2 && _tick >= _biteEvery;
     return AlertDialog(
       key: const Key('feedDialog'),
       title: Text(_done
-          ? (r.evolved ? '${s.names[r.stageAfter]}(으)로 자랐어요!' : '잘 먹었어요!')
+          ? (r.evolved ? '어? 몸이 근질근질…!' : '잘 먹었어요!')
           : '${r.snack.name} 냠냠…'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(

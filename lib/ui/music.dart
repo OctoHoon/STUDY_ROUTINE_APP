@@ -3,16 +3,19 @@ import 'dart:io' show Platform;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
-/// 배경음 곡. assets/music/*.m4a (tools/audio/make_audio.py 로 직접 합성).
+/// 배경음 곡. assets/music/*.m4a (tools/audio/make_audio.py 로 직접 합성, 12-15 v2).
 enum Bgm {
-  /// 집에서 평소에: 포근한 도트풍.
+  /// 집에서 평소에: 로파이풍 전자 피아노와 브러시 드럼.
   day,
 
-  /// 밤·펫이 잘 때: 오르골 자장가.
+  /// 밤·펫이 잘 때: 드럼 없는 느린 피아노.
   night,
 
-  /// 기록하는 동안: 빗소리와 아주 느린 화음.
-  focus,
+  /// 공부·취미·생활 기록 중: 아주 잔잔한 피아노.
+  study,
+
+  /// 운동 기록 중: 신나는 도트풍 댄스.
+  workout,
 }
 
 /// 배경음은 한 곡씩 반복한다. 다른 앱 음악(유튜브·멜론 등)을 끊지 않고 함께 나오며,
@@ -22,8 +25,8 @@ class MusicPlayer {
 
   static bool enabled = true;
 
-  /// 기록 중에도 배경음(빗소리)을 틀지.
-  static bool focusOn = true;
+  /// 기록 중에도 활동 음악을 틀지(기본 꺼짐: 활동할 땐 조용하게).
+  static bool focusOn = false;
 
   static const volume = 0.32;
   static final bool _testing = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -81,9 +84,15 @@ class MusicPlayer {
 
   static Bgm? get playing => _playing;
 
+  /// 진화 장면처럼 큰 연출 동안 배경음을 작게 줄인다.
+  static void duck(bool on) {
+    if (_testing) return;
+    _player?.setVolume(on ? volume * 0.25 : volume).catchError((_) {});
+  }
+
   static void _apply() {
     final b = enabled && !_paused ? _want : null;
-    if (b == Bgm.focus && !focusOn) return _stop();
+    if ((b == Bgm.study || b == Bgm.workout) && !focusOn) return _stop();
     if (b == null) return _stop();
     if (_testing || !_unlocked) {
       _playing = b;
@@ -103,6 +112,6 @@ class MusicPlayer {
   }
 }
 
-/// 지금 상태에 맞는 곡을 고른다(테스트하기 쉽게 따로 둠).
-Bgm pickBgm({required bool recording, required bool sleeping}) =>
-    recording ? Bgm.focus : (sleeping ? Bgm.night : Bgm.day);
+/// 지금 상태에 맞는 곡을 고른다. [recordingExercise]는 기록 중일 때만 의미가 있다.
+Bgm pickBgm({required bool recording, required bool sleeping, bool recordingExercise = false}) =>
+    recording ? (recordingExercise ? Bgm.workout : Bgm.study) : (sleeping ? Bgm.night : Bgm.day);

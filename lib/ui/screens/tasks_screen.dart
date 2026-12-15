@@ -40,6 +40,12 @@ class TasksScreen extends StatelessWidget {
               ),
               onDismissed: (_) => c.removeTask(t.id),
               child: _TaskCard(task: t, done: c.taskCreditedToday(t.id), onPlay: () {
+                if (c.state.active != null) {
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(const SnackBar(content: Text('지금 하는 기록을 먼저 끝내 주세요. 아래 막대를 누르면 돌아가요.')));
+                  return;
+                }
                 SfxPlayer.play(Sfx.start);
                 c.start(t.id);
               }),

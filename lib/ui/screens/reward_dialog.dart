@@ -5,12 +5,22 @@ import '../../domain/branch.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
 import '../sfx.dart';
+import 'evolve_scene.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 
-/// 기록을 끝낸 직후의 보상 연출.
+/// 기록을 끝낸 직후의 보상 연출. 진화했으면 진화 장면을 먼저 보여 준다.
 Future<void> showRewardDialog(
-    BuildContext context, StopResult r, Species species, AppController c) {
+    BuildContext context, StopResult r, Species species, AppController c) async {
+  if (r.evolved) {
+    await showEvolveScene(context,
+        species: species,
+        from: r.stageBefore,
+        to: r.stageAfter,
+        name: c.state.petName ?? species.label,
+        note: r.newBranch == null ? null : '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!');
+    if (!context.mounted) return;
+  }
   final lines = <String>[
     if (r.reward.creditedMinutes == 0)
       r.rawMinutes < Rules.minCreditedMinutes
@@ -23,15 +33,13 @@ Future<void> showRewardDialog(
     if (r.newBranch != null) '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!',
     if (r.welcomeBackSeeds > 0) '다시 와 줘서 고마워 선물 씨앗 ${r.welcomeBackSeeds}',
   ];
-  SfxPlayer.play(r.evolved
-      ? (r.stageBefore == 0 ? Sfx.hatch : Sfx.evolve)
-      : r.reward.goalBonusSeeds > 0
+  SfxPlayer.play(r.reward.goalBonusSeeds > 0
           ? Sfx.goal
           : (r.reward.creditedMinutes > 0 ? Sfx.seed : Sfx.tap));
-  return showDialog(
+  await showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(r.evolved ? '${species.names[r.stageAfter]}(으)로 자랐어요!' : '수고했어요!'),
+      title: const Text('수고했어요!'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         PetSprite(species: species, stage: r.stageAfter, size: 120),
         const SizedBox(height: 8),

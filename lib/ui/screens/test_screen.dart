@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'evolve_scene.dart';
+
 import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
 import '../../domain/models.dart';
@@ -23,6 +25,24 @@ class TestScreen extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text('시험용', style: t.headlineSmall),
       Text('이 탭은 주소 뒤에 ?test=1 을 붙여 연 기기에서만 보여요.', style: t.bodySmall),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, children: [
+        OutlinedButton(
+          key: const Key('previewEvolve'),
+          onPressed: () {
+                        final from = c.stage >= sp.lastStage ? sp.lastStage - 1 : c.stage;
+            showEvolveScene(context, species: sp, from: from, to: from + 1, name: st.petName ?? sp.label);
+          },
+          child: const Text('진화 장면 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewHatch'),
+          onPressed: () {
+                        showEvolveScene(context, species: sp, from: 0, to: 1, name: st.petName ?? sp.label);
+          },
+          child: const Text('알 깨는 장면 보기'),
+        ),
+      ]),
       const SizedBox(height: 16),
       Text('캐릭터', style: t.titleMedium),
       const SizedBox(height: 8),

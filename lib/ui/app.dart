@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_controller.dart';
+import '../domain/models.dart';
 import 'screens/day_close_sheet.dart';
 import 'screens/dex_screen.dart';
 import 'screens/home_screen.dart';
@@ -43,9 +44,6 @@ class HaruApp extends StatelessWidget {
           if (!controller.state.onboarded) {
             return OnboardingScreen(controller: controller);
           }
-          if (controller.state.active != null) {
-            return TimerScreen(controller: controller);
-          }
           return MainShell(controller: controller);
         },
       ),
@@ -76,7 +74,10 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     MusicPlayer.setEnabled(st.musicOn);
     MusicPlayer.want(!st.onboarded
         ? Bgm.day
-        : pickBgm(recording: st.active != null, sleeping: c.petSleepingNow));
+        : pickBgm(
+            recording: st.active != null,
+            sleeping: c.petSleepingNow,
+            recordingExercise: st.active != null && c.taskById(st.active!.taskId)?.category == TaskCategory.exercise));
   }
 
   @override
@@ -119,6 +120,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _wasActive = false;
 
   @override
   void initState() {
@@ -137,8 +139,14 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    final active = c.state.active != null;
+    // 기록을 시작하면 집 탭(기록 화면)으로 간다. 기록 중에도 다른 탭은 오갈 수 있다.
+    if (active && !_wasActive) _index = 0;
+    _wasActive = active;
     final pages = [
-      HomeScreen(controller: c, onGoTasks: () => setState(() => _index = 1)),
+      active
+          ? TimerScreen(controller: c)
+          : HomeScreen(controller: c, onGoTasks: () => setState(() => _index = 1)),
       TasksScreen(controller: c),
       RecordsScreen(controller: c),
       DexScreen(controller: c),
@@ -147,20 +155,86 @@ class _MainShellState extends State<MainShell> {
     if (_index >= pages.length) _index = 0;
     return Scaffold(
       body: SafeArea(child: pages[_index]),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (active && _index != 0) ActiveBar(controller: c, onTap: () => setState(() => _index = 0)),
+        NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
           SfxPlayer.play(Sfx.tap);
           setState(() => _index = i);
         },
         destinations: [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '집'),
+          NavigationDestination(
+              icon: Icon(active ? Icons.timer_outlined : Icons.home_outlined),
+              selectedIcon: Icon(active ? Icons.timer : Icons.home),
+              label: active ? '기록 중' : '집'),
           NavigationDestination(icon: Icon(Icons.checklist_outlined), selectedIcon: Icon(Icons.checklist), label: '할 일'),
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: '기록'),
           NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '도감'),
           if (c.state.testMode)
             NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: '테스트'),
         ],
+      ),
+      ]),
+    );
+  }
+}
+
+
+/// 기록 중에 다른 탭에 있으면 내비게이션 위에 뜨는 작은 막대. 누르면 기록 화면으로.
+class ActiveBar extends StatefulWidget {
+  const ActiveBar({super.key, required this.controller, required this.onTap});
+  final AppController controller;
+  final VoidCallback onTap;
+
+  @override
+  State<ActiveBar> createState() => _ActiveBarState();
+}
+
+class _ActiveBarState extends State<ActiveBar> {
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final a = c.state.active;
+    if (a == null) return const SizedBox.shrink();
+    final e = c.activeElapsed;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final title = c.taskById(a.taskId)?.title ?? '기록';
+    return Material(
+      color: const Color(0xFFFFD24A),
+      child: InkWell(
+        key: const Key('activeBar'),
+        onTap: widget.onTap,
+        child: Container(
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF2B2233), width: 2))),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(children: [
+            const Icon(Icons.fiber_manual_record, color: Color(0xFFE5484D), size: 14),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('$title 기록 중', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2B2233))),
+            ),
+            Text('${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}',
+                style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()], color: Color(0xFF2B2233))),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right, color: Color(0xFF2B2233)),
+          ]),
+        ),
       ),
     );
   }

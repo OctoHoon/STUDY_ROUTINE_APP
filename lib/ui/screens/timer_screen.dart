@@ -90,13 +90,35 @@ class _TimerScreenState extends State<TimerScreen> {
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
         child: ListView(padding: EdgeInsets.zero, children: [
-          RoomStage(
-              species: species,
-              stage: stage,
-              placements: c.state.placements,
-              roomAsset: c.roomTheme.asset,
-              activity: cat,
-              bubble: _bubbleFor(cat)),
+          Stack(children: [
+            RoomStage(
+                species: species,
+                stage: stage,
+                placements: c.state.placements,
+                roomAsset: c.roomTheme.asset,
+                activity: cat,
+                bubble: _bubbleFor(cat)),
+            // 기록 중에도 소리를 바로 끌 수 있게(효과음·배경음 함께).
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: IconButton(
+                key: const Key('timerSoundToggle'),
+                tooltip: c.state.soundOn || c.state.musicOn ? '소리 모두 끄기' : '소리 켜기',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xCCFFFBF2),
+                  side: const BorderSide(color: inkColor, width: 2),
+                ),
+                onPressed: () async {
+                  final on = !(c.state.soundOn || c.state.musicOn);
+                  await c.setSound(on);
+                  await c.setMusic(on: on);
+                  SfxPlayer.enabled = on;
+                },
+                icon: Icon(c.state.soundOn || c.state.musicOn ? Icons.volume_up : Icons.volume_off, size: 18, color: inkColor),
+              ),
+            ),
+          ]),
           Container(height: 2, color: inkColor),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),

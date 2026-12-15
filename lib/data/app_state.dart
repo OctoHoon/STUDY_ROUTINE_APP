@@ -28,7 +28,7 @@ class AppState {
     this.testMode = false,
     this.soundOn = true,
     this.musicOn = true,
-    this.focusMusicOn = true,
+    this.focusMusicOn = false,
     this.room = 'basic',
     this.reminderOn = true,
     this.reminderMinutes = 21 * 60 + 30,
@@ -92,7 +92,7 @@ class AppState {
   /// 배경음 켜기.
   bool musicOn;
 
-  /// 기록하는 동안 빗소리 배경음.
+  /// 기록하는 동안 활동 음악(공부=잔잔한 피아노, 운동=신나는 곡). 기본 꺼짐.
   bool focusMusicOn;
 
   /// 지금 쓰는 방 테마 id.
@@ -129,7 +129,7 @@ class AppState {
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
         if (!musicOn) 'music': false,
-        if (!focusMusicOn) 'focusMusic': false,
+        if (focusMusicOn) 'focusMusic2': true,
         if (room != 'basic') 'room': room,
         if (!reminderOn) 'remind': false,
         if (reminderMinutes != 21 * 60 + 30) 'remindAt': reminderMinutes,
@@ -164,7 +164,8 @@ class AppState {
       dex: ((j['dex'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
       soundOn: (j['sound'] as bool?) ?? true,
       musicOn: (j['music'] as bool?) ?? true,
-      focusMusicOn: (j['focusMusic'] as bool?) ?? true,
+      // 예전 키(focusMusic, 기본 켜짐)는 버리고 새 기본값(꺼짐)으로 시작한다.
+      focusMusicOn: (j['focusMusic2'] as bool?) ?? false,
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,
       reminderMinutes: (j['remindAt'] as int?) ?? 21 * 60 + 30,

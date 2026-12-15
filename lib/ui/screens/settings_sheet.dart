@@ -39,13 +39,14 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               SwitchListTile(
                 key: const Key('setMusic'),
                 title: const Text('배경음'),
-                subtitle: const Text('낮엔 포근한 곡, 밤엔 오르골 자장가. 다른 앱 음악과 같이 나와요'),
+                subtitle: const Text('집에서 나오는 잔잔한 곡(밤엔 더 느린 곡). 다른 앱 음악과 같이 나와요'),
                 value: st.musicOn,
                 onChanged: (v) => c.setMusic(on: v),
               ),
               SwitchListTile(
                 key: const Key('setFocusMusic'),
-                title: const Text('기록하는 동안 빗소리'),
+                title: const Text('기록하는 동안 활동 음악'),
+                subtitle: const Text('공부는 잔잔한 피아노, 운동은 신나는 곡. 기본은 꺼짐'),
                 value: st.focusMusicOn,
                 onChanged: st.musicOn ? (v) => c.setMusic(focus: v) : null,
               ),

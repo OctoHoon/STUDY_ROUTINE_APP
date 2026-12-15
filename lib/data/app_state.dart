@@ -23,6 +23,7 @@ class AppState {
     Set<String>? owned,
     Map<String, int>? dex,
     Map<String, int>? snackLog,
+    Map<String, Map<String, dynamic>>? parked,
     List<Placement>? placements,
     this.testMode = false,
     this.soundOn = true,
@@ -38,6 +39,7 @@ class AppState {
         owned = owned ?? starterOwned(),
         dex = dex ?? {},
         snackLog = snackLog ?? {},
+        parked = parked ?? {},
         placements = placements ?? starterLayout();
 
   String? goal;
@@ -72,6 +74,9 @@ class AppState {
 
   /// 날짜별 간식 먹은 횟수(최근 며칠만 남긴다).
   final Map<String, int> snackLog;
+
+  /// 쉬고 있는 펫: 종 이름 → {sun, branch, name}. 다른 알을 키우는 동안 성장 기록을 맡아 둔다.
+  final Map<String, Map<String, dynamic>> parked;
 
   /// 방에 놓인 가구.
   final List<Placement> placements;
@@ -111,6 +116,7 @@ class AppState {
         'owned': owned.toList(),
         if (dex.isNotEmpty) 'dex': dex,
         if (snackLog.isNotEmpty) 'snacks': snackLog,
+        if (parked.isNotEmpty) 'parked': parked,
         'placements': placements.map((p) => p.toJson()).toList(),
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
@@ -143,6 +149,8 @@ class AppState {
       // 상점 이전 저장본에는 없으므로 기본 가구와 기본 배치를 준다.
       testMode: (j['test'] as bool?) ?? false,
       snackLog: ((j['snacks'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
+      parked: ((j['parked'] as Map?) ?? {})
+          .map((k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map))),
       dex: ((j['dex'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
       soundOn: (j['sound'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',

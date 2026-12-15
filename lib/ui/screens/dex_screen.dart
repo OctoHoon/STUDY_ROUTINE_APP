@@ -46,7 +46,7 @@ class DexScreen extends StatelessWidget {
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
               childAspectRatio: 0.82,
-              children: [for (final s in Species.values) _card(context, s)],
+              children: [for (final s in [Species.sprout, ...Species.values.where((x) => x != Species.sprout)]) _card(context, s)],
             ),
           ],
         );

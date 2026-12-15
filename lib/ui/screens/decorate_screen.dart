@@ -4,6 +4,7 @@ import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/furniture.dart';
 import '../../domain/snacks.dart';
+import '../../domain/species.dart';
 import 'feed_dialog.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
@@ -187,7 +188,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               ),
             ),
             Expanded(
-              child: _tab == ShopTab.theme ? _themeList() : _tab == ShopTab.snack ? _snackGrid() : GridView.count(
+              child: _tab == ShopTab.theme ? _themeList() : _tab == ShopTab.snack ? _snackGrid() : _tab == ShopTab.egg ? _eggGrid() : GridView.count(
                 crossAxisCount: 3,
                 padding: const EdgeInsets.all(10),
                 mainAxisSpacing: 8,
@@ -256,6 +257,129 @@ class _DecorateScreenState extends State<DecorateScreen> {
         ),
       ),
     );
+  }
+
+  Widget _eggGrid() {
+    final open = c.eggShopOpen;
+    final list = [Species.sprout, ...Species.values.where((s) => s != Species.sprout)];
+    return ListView(padding: const EdgeInsets.all(10), children: [
+      Text(
+          open
+              ? '새 알을 사면 바로 그 알을 키워요. 지금 펫은 쉬러 가고, 다시 데려오면 자란 만큼 그대로예요.'
+              : '새싹이가 꽃을 피우면 새 알을 살 수 있어요.',
+          key: const Key('eggNote'),
+          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+      const SizedBox(height: 8),
+      GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 3,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.7,
+        children: [for (final sp in list) _eggCard(sp, open)],
+      ),
+    ]);
+  }
+
+  Widget _eggCard(Species sp, bool open) {
+    final owned = c.ownsEgg(sp);
+    final current = c.state.species == sp;
+    final best = c.dexStage(sp);
+    final stage = current ? c.stage : (owned ? (best ?? 0) : 0);
+    final canBuy = open && !owned;
+    return GestureDetector(
+      key: Key('egg-${sp.name}'),
+      onTap: () {
+        if (current) return;
+        if (owned) {
+          _switchPet(sp);
+        } else if (!open) {
+          _snack('새싹이가 꽃을 피우면 열려요.');
+        } else {
+          _buyEgg(sp);
+        }
+      },
+      child: Opacity(
+        opacity: owned || canBuy ? 1 : 0.5,
+        child: Container(
+          decoration: BoxDecoration(
+            color: current ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+            border: Border.all(color: current ? inkColor : const Color(0xFFEADFCB), width: current ? 2 : 1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.all(6),
+          child: Column(children: [
+            Expanded(child: Center(child: PetSprite(species: sp, stage: stage, size: 64))),
+            Text(sp.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Text('키우기 ${sp.difficulty}', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+            const SizedBox(height: 2),
+            if (current)
+              const Text('키우는 중', style: TextStyle(fontSize: 11, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+            else if (owned)
+              const Text('데려오기', style: TextStyle(fontSize: 11, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
+            else
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                const SizedBox(width: 3),
+                Text('${sp.eggPrice}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _buyEgg(Species sp) async {
+    final cur = c.state.petName ?? '지금 펫';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${sp.label} 알'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          PetSprite(species: sp, stage: 0, size: 112),
+          const SizedBox(height: 8),
+          Text('키우기 ${sp.difficulty} · 다 자랄 때까지 ${sp.hoursToAdult}시간',
+              style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(height: 8),
+          Text('씨앗 ${sp.eggPrice}개로 살까요?\n$cur은(는) 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개',
+              textAlign: TextAlign.center),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          FilledButton(
+            key: const Key('confirmBuy'),
+            onPressed: c.state.seeds >= sp.eggPrice ? () => Navigator.pop(ctx, true) : null,
+            child: const Text('사기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (await c.buyEgg(sp)) {
+      SfxPlayer.play(Sfx.buy);
+      _snack('${sp.label} 알이 왔어요! 기록하면 곧 깨어나요.');
+    }
+  }
+
+  Future<void> _switchPet(Species sp) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${sp.label} 데려오기'),
+        content: Text('${c.state.petName ?? '지금 펫'}은(는) 쉬러 가고 ${sp.label}을(를) 다시 키워요. 자란 만큼 그대로 이어져요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          FilledButton(
+            key: const Key('confirmSwitch'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('데려오기'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && await c.switchPet(sp)) SfxPlayer.play(Sfx.tap);
   }
 
   Widget _themeList() {

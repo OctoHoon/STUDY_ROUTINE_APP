@@ -227,7 +227,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                     const SizedBox(height: 4),
                     Text(
-                      '오늘 목표 ${hm(c.todayGoalMinutes)} · 칠한 곳 = 기록한 시간',
+                      '오늘 목표 ${hm(c.todayGoalMinutes)}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF8A7A6A),
@@ -256,27 +256,27 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(
-          height: 52,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: st.tasks.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
-            itemBuilder: (context, i) {
-              final t = st.tasks[i];
-              final done = c.taskCreditedToday(t.id);
-              return _TaskChip(
-                key: Key('taskChip-${t.id}'),
-                task: t,
-                doneMinutes: done,
-                onPlay: () {
-                  SfxPlayer.play(Sfx.start);
-                  c.start(t.id);
-                },
-              );
-            },
-          ),
+        // 할 일 칩은 두 줄 칸으로 늘어놓는다(옆으로 밀면 잘려 보여서).
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: LayoutBuilder(builder: (context, box) {
+            final w = (box.maxWidth - 8) / 2;
+            return Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final t in st.tasks)
+                SizedBox(
+                  width: w,
+                  child: _TaskChip(
+                    key: Key('taskChip-${t.id}'),
+                    task: t,
+                    doneMinutes: c.taskCreditedToday(t.id),
+                    onPlay: () {
+                      SfxPlayer.play(Sfx.start);
+                      c.start(t.id);
+                    },
+                  ),
+                ),
+            ]);
+          }),
         ),
         const SizedBox(height: 16),
       ],
@@ -335,7 +335,6 @@ class _TaskChip extends StatelessWidget {
             boxShadow: const [BoxShadow(offset: Offset(0, 2), color: inkColor)],
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 32,
@@ -351,12 +350,15 @@ class _TaskChip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 7),
-              Column(
+              Expanded(
+                child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
                   Text(
@@ -369,6 +371,7 @@ class _TaskChip extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
             ],
           ),

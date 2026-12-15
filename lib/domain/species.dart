@@ -70,6 +70,15 @@ enum Species {
     return (sunshine - lo) / (hi - lo);
   }
 
+  /// 상점에서 이 알을 사는 값(씨앗). 새싹이는 처음 받는 캐릭터라 팔지 않는다(0).
+  /// 처음 4종은 싸게, 나중에 나온 종은 비싸게. 어려울수록 비싸다.
+  int get eggPrice {
+    if (this == sprout) return 0;
+    const first = {'쉬움': 300, '보통': 500, '어려움': 800};
+    const later = {'쉬움': 1000, '보통': 1500, '어려움': 2500};
+    return (starter ? first : later)[difficulty] ?? 1000;
+  }
+
   /// 알에서 어른까지 필요한 기록 시간(햇살 1 = 기록 1분).
   int get hoursToAdult => (thresholds.last / 60).round();
 

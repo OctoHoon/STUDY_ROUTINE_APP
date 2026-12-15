@@ -276,7 +276,12 @@ class AppController extends ChangeNotifier {
     return n;
   }
 
-  int get streak => streakEndingOn(DateTime.parse(todayKey));
+  /// 오늘 도장을 아직 안 찍었으면 어제까지 이어진 수를 보여 준다(마감 전이라 끊긴 게 아님).
+  int get streak {
+    final today = DateTime.parse(todayKey);
+    if (state.stamps.contains(todayKey) || state.vacations.contains(todayKey)) return streakEndingOn(today);
+    return streakEndingOn(today.subtract(const Duration(days: 1)));
+  }
 
   // ---------- 기록 ----------
   Future<void> start(String taskId) async {
@@ -438,6 +443,53 @@ class AppController extends ChangeNotifier {
     if (f == null || owns(itemId) || state.seeds < f.price) return false;
     state.seeds -= f.price;
     state.owned.add(itemId);
+    await _commit();
+    return true;
+  }
+
+  // ---------- 알 상점·펫 바꾸기 ----------
+  static String eggKey(Species s) => 'egg_${s.name}';
+
+  /// 이 종을 가지고 있나(지금 키우는 종, 산 알, 쉬고 있는 펫).
+  /// 새싹이는 처음 친구라 언제든 다시 데려올 수 있다.
+  bool ownsEgg(Species s) =>
+      s == Species.sprout ||
+      state.species == s || state.owned.contains(eggKey(s)) || state.parked.containsKey(s.name);
+
+  /// 알 상점은 새싹이가 꽃을 피우면 열린다. 새싹이로 시작하지 않은 예전 저장본·시험 모드는 바로 열림.
+  bool get eggShopOpen {
+    if (state.testMode) return true;
+    final sproutBest = state.dex[Species.sprout.name];
+    if (sproutBest == null) return true;
+    return sproutBest >= Species.sprout.lastStage;
+  }
+
+  /// 씨앗으로 알을 사고 바로 그 알을 키운다. 지금 펫은 쉬러 가고 성장은 그대로 남는다.
+  Future<bool> buyEgg(Species s) async {
+    if (s == Species.sprout || ownsEgg(s) || !eggShopOpen || state.seeds < s.eggPrice) return false;
+    state.seeds -= s.eggPrice;
+    state.owned.add(eggKey(s));
+    return switchPet(s);
+  }
+
+  /// 가진 펫으로 바꾼다. 지금 펫의 햇살·갈래·이름은 맡아 두었다가 돌아오면 그대로 이어진다.
+  Future<bool> switchPet(Species s) async {
+    final cur = state.species;
+    if (cur == s) return true;
+    if (!ownsEgg(s)) return false;
+    if (cur != null) {
+      state.parked[cur.name] = {
+        'sun': state.sunshine,
+        if (state.branch != null) 'branch': state.branch!.name,
+        if (state.petName != null) 'name': state.petName,
+      };
+    }
+    final back = state.parked.remove(s.name);
+    state
+      ..species = s
+      ..sunshine = (back?['sun'] as int?) ?? 0
+      ..branch = back?['branch'] == null ? null : TaskCategory.fromName(back!['branch'] as String)
+      ..petName = (back?['name'] as String?) ?? s.label;
     await _commit();
     return true;
   }

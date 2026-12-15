@@ -85,7 +85,7 @@ class _DayClockState extends State<DayClock> {
     final h = widget.nowHour ?? 0;
     final ang = 2 * math.pi * h / 24;
     final petR = r + 13;
-    final petSize = size * 0.36;
+    final petSize = size * 0.32;
     final px = c + petR * math.sin(ang);
     final py = c - petR * math.cos(ang);
     // 시계 방향으로 돌 때 6~18시 쪽(아래 반)에서는 왼쪽으로 달린다.
@@ -107,10 +107,10 @@ class _DayClockState extends State<DayClock> {
           child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done)),
         ),
         Positioned(
-          left: c - r * 0.32,
-          top: c - r * 0.28,
-          width: r * 0.64,
-          height: r * 0.56,
+          left: c - r * 0.27,
+          top: c - r * 0.26,
+          width: r * 0.54,
+          height: r * 0.52,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FittedBox(
               child: Text(widget.label,
@@ -179,15 +179,21 @@ class _ClockPainter extends CustomPainter {
     final night = Paint()..color = const Color(0xFFF0ECFA);
     canvas.drawArc(rect, angOf(19) - math.pi / 2, angOf(11), true, night);
 
-    // 기록한 시간대.
+    // 기록한 시간대: 바깥 숫자 띠(r*0.80~r)는 비워 두고 안쪽 고리에만 칠한다.
+    final band = r * 0.80;
+    final rect2 = Rect.fromCircle(center: c, radius: band);
+    canvas.drawCircle(c, band, Paint()
+      ..color = const Color(0x55B9A88F)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1);
     for (final p in parts) {
       final sweep = angOf(p.endHour - p.startHour);
       if (sweep <= 0) continue;
       final a0 = angOf(p.startHour) - math.pi / 2;
       final col = categoryColors[p.category]!;
-      canvas.drawArc(rect, a0, sweep, true, Paint()..color = p.running ? Color.lerp(col, Colors.white, 0.35)! : col);
+      canvas.drawArc(rect2, a0, sweep, true, Paint()..color = p.running ? Color.lerp(col, Colors.white, 0.35)! : col);
       canvas.drawArc(
-          rect,
+          rect2,
           a0,
           sweep,
           true,
@@ -202,15 +208,20 @@ class _ClockPainter extends CustomPainter {
     for (var hh = 0; hh < 24; hh++) {
       final a = angOf(hh.toDouble());
       final big = hh % 3 == 0;
-      canvas.drawLine(at(r - 2, a), at(r - (big ? 9 : 5), a), Paint()
-        ..color = inkColor
-        ..strokeWidth = big ? 2.5 : 1.5);
-      if (big) {
+      // 숫자 자리에는 눈금 대신 숫자만 둔다(겹쳐 보이지 않게).
+      if (!big) {
+        canvas.drawLine(at(r - 2, a), at(r - 5, a), Paint()
+          ..color = inkColor
+          ..strokeWidth = 1.5);
+      }
+      // 펫이 서 있는 자리 근처 숫자는 가려지므로 그리지 않는다.
+      final nearPet = nowHour != null && ((hh - nowHour! + 36) % 24 - 12).abs() < 1.6;
+      if (big && !nearPet) {
         final tp = TextPainter(
-          text: TextSpan(text: '$hh', style: TextStyle(fontSize: s.width * 0.05, color: inkColor)),
+          text: TextSpan(text: '$hh', style: TextStyle(fontSize: s.width * 0.046, color: inkColor, fontWeight: FontWeight.w600)),
           textDirection: TextDirection.ltr,
         )..layout();
-        tp.paint(canvas, at(r - s.width * 0.085, a) - Offset(tp.width / 2, tp.height / 2));
+        tp.paint(canvas, at(r * 0.89, a) - Offset(tp.width / 2, tp.height / 2));
       }
     }
 

@@ -141,6 +141,12 @@ class _RoomStageState extends State<RoomStage> {
   int _petUntil = -1;
   int _dropUntil = -1;
   Offset? _drag;
+
+  /// 짧은 시간에 너무 자주 찌르면 잠깐 삐진다(약 5초). 삐진 동안은 쓰다듬어도 고개를 돌린다.
+  final _pokes = <int>[];
+  int _sulkUntil = -1;
+  static const _pokeWindow = 25; // 약 3초
+  static const _pokeLimit = 5;
   final _rand = math.Random();
 
   /// 돌리지 않았을 때 펫이 왼쪽을 봐야 하는 가구.
@@ -271,6 +277,22 @@ class _RoomStageState extends State<RoomStage> {
 
   void _onPet() {
     if (!_canPlay) return;
+    if (_frame < _sulkUntil) {
+      SfxPlayer.play(Sfx.tap);
+      return;
+    }
+    _pokes
+      ..add(_frame)
+      ..removeWhere((f) => _frame - f > _pokeWindow);
+    if (_pokes.length >= _pokeLimit) {
+      _pokes.clear();
+      SfxPlayer.play(Sfx.tap);
+      setState(() {
+        _petUntil = -1;
+        _sulkUntil = _frame + 42;
+      });
+      return;
+    }
     SfxPlayer.play(Sfx.cheer);
     setState(() => _petUntil = _frame + 14);
   }
@@ -330,6 +352,9 @@ class _RoomStageState extends State<RoomStage> {
     final sp = widget.species, st = widget.stage;
     if (_drag != null) return petFacingAsset(sp, st, 'south');
     if (_moving && hasAnim(sp, st, _walkDir)) return petAnimFrame(sp, st, _walkDir, _frame);
+    if (_frame < _sulkUntil && t.anim == null && hasAnim(sp, st, 'sulk')) {
+      return petAnimFrame(sp, st, 'sulk', (_frame ~/ 2));
+    }
     if (_frame < _petUntil && t.anim == null) {
       final a = hasAnim(sp, st, 'cheer') ? 'cheer' : (hasAnim(sp, st, 'rest') ? 'rest' : null);
       if (a != null) return petAnimFrame(sp, st, a, _petUntil - _frame);
@@ -455,6 +480,14 @@ class _RoomStageState extends State<RoomStage> {
                           child: Icon(Icons.favorite, color: const Color(0xFFFF6F91), size: petSize * 0.16),
                         ),
                       ),
+                    // 말풍선이 없는 화면에서만 작은 "흥!"을 띄운다(있으면 말풍선 글이 바뀐다).
+                    if (_frame < _sulkUntil && widget.bubble == null)
+                      Positioned(
+                        key: const Key('sulkBubble'),
+                        left: petSize * 0.52,
+                        top: petSize * 0.12,
+                        child: IgnorePointer(child: _SulkBubble(size: petSize * 0.14)),
+                      ),
                     if (widget.interactive)
                       Positioned(
                         key: const Key('petHit'),
@@ -564,7 +597,13 @@ class _RoomStageState extends State<RoomStage> {
                     ),
                     top: petTop - 4,
                     child: _Bubble(
-                      text: t.anim == 'sleep' ? 'Zzz…' : widget.bubble!,
+                      text: t.anim == 'sleep'
+                          ? 'Zzz…'
+                          : _frame < _sulkUntil
+                              ? '흥! 그만 찔러…'
+                              : _frame < _petUntil
+                                  ? '헤헤, 좋아!'
+                                  : widget.bubble!,
                     ),
                   ),
               ],
@@ -678,6 +717,26 @@ class _Bubble extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 12, color: inkColor),
       ),
+    );
+  }
+}
+
+
+/// 삐졌을 때 머리 옆에 뜨는 작은 말풍선.
+class _SulkBubble extends StatelessWidget {
+  const _SulkBubble({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: size * 0.4, vertical: size * 0.12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size),
+        border: Border.all(color: const Color(0xFF8D6E63), width: 1.5),
+      ),
+      child: Text('흥!', style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
     );
   }
 }

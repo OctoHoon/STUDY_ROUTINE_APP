@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
+import '../../domain/models.dart';
 import '../../domain/rules.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
@@ -117,7 +118,8 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
               final r = await c.closeDay(note: _note.text);
               nav.pop();
               if (r != null && widget.parent.mounted) {
-                await showStampCelebration(widget.parent, pet, r);
+                await showStampCelebration(widget.parent, pet, r,
+                    stamps: c.state.stamps, vacations: c.state.vacations);
               } else {
                 SfxPlayer.play(Sfx.tap);
               }
@@ -140,22 +142,27 @@ String _praise(int done, int goal) {
 }
 
 /// 도장이 "쾅" 내려찍히고 연속 출석을 크게 보여 준다. 고비(3·7·14·30…일)에는 더 크게 축하한다.
-Future<void> showStampCelebration(BuildContext context, String petAsset, StampResult r, {String? note}) {
+/// [stamps]를 주면 이번 주(도장 찍은 날까지 7일) 출석 칸을 함께 보여 준다.
+Future<void> showStampCelebration(BuildContext context, String petAsset, StampResult r,
+    {String? note, Set<String>? stamps, Set<String>? vacations}) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
     barrierLabel: '도장',
     barrierColor: Colors.black45,
     transitionDuration: const Duration(milliseconds: 150),
-    pageBuilder: (ctx, _, _) => _StampCelebration(petAsset: petAsset, result: r, note: note),
+    pageBuilder: (ctx, _, _) =>
+        _StampCelebration(petAsset: petAsset, result: r, note: note, stamps: stamps, vacations: vacations),
   );
 }
 
 class _StampCelebration extends StatefulWidget {
-  const _StampCelebration({required this.petAsset, required this.result, this.note});
+  const _StampCelebration({required this.petAsset, required this.result, this.note, this.stamps, this.vacations});
   final String petAsset;
   final StampResult result;
   final String? note;
+  final Set<String>? stamps;
+  final Set<String>? vacations;
 
   @override
   State<_StampCelebration> createState() => _StampCelebrationState();
@@ -246,26 +253,105 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                               style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                         ],
                       ]),
+                      if (widget.stamps != null) ...[
+                        const SizedBox(height: 12),
+                        _WeekStrip(day: r.day, stamps: widget.stamps!, vacations: widget.vacations ?? const {}, pop: t),
+                      ],
                       if (Rules.streakMilestones.keys.any((m) => m > r.streak)) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                            '다음 고비: ${Rules.streakMilestones.keys.firstWhere((m) => m > r.streak)}일',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                        const SizedBox(height: 8),
+                        Builder(builder: (_) {
+                          final next = Rules.streakMilestones.keys.firstWhere((m) => m > r.streak);
+                          return Text('${next - r.streak}일 더 이어 가면 $next일 선물 씨앗 +${Rules.streakMilestones[next]}',
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)));
+                        }),
                       ],
                     ]),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              if (t > 0.6)
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('좋아!', style: TextStyle(color: Colors.white, fontSize: 16)),
+              Opacity(
+                opacity: ((t - 0.6) / 0.2).clamp(0.0, 1.0),
+                child: FilledButton(
+                  key: const Key('stampOk'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFC533),
+                    foregroundColor: inkColor,
+                    side: const BorderSide(color: inkColor, width: 2),
+                  ),
+                  onPressed: t > 0.6 ? () => Navigator.of(context).pop() : null,
+                  child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 22, vertical: 6),
+                      child: Text('좋아!', style: TextStyle(fontSize: 16))),
                 ),
+              ),
             ]),
           );
         },
       ),
     );
+  }
+}
+
+
+/// 이번 주 출석 칸: 도장 찍은 날까지 7일. 찍은 날은 빨간 도장, 휴가는 달, 오늘 칸은 마지막에 쾅.
+class _WeekStrip extends StatelessWidget {
+  const _WeekStrip({required this.day, required this.stamps, required this.vacations, required this.pop});
+  final String day;
+  final Set<String> stamps;
+  final Set<String> vacations;
+  final double pop;
+
+  @override
+  Widget build(BuildContext context) {
+    const names = ['월', '화', '수', '목', '금', '토', '일'];
+    final d0 = DateTime.parse(day);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 6; i >= 0; i--)
+        Builder(builder: (_) {
+          final d = d0.subtract(Duration(days: i));
+          final k = dayKey(d);
+          final today = i == 0;
+          final on = stamps.contains(k) || today;
+          final vac = !on && vacations.contains(k);
+          // 오늘 칸은 카드가 나온 뒤 크게 찍힌다.
+          final s = today ? (pop < 0.7 ? 0.0 : Curves.elasticOut.transform(((pop - 0.7) / 0.3).clamp(0.0, 1.0))) : 1.0;
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Column(children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFFFFFF),
+                  border: Border.all(color: today ? inkColor : const Color(0xFFD9CDB8), width: today ? 2 : 1.5),
+                ),
+                child: Center(
+                  child: on
+                      ? Transform.scale(
+                          scale: s,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: stampInk, width: 2.5),
+                            ),
+                            child: const Icon(Icons.check, size: 14, color: stampInk),
+                          ),
+                        )
+                      : vac
+                          ? const Icon(Icons.nightlight_round, size: 14, color: Color(0xFFB9A8E0))
+                          : null,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(names[d.weekday - 1],
+                  style: TextStyle(fontSize: 10, color: today ? inkColor : const Color(0xFF8A7A6A))),
+            ]),
+          );
+        }),
+    ]);
   }
 }

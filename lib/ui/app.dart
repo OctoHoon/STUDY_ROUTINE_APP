@@ -110,7 +110,7 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) => Listener(
         behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => MusicPlayer.unlock(),
+        onPointerDown: (_) => MusicPlayer.onUserGesture(),
         child: widget.child,
       );
 }
@@ -137,7 +137,9 @@ class _MainShellState extends State<MainShell> {
       if (missed.isEmpty || !mounted || c.state.species == null) return;
       c.autoStamped = [];
       await showStampCelebration(context, petStageAsset(c.state.species!, c.stage), missed.last,
-          note: missed.length == 1 ? '어제 마감을 깜빡했지? 도장 찍어 뒀어!' : '마감을 깜빡한 ${missed.length}일에 도장 찍어 뒀어!');
+          note: missed.length == 1 ? '어제 마감을 깜빡했지? 도장 찍어 뒀어!' : '마감을 깜빡한 ${missed.length}일에 도장 찍어 뒀어!',
+          stamps: c.state.stamps,
+          vacations: c.state.vacations);
     });
   }
 

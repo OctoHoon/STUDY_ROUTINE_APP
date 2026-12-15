@@ -113,15 +113,19 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
     var showNew = false;
     double glow = 0; // 0이면 원래 색, 1이면 하얀 실루엣
     double shake = 0;
+    // 새 모습은 공개 전까지 색으로는 절대 보이지 않는다: 옛 모습이 먼저 하얗게 다 변한 뒤에야
+    // 하얀 실루엣끼리만 번갈아 깜빡인다.
+    const glowMs = 700;
     if (ms >= _tWarn && ms < _tFlash) {
-      final p = (ms - _tWarn) / (_tFlash - _tWarn);
-      glow = (p * 4).clamp(0.0, 1.0);
+      glow = ((ms - _tWarn) / glowMs).clamp(0.0, 1.0);
+      final flickStart = _tWarn + glowMs;
+      final p = ms < flickStart ? 0.0 : (ms - flickStart) / (_tFlash - flickStart);
+      final all = ms >= _tWarn ? (ms - _tWarn) / (_tFlash - _tWarn) : 0.0;
       if (_hatch) {
         // 알은 점점 세게 흔들리다가 마지막에만 깜빡인다.
-        shake = math.sin(ms / 1000 * (8 + 30 * p)) * (0.05 + 0.25 * p);
-        if (p > 0.75) showNew = ((ms / (60 + 140 * (1 - p))).floor()) % 2 == 1;
-      } else {
-        // 적분해 둔 위상으로 매끄럽게 빨라진다.
+        shake = math.sin(ms / 1000 * (8 + 30 * all)) * (0.05 + 0.25 * all);
+        if (p > 0.7) showNew = ((ms / (60 + 140 * (1 - p))).floor()) % 2 == 1;
+      } else if (ms >= flickStart) {
         showNew = _flipCount(p) % 2 == 1;
       }
     }
@@ -134,8 +138,14 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
     final pulse = ms >= _tWarn && !revealed ? 1 + 0.06 * math.sin(ms / 1000 * 2 * math.pi * 3) : 1.0;
     final bg = Color.lerp(const Color(0x00141030), const Color(0xFA141030), (ms / 600).clamp(0.0, 1.0))!;
 
-    Widget pet = PixelImage(revealed || showNew ? newAsset : oldAsset, size: petSize);
-    if (!revealed && glow > 0) {
+    final white = ColorFiltered(
+      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+      child: PixelImage(showNew ? newAsset : oldAsset, size: petSize),
+    );
+    Widget pet = PixelImage(revealed ? newAsset : oldAsset, size: petSize);
+    if (!revealed && glow >= 1) {
+      pet = white; // 하얀 실루엣만
+    } else if (!revealed && glow > 0) {
       pet = Stack(alignment: Alignment.center, children: [
         pet,
         Opacity(
@@ -229,7 +239,7 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
 
   /// 깜빡인 횟수: 간격이 처음 0.45초에서 끝에 0.05초로 줄도록, 시간에 따라 빈도를 키워 셈.
   int _flipCount(double p) {
-    const d = (_tFlash - _tWarn) / 1000; // 3.6초
+    const d = (_tFlash - _tWarn - 700) / 1000; // 깜빡이는 2.9초
     // 빈도 f(p) = 1/(0.45 - 0.40p) 를 적분: -(1/0.40) ln(0.45-0.40p) + C
     // p(0~1)를 초로 바꿔 적분한 값 = 지금까지 깜빡인 횟수.
     return (d * (math.log(0.45) - math.log(0.45 - 0.40 * p)) / 0.40).floor();

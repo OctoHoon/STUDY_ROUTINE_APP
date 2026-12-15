@@ -615,6 +615,15 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  /// 시험용: 어제까지 [days]일 연속 출석한 상태로 만들고 오늘 도장은 지운다(오늘 마감을 다시 해 볼 수 있게).
+  Future<void> debugSetStreak(int days) async {
+    final today = DateTime.parse(todayKey);
+    state.stamps
+      ..clear()
+      ..addAll([for (var i = 1; i <= days; i++) dayKey(today.subtract(Duration(days: i)))]);
+    await _commit();
+  }
+
   Future<void> debugAddSeeds(int n) async {
     state.seeds += n;
     await _commit();

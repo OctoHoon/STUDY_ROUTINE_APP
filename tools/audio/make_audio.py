@@ -67,7 +67,8 @@ def norm(x, peak=0.7):
 
 def write_m4a(name, x):
     os.makedirs(os.path.join(ROOT, 'assets/music'), exist_ok=True)
-    raw = f'/tmp/{name}.wav'; write_wav(raw, x)
+    # 12-15: 아이폰 웹은 재생 볼륨 조절이 안 돼서 파일 자체를 작게 만든다(앱은 볼륨 0.8로 재생).
+    raw = f'/tmp/{name}.wav'; write_wav(raw, x * 0.4)
     out = os.path.join(ROOT, f'assets/music/{name}.m4a')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-c:a', 'aac', '-b:a', '96k', out], check=True)
     print('music', out, f'{len(x)/SR:.1f}s')

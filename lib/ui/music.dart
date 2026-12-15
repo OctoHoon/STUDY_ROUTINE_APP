@@ -4,6 +4,8 @@ import 'dart:io' show Platform;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
+import 'music_track/track.dart';
+
 /// 배경음 곡. assets/music/*.m4a (tools/audio/make_audio.py 로 직접 합성, 12-15 v2).
 enum Bgm {
   /// 집에서 평소에: 포근한 도트풍(처음 만든 곡, 사용자 선택).
@@ -41,15 +43,15 @@ class MusicPlayer {
     _apply();
   }
 
-  static const volume = 0.32;
+  /// 곡 파일은 작게 만들어 두었다(아이폰 웹은 볼륨 조절이 안 됨).
+  static const volume = 0.8;
   static final bool _testing = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
-  /// 곡마다 플레이어를 따로 둔다. 화면이 바뀌어 다른 곡으로 넘어갔다 돌아오면
-  /// 멈췄던 자리부터 이어서 나오고, 바뀔 때는 서서히 줄었다 커진다.
-  /// (웹·아이폰은 한 번 소리를 낸 재생기만 나중에 다시 틀 수 있어서, 첫 터치 때 모두 깨워 둔다.)
-  static final _players = <Bgm, AudioPlayer>{};
-  static final _started = <Bgm>{};
+  /// 곡마다 재생기를 따로 둔다. 다른 곡으로 넘어갔다 돌아오면 멈췄던 자리부터 이어서 나오고,
+  /// 바뀔 때는 서서히 줄었다 커진다(볼륨 조절이 되는 기기에서).
+  static final _tracks = <Bgm, MusicTrack>{};
   static final _fades = <Bgm, Timer>{};
+  static final _vol = <Bgm, double>{};
   static Bgm? _want;
   static Bgm? _playing;
   static bool _paused = false;
@@ -73,25 +75,25 @@ class MusicPlayer {
     } catch (_) {}
   }
 
-  static AudioPlayer _player(Bgm b) => _players.putIfAbsent(b, () => AudioPlayer()..setReleaseMode(ReleaseMode.loop));
+  static MusicTrack _track(Bgm b) => _tracks.putIfAbsent(b, () => MusicTrack('music/${b.name}.m4a'));
 
-  /// 첫 터치(사용자 동작) 안에서 모든 곡의 재생기를 소리 없이 한 번 틀었다 멈춰 둔다.
-  static void unlock() {
-    if (_unlocked) return;
-    _unlocked = true;
-    if (kIsWeb && !_testing) {
+  /// 화면을 누를 때마다 부른다(사용자 동작 안). 처음에는 모든 곡을 깨워 두고,
+  /// 그 뒤에는 나와야 할 곡이 멈춰 있으면(앱을 껐다 켰을 때 등) 다시 튼다.
+  static void onUserGesture() {
+    if (_testing) return;
+    if (!_unlocked) {
+      _unlocked = true;
       for (final b in Bgm.values) {
-        if (b == (enabled && !_paused ? _want : null)) continue;
-        try {
-          final p = _player(b);
-          p.play(AssetSource('music/${b.name}.m4a'), volume: 0).then((_) {
-            if (_playing != b) p.pause();
-          }).catchError((_) {});
-          _started.add(b);
-        } catch (_) {}
+        if (b != _targetTrack()) _track(b).prime();
       }
+      _apply();
+      return;
     }
-    _apply();
+    final b = _playing;
+    if (b != null && !_track(b).playing) {
+      _vol[b] = _target;
+      _track(b).play(_target);
+    }
   }
 
   /// 지금 화면에 맞는 곡(null이면 끔).
@@ -137,44 +139,39 @@ class MusicPlayer {
       _playing = b;
       return;
     }
-    if (!_unlocked) return; // 첫 터치 뒤 unlock()에서 다시 부른다
+    if (!_unlocked) return; // 첫 터치 때 onUserGesture()에서 다시 부른다
     if (b == _playing) return;
     final old = _playing;
     _playing = b;
-    final out = fast ? const Duration(milliseconds: 120) : const Duration(milliseconds: 700);
     if (old != null) {
-      _fade(old, 0, out, then: () {
-        if (_playing != old) _players[old]?.pause().catchError((_) {});
-      });
+      if (fast) {
+        _fades[old]?.cancel();
+        _track(old).pause();
+      } else {
+        _fade(old, 0, const Duration(milliseconds: 700), then: () {
+          if (_playing != old) _track(old).pause();
+        });
+      }
     }
     if (b != null) {
-      try {
-        final p = _player(b);
-        if (_started.contains(b)) {
-          p.setVolume(0).then((_) => p.resume()).catchError((_) {});
-        } else {
-          _started.add(b);
-          p.play(AssetSource('music/${b.name}.m4a'), volume: 0).catchError((_) {});
-        }
-        _fade(b, _target, const Duration(milliseconds: 1200), from: 0);
-      } catch (_) {}
+      _fades[b]?.cancel();
+      _vol[b] = 0;
+      _track(b).play(0);
+      _fade(b, _target, const Duration(milliseconds: 1200), from: 0);
     }
   }
 
-  static final _vol = <Bgm, double>{};
-
   static void _fade(Bgm b, double to, Duration d, {double? from, VoidCallback? then}) {
     _fades[b]?.cancel();
-    final p = _players[b];
-    if (p == null) return;
-    final start = from ?? _vol[b] ?? 0;
+    final tr = _track(b);
+    final start = from ?? _vol[b] ?? to;
     const steps = 12;
     var i = 0;
     _fades[b] = Timer.periodic(Duration(milliseconds: d.inMilliseconds ~/ steps), (t) {
       i++;
       final v = start + (to - start) * (i / steps);
       _vol[b] = v;
-      p.setVolume(v).catchError((_) {});
+      tr.setVolume(v);
       if (i >= steps) {
         t.cancel();
         _fades.remove(b);

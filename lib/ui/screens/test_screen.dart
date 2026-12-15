@@ -43,6 +43,19 @@ class TestScreen extends StatelessWidget {
           child: const Text('알 깨는 장면 보기'),
         ),
       ]),
+      const SizedBox(height: 4),
+      Text('출석: 아래를 누른 뒤 집 화면의 "하루 마감"으로 도장을 찍어 보세요.', style: t.bodySmall),
+      Wrap(spacing: 8, children: [
+        for (final n in [0, 2, 6, 13])
+          OutlinedButton(
+            key: Key('streak-$n'),
+            onPressed: () async {
+              await c.debugSetStreak(n);
+              done(n == 0 ? '출석 기록을 비웠어요' : '어제까지 $n일 연속으로 만들었어요. 오늘 찍으면 ${n + 1}일째');
+            },
+            child: Text(n == 0 ? '출석 비우기' : '어제까지 $n일 연속'),
+          ),
+      ]),
       const SizedBox(height: 16),
       Text('캐릭터', style: t.titleMedium),
       const SizedBox(height: 8),

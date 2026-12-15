@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../music.dart';
 import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
@@ -28,7 +29,10 @@ class _TimerScreenState extends State<TimerScreen> {
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) async {
+      final turn = await widget.controller.pomodoroTick();
+      if (turn != null) SfxPlayer.play(turn == 'break' ? Sfx.goal : Sfx.start);
+      if (!mounted) return;
       setState(() {});
       _maybeCheckIn();
     });
@@ -94,8 +98,8 @@ class _TimerScreenState extends State<TimerScreen> {
                 stage: stage,
                 placements: c.state.placements,
                 roomAsset: c.roomTheme.asset,
-                activity: cat,
-                bubble: _bubbleFor(cat),
+                activity: c.onBreak ? null : cat,
+                bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : _bubbleFor(cat),
                 skyClock: c.clock,
                 wall: c.state.wall,
                 roomId: c.state.room),
@@ -105,17 +109,21 @@ class _TimerScreenState extends State<TimerScreen> {
               bottom: 6,
               child: IconButton(
                 key: const Key('timerSoundToggle'),
-                tooltip: c.state.focusMusicOn ? '활동 음악 끄기' : '활동 음악 켜기',
+                tooltip: '기록 중 소리 고르기',
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xCCFFFBF2),
                   side: const BorderSide(color: inkColor, width: 2),
                 ),
-                // 기록 중 음악만 끄고 켠다(집 음악 설정은 그대로). 음악 전체가 꺼져 있으면 함께 켠다.
-                onPressed: () async {
-                  final on = !(c.state.focusMusicOn && c.state.musicOn);
-                  await c.setMusic(focus: on, on: on ? true : null);
-                },
-                icon: Icon(c.state.focusMusicOn && c.state.musicOn ? Icons.music_note : Icons.music_off, size: 18, color: inkColor),
+                // 기록 중 소리(활동 음악·백색소음·끄기)를 고른다. 집 음악 설정은 그대로.
+                onPressed: () => showFocusSoundSheet(context, c),
+                icon: Icon(
+                    !(c.state.focusMusicOn && c.state.musicOn)
+                        ? Icons.music_off
+                        : c.state.focusSound == 'music'
+                            ? Icons.music_note
+                            : Icons.graphic_eq,
+                    size: 18,
+                    color: inkColor),
               ),
             ),
           ]),
@@ -135,6 +143,7 @@ class _TimerScreenState extends State<TimerScreen> {
               CurrencyChip(icon: seedIcon, value: e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
             ]),
           ),
+          if (cat == TaskCategory.study || c.state.active!.pomodoro) _PomodoroBar(controller: c),
           // 기록 중엔 하루 시계 대신 이 활동 목표 한 바퀴짜리 타이머(사용자 제안).
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -192,4 +201,104 @@ class _TimerScreenState extends State<TimerScreen> {
         TaskCategory.hobby => '오늘도 즐겁게!',
         TaskCategory.life => '하나씩 해치우자!',
       };
+}
+
+/// 기록 중 소리 고르기: 활동 음악, 장작·빗소리·새소리·파도, 끄기.
+Future<void> showFocusSoundSheet(BuildContext context, AppController c) {
+  return showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => ListenableBuilder(
+      listenable: c,
+      builder: (ctx, _) {
+        final on = c.state.focusMusicOn && c.state.musicOn;
+        Widget item(String? key, String label, IconData icon) {
+          final sel = key == null ? !on : on && c.state.focusSound == key;
+          return ListTile(
+            key: Key('focusSound-${key ?? 'off'}'),
+            leading: Icon(icon, color: inkColor),
+            title: Text(label),
+            trailing: sel ? const Icon(Icons.check, color: Color(0xFF3E8E46)) : null,
+            onTap: () async {
+              if (key == null) {
+                await c.setMusic(focus: false);
+              } else {
+                await c.setMusic(focus: true, on: true, sound: key);
+              }
+            },
+          );
+        }
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: 4),
+                child: Text('기록하는 동안 들을 소리', style: TextStyle(fontSize: 16, color: inkColor)),
+              ),
+              item('music', focusSounds['music']!, Icons.music_note),
+              item('fire', focusSounds['fire']!, Icons.local_fire_department_outlined),
+              item('rain', focusSounds['rain']!, Icons.water_drop_outlined),
+              item('birds', focusSounds['birds']!, Icons.flutter_dash),
+              item('waves', focusSounds['waves']!, Icons.waves),
+              item(null, '소리 끄기', Icons.music_off),
+              const SizedBox(height: 8),
+            ]),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// 공부 기록 중 뽀모도로: 켜면 25분 집중 → 5분 쉬기를 되풀이한다. 쉬는 시간은 기록에서 뺀다.
+class _PomodoroBar extends StatelessWidget {
+  const _PomodoroBar({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final a = c.state.active!;
+    String mmss(Duration d) => '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+    final left = c.pomodoroLeft;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: c.onBreak ? const Color(0xFFE6F4FF) : const Color(0xFFFFF1E6),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: a.pomodoro ? inkColor : const Color(0xFFEADFCB), width: a.pomodoro ? 2 : 1),
+        ),
+        child: Row(children: [
+          Text(c.onBreak ? '☕' : '🍅', style: const TextStyle(fontSize: 18)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              !a.pomodoro
+                  ? '뽀모도로: 25분 집중, 5분 쉬기'
+                  : c.onBreak
+                      ? '쉬는 시간 ${mmss(left!)} 남음'
+                      : '집중 ${a.pomoDone + 1}번째 · ${mmss(left!)} 남음',
+              key: const Key('pomoLabel'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, color: inkColor),
+            ),
+          ),
+          if (a.pomodoro && c.onBreak)
+            TextButton(key: const Key('pomoSkip'), onPressed: c.skipBreak, child: const Text('바로 시작')),
+          Switch(
+            key: const Key('pomoSwitch'),
+            value: a.pomodoro,
+            onChanged: (v) {
+              SfxPlayer.play(Sfx.tap);
+              c.setPomodoro(v);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
 }

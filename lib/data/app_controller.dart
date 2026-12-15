@@ -348,15 +348,83 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
-  Duration get activeElapsed =>
-      state.active == null ? Duration.zero : clock().difference(state.active!.start);
+  Duration get activeElapsed => state.active == null ? Duration.zero : _focusTime(state.active!, clock());
+
+  /// 시작부터 [at]까지 중 쉰 시간을 뺀 실제 집중 시간.
+  Duration _focusTime(ActiveSession a, DateTime at) {
+    var paused = a.pausedSeconds;
+    if (a.breakStart != null && at.isAfter(a.breakStart!)) paused += at.difference(a.breakStart!).inSeconds;
+    final d = at.difference(a.start) - Duration(seconds: paused);
+    return d.isNegative ? Duration.zero : d;
+  }
+
+  /// 뽀모도로 켜고 끄기(공부 기록 중).
+  Future<void> setPomodoro(bool on) async {
+    final a = state.active;
+    if (a == null) return;
+    a.pomodoro = on;
+    if (!on && a.breakStart != null) _endBreak(a);
+    if (on) a.pomoDone = activeElapsed.inMinutes ~/ Rules.pomoFocusMinutes;
+    await _commit();
+  }
+
+  bool get onBreak => state.active?.breakStart != null;
+
+  void _endBreak(ActiveSession a) {
+    a.pausedSeconds += clock().difference(a.breakStart!).inSeconds;
+    a.breakStart = null;
+  }
+
+  /// 쉬는 시간을 건너뛰고 바로 집중으로.
+  Future<void> skipBreak() async {
+    final a = state.active;
+    if (a == null || a.breakStart == null) return;
+    _endBreak(a);
+    await _commit();
+  }
+
+  /// 뽀모도로 단계: 지금 묶음에서 남은 시간. 뽀모도로가 아니면 null.
+  Duration? get pomodoroLeft {
+    final a = state.active;
+    if (a == null || !a.pomodoro) return null;
+    if (a.breakStart != null) {
+      final left = const Duration(minutes: Rules.pomoBreakMinutes) - clock().difference(a.breakStart!);
+      return left.isNegative ? Duration.zero : left;
+    }
+    final left = Duration(minutes: (a.pomoDone + 1) * Rules.pomoFocusMinutes) - activeElapsed;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// 1초마다 불러 집중 25분이 차면 쉬기로, 쉬기 5분이 지나면 집중으로 바꾼다.
+  /// 바뀌었으면 'break' 또는 'focus'.
+  Future<String?> pomodoroTick() async {
+    final a = state.active;
+    if (a == null || !a.pomodoro) return null;
+    final now = clock();
+    if (a.breakStart == null) {
+      if (activeElapsed >= Duration(minutes: (a.pomoDone + 1) * Rules.pomoFocusMinutes)) {
+        a.pomoDone++;
+        // 정확히 25분 지점에서 쉬기 시작한 것으로 친다(앱을 꺼 두었어도).
+        final over = activeElapsed - Duration(minutes: a.pomoDone * Rules.pomoFocusMinutes);
+        a.breakStart = now.subtract(over);
+        await _commit();
+        return 'break';
+      }
+    } else if (now.difference(a.breakStart!) >= const Duration(minutes: Rules.pomoBreakMinutes)) {
+      a.pausedSeconds += Rules.pomoBreakMinutes * 60;
+      a.breakStart = null;
+      await _commit();
+      return 'focus';
+    }
+    return null;
+  }
 
   /// 기록을 끝내고 보상을 준다. [endAt]을 주면 그 시각까지만 인정한다(3시간 확인에 응답이 없을 때).
   Future<StopResult?> stop({DateTime? endAt}) async {
     final a = state.active;
     if (a == null) return null;
     final end = endAt ?? clock();
-    final rawMinutes = end.difference(a.start).inMinutes;
+    final rawMinutes = _focusTime(a, end).inMinutes;
     final task = taskById(a.taskId);
     final today = logicalDayKey(end);
     final stageBefore = stage;
@@ -574,9 +642,10 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
-  Future<void> setMusic({bool? on, bool? focus}) async {
+  Future<void> setMusic({bool? on, bool? focus, String? sound}) async {
     if (on != null) state.musicOn = on;
     if (focus != null) state.focusMusicOn = focus;
+    if (sound != null) state.focusSound = sound;
     await _commit();
   }
 

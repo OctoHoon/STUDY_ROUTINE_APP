@@ -394,4 +394,42 @@ void main() {
     expect(c.state.seeds - seeds, r.reward.seeds + r.attendanceSeeds + r.streakSeeds + r.welcomeBackSeeds + r.perfectDaySeeds + 200);
     expect(c.takeGreeting(), contains('1/12'));
   });
+
+  test('뽀모도로: 25분 집중 뒤 5분 쉬기는 기록 시간에서 빠진다', () async {
+    final task = c.state.tasks.first;
+    await c.start(task.id);
+    await c.setPomodoro(true);
+    now = now.add(const Duration(minutes: 24));
+    expect(await c.pomodoroTick(), isNull);
+    expect(c.pomodoroLeft, const Duration(minutes: 1));
+    now = now.add(const Duration(minutes: 1));
+    expect(await c.pomodoroTick(), 'break');
+    expect(c.onBreak, isTrue);
+    now = now.add(const Duration(minutes: 3));
+    expect(c.activeElapsed, const Duration(minutes: 25)); // 쉬는 중엔 안 늘어남
+    now = now.add(const Duration(minutes: 2));
+    expect(await c.pomodoroTick(), 'focus');
+    expect(c.onBreak, isFalse);
+    now = now.add(const Duration(minutes: 10));
+    expect(c.activeElapsed, const Duration(minutes: 35));
+    expect(await c.pomodoroTick(), isNull);
+    expect(c.pomodoroLeft, const Duration(minutes: 15));
+    // 두 번째 쉬기는 건너뛰기
+    now = now.add(const Duration(minutes: 15));
+    expect(await c.pomodoroTick(), 'break');
+    now = now.add(const Duration(minutes: 1));
+    await c.skipBreak();
+    expect(c.onBreak, isFalse);
+    now = now.add(const Duration(minutes: 5));
+    final r = await c.stop();
+    expect(r, isNotNull);
+    expect(c.state.sessions.last.creditedMinutes, 55);
+  });
+
+  test('기록 중 소리 고르기는 저장된다', () async {
+    await c.setMusic(sound: 'rain');
+    final c2 = AppController(storage: storage, clock: () => now);
+    await c2.load();
+    expect(c2.state.focusSound, 'rain');
+  });
 }

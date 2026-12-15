@@ -26,7 +26,56 @@ class DecorateScreen extends StatefulWidget {
 
 class _DecorateScreenState extends State<DecorateScreen> {
   ShopTab _tab = ShopTab.study;
+  late final PageController _pages = PageController(initialPage: ShopTab.study.index);
+  final Map<ShopTab, GlobalKey> _chipKeys = {for (final t in ShopTab.values) t: GlobalKey()};
+  bool _chipJump = false; // 칩을 눌러 넘기는 중엔 중간 탭으로 바뀌지 않게
   String? _selected;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _goTab(ShopTab t, {bool animate = true}) {
+    setState(() => _tab = t);
+    if (animate && _pages.hasClients) {
+      _chipJump = true;
+      _pages
+          .animateToPage(t.index, duration: const Duration(milliseconds: 260), curve: Curves.easeOut)
+          .whenComplete(() => _chipJump = false);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _chipKeys[t]?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx, alignment: 0.5, duration: const Duration(milliseconds: 200));
+      }
+    });
+  }
+
+  Widget _tabBody(ShopTab t) {
+    switch (t) {
+      case ShopTab.wall:
+        return _wallGrid();
+      case ShopTab.theme:
+        return _themeList();
+      case ShopTab.snack:
+        return _snackGrid();
+      case ShopTab.egg:
+        return _eggGrid();
+      default:
+        return GridView.count(
+          crossAxisCount: 3,
+          padding: const EdgeInsets.all(10),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 0.78,
+          children: [
+            for (final f in furnitureCatalog.where((f) => f.tab == t)) _card(f),
+          ],
+        );
+    }
+  }
   String? _wallSel; // 고른 벽 장식
   PlacementPreview? _preview;
 
@@ -193,26 +242,25 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 children: [
                   for (final t in ShopTab.values)
                     Padding(
+                      key: _chipKeys[t],
                       padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: ChoiceChip(
                         label: Text(t.label),
                         selected: _tab == t,
-                        onSelected: (_) => setState(() => _tab = t),
+                        onSelected: (_) => _goTab(t),
                       ),
                     ),
                 ],
               ),
             ),
             Expanded(
-              child: _tab == ShopTab.wall ? _wallGrid() : _tab == ShopTab.theme ? _themeList() : _tab == ShopTab.snack ? _snackGrid() : _tab == ShopTab.egg ? _eggGrid() : GridView.count(
-                crossAxisCount: 3,
-                padding: const EdgeInsets.all(10),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.78,
-                children: [
-                  for (final f in furnitureCatalog.where((f) => f.tab == _tab)) _card(f),
-                ],
+              child: PageView(
+                key: const ValueKey('shopPager'),
+                controller: _pages,
+                onPageChanged: (i) {
+                  if (!_chipJump && _tab != ShopTab.values[i]) _goTab(ShopTab.values[i], animate: false);
+                },
+                children: [for (final t in ShopTab.values) _tabBody(t)],
               ),
             ),
           ]),

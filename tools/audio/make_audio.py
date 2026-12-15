@@ -478,6 +478,106 @@ def make_v2():
     write_m4a('hobby', hobby_track())
     write_m4a('life', life_track())
 
+# ---------------- 12-15 기록 중 백색소음(장작·빗소리·새소리·파도) ----------------
+def loopify(x, L, fade=2.0):
+    # 끝부분을 앞에 서서히 겹쳐 이음매 없이 반복되게 한다.
+    F = int(fade * SR); out = x[:L].copy()
+    w = np.linspace(0, 1, F)
+    out[:F] = out[:F] * w + x[L:L + F] * (1 - w)
+    return out
+
+def noise(n, rng): return rng.standard_normal(n)
+
+def _fft_filter(x, resp):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(X * resp(f), len(x))
+
+def flp(x, cut, order=2):
+    # 주파수 영역 저역 통과(이동 평균과 달리 빗살 모양 왜곡이 없다).
+    return _fft_filter(x, lambda f: 1 / np.sqrt(1 + (f / cut) ** (2 * order)))
+
+def fhp(x, cut, order=2):
+    return _fft_filter(x, lambda f: 1 / np.sqrt(1 + (cut / np.maximum(f, 1)) ** (2 * order)))
+
+def hp(x, cut): return fhp(x, cut)
+
+def level(x, rms=0.16, peak=0.85):
+    # 평균 크기를 맞추고 튀는 소리는 부드럽게 눌러 소리끼리 크기가 비슷하게.
+    x = x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * rms
+    return np.tanh(x / peak) * peak
+
+def rain_sound(secs=60):
+    rng = np.random.default_rng(11); n = int((secs + 3) * SR)
+    bed = flp(noise(n, rng), 3000) * 0.5 + hp(flp(noise(n, rng), 9000), 1200) * 0.35
+    drops = np.zeros(n)
+    for _ in range(int(secs * 90)):
+        L = int(SR * rng.uniform(0.004, 0.02)); t = rng.integers(0, n - L)
+        d = hp(noise(L, rng), 2500) * np.exp(-np.linspace(0, 7, L)) * rng.uniform(0.1, 0.5)
+        drops[t:t + L] += d
+    swell = 0.85 + 0.15 * np.sin(np.linspace(0, 2 * np.pi * 3, n))
+    x = (bed * swell + drops) + flp(noise(n, rng), 120) * 0.6
+    return level(loopify(x, int(secs * SR)))
+
+def fire_sound(secs=60):
+    rng = np.random.default_rng(23); n = int((secs + 3) * SR)
+    roar = flp(noise(n, rng), 300) * 1.0 + flp(noise(n, rng), 900) * 0.25
+    flick = 1 + 0.35 * flp(rng.standard_normal(n), 1.5) / (np.std(flp(rng.standard_normal(n), 1.5)) + 1e-9)
+    x = roar * np.clip(flick, 0.3, 1.3)
+    t = 0.0
+    while t < secs + 2:
+        t += rng.exponential(0.12)
+        L = int(SR * rng.uniform(0.003, 0.03)); i = int(t * SR)
+        if i + L >= n: break
+        c = hp(noise(L, rng), rng.uniform(1500, 4000)) * np.exp(-np.linspace(0, 9, L)) * rng.uniform(0.15, 0.9) ** 2
+        x[i:i + L] += c * 2.5
+        if rng.random() < 0.04:  # 가끔 탁 튀는 소리
+            L2 = int(SR * 0.05); x[i:i + L2] += hp(noise(L2, rng), 800) * np.exp(-np.linspace(0, 6, L2)) * 0.9
+    return level(loopify(x, int(secs * SR)))
+
+def chirp(f0, f1, dur, rng, vol):
+    n = int(dur * SR); f = np.geomspace(f0, f1, n)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    e = np.sin(np.linspace(0, np.pi, n)) ** 1.5
+    return vol * e * (np.sin(ph) + 0.15 * np.sin(2 * ph))
+
+def birds_sound(secs=60):
+    rng = np.random.default_rng(37); n = int((secs + 3) * SR)
+    x = flp(noise(n, rng), 400) * 0.25  # 잔잔한 바람
+    birds = np.zeros(n)
+    t = 0.5
+    while t < secs:
+        kind = rng.integers(0, 3); vol = rng.uniform(0.15, 0.4); base = rng.uniform(2200, 4200)
+        if kind == 0:  # 짹짹 두세 번
+            for k in range(rng.integers(2, 5)):
+                place(birds, chirp(base * 1.3, base, 0.07, rng, vol), t + k * 0.13)
+        elif kind == 1:  # 휘이~ 휘파람
+            place(birds, chirp(base * 0.6, base, 0.35, rng, vol * 0.8), t)
+            place(birds, chirp(base, base * 0.7, 0.3, rng, vol * 0.8), t + 0.4)
+        else:  # 또르르 떨리는 소리
+            for k in range(8):
+                place(birds, chirp(base * 1.1, base * 0.95, 0.04, rng, vol * 0.6), t + k * 0.05)
+        t += rng.exponential(1.1) + 0.3
+    x = x + reverb(birds, 1.2, 0.3, seed=9)[:n]
+    return level(loopify(x, int(secs * SR)), 0.12)
+
+def waves_sound(secs=64):
+    rng = np.random.default_rng(51); n = int((secs + 3) * SR)
+    x = np.zeros(n); t = 0.0
+    while t < secs + 2:
+        dur = rng.uniform(6, 9); L = int(dur * SR); i = int(t * SR)
+        if i >= n: break
+        L = min(L, n - i)
+        env_ = np.sin(np.linspace(0, np.pi, L)) ** 2 * np.exp(-np.linspace(0, 1.2, L)) * rng.uniform(0.7, 1.0)
+        w = flp(noise(L, rng), rng.uniform(900, 1600)) * env_
+        x[i:i + L] += w
+        t += dur * rng.uniform(0.55, 0.75)
+    x += flp(noise(n, rng), 150) * 0.5
+    return level(loopify(x, int(secs * SR)))
+
+def make_ambient():
+    write_m4a('rain', rain_sound()); write_m4a('fire', fire_sound())
+    write_m4a('birds', birds_sound()); write_m4a('waves', waves_sound())
+
 if __name__ == '__main__':
     which = sys.argv[1:] or ['v2', 'sfx']
     if 'v2' in which: make_v2()
@@ -486,5 +586,6 @@ if __name__ == '__main__':
     if 'day' in which: day_track()
     if 'night' in which: night_track()
     if 'focus' in which: focus_track()
+    if 'ambient' in which: make_ambient()
     if 'sfx' in which: make_sfx()
     if 'sfx' in which or 'rise' in which: make_rise()

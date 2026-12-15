@@ -9,6 +9,10 @@ class Rules {
   /// 할 일의 목표 시간을 처음 넘길 때 주는 보너스 비율.
   static const double goalBonusRate = 0.2;
 
+  /// 뽀모도로: 집중 25분, 쉬기 5분.
+  static const int pomoFocusMinutes = 25;
+  static const int pomoBreakMinutes = 5;
+
   /// 글자 수 한도(가장 작은 아이폰 폭 375에서 잘리지 않게 잰 값).
   static const int maxGoalChars = 20;
   static const int maxPetNameChars = 8;

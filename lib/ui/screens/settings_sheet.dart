@@ -46,8 +46,8 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ),
               SwitchListTile(
                 key: const Key('setFocusMusic'),
-                title: const Text('기록하는 동안 활동 음악'),
-                subtitle: const Text('공부는 잔잔한 피아노, 운동은 신나는 곡, 취미·생활도 각자 곡'),
+                title: const Text('기록하는 동안 소리'),
+                subtitle: const Text('기본은 활동별 음악이에요. 기록 화면 왼쪽 아래 버튼으로 장작·빗소리·새소리·파도로 바꿀 수 있어요'),
                 value: st.focusMusicOn,
                 onChanged: st.musicOn ? (v) => c.setMusic(focus: v) : null,
               ),

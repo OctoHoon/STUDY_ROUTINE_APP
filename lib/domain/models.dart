@@ -75,18 +75,47 @@ class SessionRecord {
 }
 
 class ActiveSession {
-  ActiveSession({required this.taskId, required this.start});
+  ActiveSession({
+    required this.taskId,
+    required this.start,
+    this.pomodoro = false,
+    this.pausedSeconds = 0,
+    this.breakStart,
+    this.pomoDone = 0,
+  });
   final String taskId;
 
   /// 시작 시각을 저장하므로 앱을 꺼도 경과 시간이 정확하다.
   final DateTime start;
 
-  Map<String, dynamic> toJson() =>
-      {'taskId': taskId, 'start': start.toIso8601String()};
+  /// 뽀모도로(25분 집중·5분 쉬기)를 켰는지.
+  bool pomodoro;
+
+  /// 지금까지 쉰 시간(초). 기록 시간에서 뺀다.
+  int pausedSeconds;
+
+  /// 쉬는 중이면 쉬기 시작한 시각.
+  DateTime? breakStart;
+
+  /// 끝낸 집중 묶음 수.
+  int pomoDone;
+
+  Map<String, dynamic> toJson() => {
+        'taskId': taskId,
+        'start': start.toIso8601String(),
+        if (pomodoro) 'pomo': true,
+        if (pausedSeconds > 0) 'paused': pausedSeconds,
+        if (breakStart != null) 'breakAt': breakStart!.toIso8601String(),
+        if (pomoDone > 0) 'pomoDone': pomoDone,
+      };
 
   factory ActiveSession.fromJson(Map<String, dynamic> j) => ActiveSession(
         taskId: j['taskId'] as String,
         start: DateTime.parse(j['start'] as String),
+        pomodoro: (j['pomo'] as bool?) ?? false,
+        pausedSeconds: (j['paused'] as int?) ?? 0,
+        breakStart: j['breakAt'] == null ? null : DateTime.parse(j['breakAt'] as String),
+        pomoDone: (j['pomoDone'] as int?) ?? 0,
       );
 }
 

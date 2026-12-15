@@ -7,7 +7,8 @@ import 'currency.dart';
 import 'pet_sprite.dart';
 
 /// 기록 중 타이머: 한 바퀴 = 이 활동의 오늘 목표 시간.
-/// 오늘 이미 한 만큼은 옅게, 이번 기록은 진하게 채우고, 가운데에 흐르는 시간을 크게.
+/// 12-15 사용자 제안: 채우는 대신 목표에서 줄어든다. 가운데 큰 숫자 = 목표까지 남은 시간,
+/// 남은 만큼만 고리가 색칠돼 있다가 줄어들고, 목표를 넘기면 금색 고리와 '+시간'.
 class FocusClock extends StatelessWidget {
   const FocusClock({
     super.key,
@@ -35,11 +36,13 @@ class FocusClock extends StatelessWidget {
     final now = before + secs / 60 / target;
     final reached = now >= 1;
     String two(int n) => n.toString().padLeft(2, '0');
-    final h = elapsed.inHours;
-    final big = h > 0
-        ? '$h:${two(elapsed.inMinutes % 60)}:${two(secs % 60)}'
-        : '${two(elapsed.inMinutes)}:${two(secs % 60)}';
-    final leftMin = (target - doneBefore - elapsed.inMinutes).clamp(0, 1 << 30);
+    String fmt(Duration d) => d.inHours > 0
+        ? '${d.inHours}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}'
+        : '${two(d.inMinutes)}:${two(d.inSeconds % 60)}';
+    final leftSecs = target * 60 - doneBefore * 60 - secs;
+    final shown = Duration(seconds: leftSecs.abs());
+    final h = shown.inHours;
+    final big = leftSecs > 0 ? fmt(shown) : '+${fmt(shown)}';
     // 펫은 채워진 끝에 앉아 함께 돈다.
     final a = -math.pi / 2 + 2 * math.pi * (now % 1);
     final r = size / 2 - size * 0.075;
@@ -60,13 +63,13 @@ class FocusClock extends StatelessWidget {
                 fontSize: size * (h > 0 ? 0.15 : 0.18),
                 height: 1.05,
                 fontWeight: FontWeight.bold,
-                color: inkColor,
+                color: reached ? const Color(0xFFB07A00) : inkColor,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              reached ? '목표 $target분 달성!' : '목표 $target분 · $leftMin분 남음',
+              reached ? '목표 달성! 더 하는 중' : '남은 시간 · 이번 기록 ${fmt(elapsed)}',
               style: TextStyle(
                 fontSize: 14,
                 color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
@@ -126,10 +129,11 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
       ..strokeCap = StrokeCap.butt;
+    // 남은 만큼만 색칠(줄어든다). 이번 기록으로 줄어든 부분은 옅게 남겨 보람이 보이게.
     final b = before.clamp(0.0, 1.0);
-    if (b > 0) canvas.drawArc(rect, start, 2 * math.pi * b, false, arc..color = color.withValues(alpha: 0.4));
     final n = now.clamp(0.0, 1.0);
-    if (n > b) canvas.drawArc(rect, start + 2 * math.pi * b, 2 * math.pi * (n - b), false, arc..color = color);
+    if (n > b) canvas.drawArc(rect, start + 2 * math.pi * b, 2 * math.pi * (n - b), false, arc..color = color.withValues(alpha: 0.22));
+    if (n < 1) canvas.drawArc(rect, start + 2 * math.pi * n, 2 * math.pi * (1 - n), false, arc..color = color);
     // 목표를 넘기면 금색으로 한 바퀴 더
     if (now > 1) {
       canvas.drawArc(rect.deflate(w * 0.25), start, 2 * math.pi * ((now - 1).clamp(0.0, 1.0)), false,

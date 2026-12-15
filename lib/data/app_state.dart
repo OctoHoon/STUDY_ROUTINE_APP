@@ -31,6 +31,7 @@ class AppState {
     this.soundOn = true,
     this.musicOn = true,
     this.focusMusicOn = true,
+    this.focusSound = 'music',
     this.tutorialDone = true,
     this.room = 'basic',
     this.reminderOn = true,
@@ -102,6 +103,9 @@ class AppState {
   /// 기록하는 동안 활동별 음악(공부·운동·취미·생활). 기본 켜짐.
   bool focusMusicOn;
 
+  /// 기록 중 소리: music(활동 음악)·fire·rain·birds·waves.
+  String focusSound;
+
   /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
   bool tutorialDone;
 
@@ -145,6 +149,7 @@ class AppState {
         if (!soundOn) 'sound': false,
         if (!musicOn) 'music': false,
         if (!focusMusicOn) 'focusMusic3': false,
+        if (focusSound != 'music') 'focusSound': focusSound,
         if (!tutorialDone) 'tutorial': false,
         if (room != 'basic') 'room': room,
         if (!reminderOn) 'remind': false,
@@ -184,6 +189,7 @@ class AppState {
       musicOn: (j['music'] as bool?) ?? true,
       // 12-15 사용자: 활동 중에도 음악은 나오되 끌 수 있게 → 기본 켜짐(예전 키는 버림).
       focusMusicOn: (j['focusMusic3'] as bool?) ?? true,
+      focusSound: (j['focusSound'] as String?) ?? 'music',
       tutorialDone: (j['tutorial'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,

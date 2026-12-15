@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 /// 배경음 곡. assets/music/*.m4a (tools/audio/make_audio.py 로 직접 합성, 12-15 v2).
 enum Bgm {
-  /// 집에서 평소에: 로파이풍 전자 피아노와 브러시 드럼.
+  /// 집에서 평소에: 포근한 도트풍(처음 만든 곡, 사용자 선택).
   day,
 
   /// 밤·펫이 잘 때: 드럼 없는 느린 피아노.

@@ -408,7 +408,8 @@ def workout_track():
     return norm(np.tanh(2.0 * x), 0.62)  # 킥이 튀지 않게 살짝 눌러 다른 곡과 크기를 맞춤
 
 def make_v2():
-    write_m4a('day', lofi_home())
+    # 12-15 사용자: 집 음악은 처음(v1 도트풍) 곡이 더 좋다 → 집은 v1 유지, 나머지는 v2.
+    day_track()
     write_m4a('night', lofi_night())
     write_m4a('study', study_track())
     write_m4a('workout', workout_track())

@@ -11,6 +11,7 @@ import '../sfx.dart';
 import 'currency.dart';
 import 'furniture_sizes.dart';
 import 'pet_sprite.dart';
+import 'sky.dart';
 
 /// 단계 그림 상자에서 발이 닿는 높이(상자 위에서부터, 도트 픽셀).
 const _stageFeet = 60.0;
@@ -96,10 +97,14 @@ class RoomStage extends StatefulWidget {
     this.selected,
     this.onCellTap,
     this.roomAsset = 'assets/rooms/room_base.png',
+    this.skyClock,
   });
 
   /// 방 바탕 그림(테마).
   final String roomAsset;
+
+  /// 하늘·방 분위기를 정할 시계. 없으면 늘 낮(꾸미기 화면 등).
+  final DateTime Function()? skyClock;
 
   final Species species;
   final int stage;
@@ -555,17 +560,7 @@ class _RoomStageState extends State<RoomStage> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                const Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFFBFE3F2), Color(0xFFE9F4F0)],
-                      ),
-                    ),
-                  ),
-                ),
+                Positioned.fill(child: SkyBackdrop(clock: widget.skyClock)),
                 Positioned(
                   left: 0,
                   top: 20,
@@ -595,6 +590,7 @@ class _RoomStageState extends State<RoomStage> {
                     ),
                   ),
                 for (final l in layers) l.$2,
+                if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!)),
                 if (widget.motto != null)
                   Positioned(
                     top: 6,

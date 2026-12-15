@@ -29,6 +29,7 @@ Future<void> showRewardDialog(
     if (r.reward.creditedMinutes > 0) '기록 ${r.reward.creditedMinutes}분',
     if (r.reward.goalBonusSeeds > 0)
       '목표 달성 보너스 씨앗 ${r.reward.goalBonusSeeds}${r.reward.goalBonusSunshine > 0 ? ' · 햇살 ${r.reward.goalBonusSunshine}' : ''}',
+    if (r.longStep > 0) '한 걸음 더 자랐어요! 작은 변화 ${r.longStep}/${Species.longSteps} · 씨앗 ${Rules.longStepSeeds}',
     if (r.perfectDaySeeds > 0) '오늘 할 일 모두 달성! 완벽한 하루 씨앗 ${r.perfectDaySeeds} · 햇살 ${r.perfectDaySunshine}',
     if (r.attendanceSeeds > 0) '출석 도장 씨앗 ${r.attendanceSeeds}',
     if (r.streakSeeds > 0) '7일 연속 출석 씨앗 ${r.streakSeeds}',

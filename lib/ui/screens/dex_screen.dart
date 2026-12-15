@@ -58,6 +58,8 @@ class DexScreen extends StatelessWidget {
     final st = controller.dexStage(s);
     final known = st != null;
     final isNow = controller.state.species == s;
+    // 장기 알을 끝까지 키우면 금테.
+    final gold = s.isLong && st != null && st >= s.lastStage;
     return GestureDetector(
       key: Key('dex-${s.name}'),
       onTap: () {
@@ -67,8 +69,11 @@ class DexScreen extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: known ? const Color(0xFFFFFBF2) : const Color(0xFFEFE8DC),
-          border: Border.all(color: isNow ? inkColor : const Color(0xFFEADFCB), width: isNow ? 2 : 1),
+          border: Border.all(
+              color: gold ? const Color(0xFFE0A800) : isNow ? inkColor : const Color(0xFFEADFCB),
+              width: gold ? 3 : isNow ? 2 : 1),
           borderRadius: BorderRadius.circular(14),
+          boxShadow: gold ? const [BoxShadow(color: Color(0x66FFD24A), blurRadius: 8, spreadRadius: 1)] : null,
         ),
         padding: const EdgeInsets.all(6),
         child: Column(children: [
@@ -79,7 +84,8 @@ class DexScreen extends StatelessWidget {
                   : petSilhouette(petStageAsset(s, s.lastStage), 80),
             ),
           ),
-          Text(known ? s.label : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(known ? '${gold ? '★ ' : ''}${s.label}' : (s.isLong ? '??? (장기)' : '???'),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(
             known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : '아직 못 만났어요',
             style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),

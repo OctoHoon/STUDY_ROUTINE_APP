@@ -180,7 +180,8 @@ class HomeScreen extends StatelessWidget {
                 progress: species.progressFor(st.sunshine),
                 label: next == null
                     ? '다 자랐어요!'
-                    : '${species.names[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})',
+                    : '${species.names[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})'
+                        '${species.isLong ? ' · 작은 변화 ${c.longStep}/${Species.longSteps}' : ''}',
               ),
             ],
           ),

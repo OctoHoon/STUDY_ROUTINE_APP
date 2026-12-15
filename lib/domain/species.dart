@@ -15,6 +15,11 @@ enum Species {
   bear('곰돌이', '보통', 1.5, starter: false),
   // 12-15 사용자 스케치로 만든 뿔 달린 흑마녀 요정.
   witch('흑마녀', '어려움', 2.5, starter: false),
+  // 12-15 장기 알(약 1년): 매일 목표를 채워도 1년쯤 걸린다. 큰 단계 사이에 작은 변화 12번.
+  turtle('거북이', '장기', 1.0, starter: false, ownThresholds: longThresholds),
+  seasons('나무 정령', '장기', 1.0, starter: false, ownThresholds: longThresholds),
+  star('아기별', '장기', 1.0, starter: false, ownThresholds: longThresholds),
+  dragon('진주 용', '장기', 1.0, starter: false, ownThresholds: longThresholds),
   // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
   sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['씨앗', '새싹', '꽃']);
 
@@ -44,6 +49,19 @@ enum Species {
   /// 기록 1시간 / 10시간 / 50시간 / 200시간. 알은 첫날 바로 깬다.
   static const List<int> baseThresholds = [60, 600, 3000, 12000];
   static const List<String> stageNames = ['알', '아기', '어린이', '청소년', '어른'];
+
+  /// 장기 알 진화 기준. 하루 약 230 햇살(목표 2시간 안팎)이면 어른까지 약 1년.
+  static const List<int> longThresholds = [600, 12000, 36000, 90000];
+
+  /// 장기 알인가.
+  bool get isLong => difficulty == '장기';
+
+  /// 장기 알의 작은 변화 횟수(대략 한 달에 한 번).
+  static const int longSteps = 12;
+
+  /// 지금까지 지난 작은 변화 수(0~12). 장기 알이 아니면 0.
+  int longStepFor(int sunshine) =>
+      isLong ? (sunshine * longSteps ~/ thresholds.last).clamp(0, longSteps) : 0;
 
   /// 이 단계에 처음 오를 때 진화 갈래가 정해진다(어린이 → 청소년).
   static const int branchStage = 3;
@@ -75,7 +93,7 @@ enum Species {
   int get eggPrice {
     if (this == sprout) return 0;
     const first = {'쉬움': 300, '보통': 500, '어려움': 800};
-    const later = {'쉬움': 1000, '보통': 1500, '어려움': 2500};
+    const later = {'쉬움': 1000, '보통': 1500, '어려움': 2500, '장기': 3000};
     return (starter ? first : later)[difficulty] ?? 1000;
   }
 

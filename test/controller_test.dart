@@ -377,4 +377,21 @@ void main() {
     now = now.add(const Duration(days: 1));
     expect(c.freeSnackReady, isTrue);
   });
+
+  test('장기 알: 매일 목표면 약 1년, 작은 변화 12번마다 씨앗', () async {
+    expect(Species.turtle.isLong, isTrue);
+    expect(c.daysToAdult(Species.turtle), inInclusiveRange(330, 420));
+    expect(Species.turtle.longStepFor(7499), 0);
+    expect(Species.turtle.longStepFor(7500), 1);
+    expect(Species.turtle.longStepFor(999999), 12);
+    c.state.species = Species.turtle;
+    c.state.sunshine = 7480;
+    final seeds = c.state.seeds;
+    await c.start(c.state.tasks.first.id);
+    now = now.add(const Duration(minutes: 30));
+    final r = await c.stop();
+    expect(r!.longStep, 1);
+    expect(c.state.seeds - seeds, r.reward.seeds + r.attendanceSeeds + r.streakSeeds + r.welcomeBackSeeds + r.perfectDaySeeds + 200);
+    expect(c.takeGreeting(), contains('1/12'));
+  });
 }

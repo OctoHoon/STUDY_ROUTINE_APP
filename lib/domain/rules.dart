@@ -25,6 +25,9 @@ class Rules {
   static const int perfectDaySeeds = 100;
   static const int perfectDaySunshine = 60;
 
+  /// 장기 알이 작은 변화를 한 번 지날 때마다 주는 씨앗.
+  static const int longStepSeeds = 200;
+
   /// 그날 첫 기록 때 주는 출석 씨앗.
   static const int attendanceSeeds = 10;
 

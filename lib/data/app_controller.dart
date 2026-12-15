@@ -36,7 +36,11 @@ class StopResult {
     this.newBranch,
     this.perfectDaySeeds = 0,
     this.perfectDaySunshine = 0,
+    this.longStep = 0,
   });
+
+  /// 장기 알이 이번에 새로 지난 작은 변화 번호(없으면 0).
+  final int longStep;
 
   final SessionReward reward;
 
@@ -385,6 +389,7 @@ class AppController extends ChangeNotifier {
       creditedMinutes: reward.creditedMinutes,
       seeds: reward.seeds,
     ));
+    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
     state.seeds += reward.seeds + attendance + streakBonus + welcome;
     state.sunshine += reward.sunshine;
     state.active = null;
@@ -395,6 +400,8 @@ class AppController extends ChangeNotifier {
       state.seeds += perfSeeds;
       state.sunshine += perfSun;
     }
+
+    final longStep = _passLongSteps(stepBefore);
 
     TaskCategory? newBranch;
     if (state.branch == null && stage >= Species.branchStage) {
@@ -414,6 +421,7 @@ class AppController extends ChangeNotifier {
       newBranch: newBranch,
       perfectDaySeeds: perfSeeds,
       perfectDaySunshine: perfSun,
+      longStep: longStep,
     );
   }
 
@@ -677,6 +685,20 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// 장기 알이 작은 변화를 지났으면 씨앗을 주고 펫이 한마디 한다. 새로 지난 번호(없으면 0).
+  int _passLongSteps(int before) {
+    final sp = state.species;
+    if (sp == null || !sp.isLong) return 0;
+    final now = sp.longStepFor(state.sunshine);
+    if (now <= before) return 0;
+    state.seeds += (now - before) * Rules.longStepSeeds;
+    _greeting = '한 걸음 더 자랐어! ($now/${Species.longSteps})';
+    return now;
+  }
+
+  /// 지금 펫이 장기 알이면 지난 작은 변화 수.
+  int get longStep => state.species?.longStepFor(state.sunshine) ?? 0;
+
   // ---------- 간식 ----------
   int get snacksLeftToday => snacksPerDay - (state.snackLog[todayKey] ?? 0);
 
@@ -692,7 +714,9 @@ class AppController extends ChangeNotifier {
     if (s == null || !canFeed(s)) return null;
     final before = stage;
     state.seeds -= s.price;
+    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
     state.sunshine += s.sunshine;
+    _passLongSteps(stepBefore);
     final today = todayKey;
     if (s.free) {
       state.freeSnackDay = today;

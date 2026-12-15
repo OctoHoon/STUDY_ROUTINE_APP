@@ -866,10 +866,10 @@ class AppController extends ChangeNotifier {
   }
 
   /// 가진 가구를 집 칸 (x, y)에 놓거나 옮긴다. 놓을 수 없으면 false.
-  Future<bool> place(String itemId, int x, int y, {bool? flipped}) async {
+  Future<bool> place(String itemId, int x, int y, {int? rot}) async {
     if (!owns(itemId) || !hasHouseArt(itemId)) return false;
     final existing = placementOf(itemId);
-    final p = HousePlacement(itemId: itemId, x: x, y: y, flipped: flipped ?? existing?.flipped ?? false);
+    final p = HousePlacement(itemId: itemId, x: x, y: y, rot: rot ?? existing?.rot ?? 0);
     if (!houseMap.canPlace(p, ignore: existing)) return false;
     if (existing != null) state.house.remove(existing);
     state.house.add(p);
@@ -877,13 +877,30 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  /// 놓인 가구를 좌우로 뒤집는다(칸은 그대로).
+  /// 놓인 가구를 다음 방향으로 돌린다. 차지하는 칸이 바뀌면 아래 가운데를 기준으로 맞추고,
+  /// 그 자리에 안 맞으면 다음 방향을 시도한다. 하나도 안 되면 false.
   Future<bool> rotate(String itemId) async {
     final p = placementOf(itemId);
     if (p == null) return false;
-    p.flipped = !p.flipped;
-    await _commit();
-    return true;
+    final n = houseTurnCount(itemId);
+    for (var k = 1; k < n; k++) {
+      final r = (p.rot + k) % n;
+      final t = p.copyWith(rot: r);
+      // 아래 가운데를 유지한다.
+      final cx = p.x + p.w / 2, by = p.y + p.h;
+      final cand = t.copyWith(x: (cx - t.w / 2).round(), y: by - t.h);
+      for (final c in [cand, t]) {
+        if (houseMap.canPlace(c, ignore: p)) {
+          p
+            ..rot = c.rot
+            ..x = c.x
+            ..y = c.y;
+          await _commit();
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   Future<void> putAway(String itemId) async {

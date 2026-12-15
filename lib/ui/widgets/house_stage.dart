@@ -366,6 +366,17 @@ class HouseStageState extends State<HouseStage> {
             final pos = Offset(b.dx, b.dy - (special == 'yoga' ? 8 : 14));
             return _Spot(_front(p), pos, special, special == 'yoga' ? 'south' : 'east', onTop: true, mirror: p.flipped);
           case FurnitureRole.study:
+            if (p.side) {
+              // 옆으로 놓인 책상: 열린 쪽 옆 칸에 선다.
+              final t = p.flipped ? (p.x + p.w, p.y + p.h - 1) : (p.x - 1, p.y + p.h - 1);
+              final st = _map.walkable(t.$1, t.$2) ? t : _front(p);
+              return _Spot(st, tileFeet(st), 'read', p.flipped ? 'west' : 'east');
+            }
+            if (p.back) {
+              // 뒤돌린 책상: 책상 너머(위 칸)에서 이쪽을 보고 앉는다.
+              final t = (p.x + p.w ~/ 2, p.y - 1);
+              if (_map.walkable(t.$1, t.$2)) return _Spot(t, Offset(b.dx, p.y * houseTile + 4), 'read', 'south');
+            }
             final f = _front(p);
             return _Spot(f, Offset(b.dx, b.dy + 18), anim, 'north');
           default:
@@ -381,11 +392,19 @@ class HouseStageState extends State<HouseStage> {
       final bed = _find(FurnitureRole.bed);
       final head = bed == null ? null : houseBedHeads[bed.itemId];
       if (bed != null && head != null && hasAnim(widget.species, widget.stage, 'sleep')) {
-        final (iw, ih) = houseFurnitureSizes[bed.itemId] ?? (32, 32);
+        final (ow, oh) = houseFurnitureSizes[bed.itemId] ?? (32, 32);
+        final (iw, ih) = _drawSize(bed);
         final b = bed.base;
-        final hx = bed.flipped ? iw - head.dx : head.dx;
         const shift = 10 * housePetScale;
-        final pos = Offset(b.dx - iw / 2 + hx + (bed.flipped ? -shift : shift), b.dy - ih + head.dy);
+        final Offset pos;
+        if (bed.quarterTurns == 1) {
+          // 세로 침대(머리가 위): 시계 방향 90도 돌린 좌표.
+          final hx = oh - head.dy, hy = head.dx;
+          pos = Offset(b.dx - iw / 2 + hx, b.dy - ih + hy + shift + 18);
+        } else {
+          final hx = bed.flipped ? ow - head.dx : head.dx;
+          pos = Offset(b.dx - iw / 2 + hx + (bed.flipped ? -shift : shift), b.dy - ih + head.dy);
+        }
         return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped, cover: bed);
       }
       return _Spot(idle.tile, idle.pos, 'sleep', 'south');
@@ -628,17 +647,25 @@ class HouseStageState extends State<HouseStage> {
         ),
       );
 
+  /// 화면에 그려지는 가구 그림 크기(돌린 것 반영).
+  (int, int) _drawSize(HousePlacement p) {
+    final (w, h) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (16, 16);
+    return p.quarterTurns.isOdd ? (h, w) : (w, h);
+  }
+
   Widget _furniture(HousePlacement p, {double opacity = 1, bool cover = false}) {
-    final (iw, ih) = houseFurnitureSizes[p.itemId] ?? (16, 16);
+    final (iw, ih) = _drawSize(p);
+    final (ow, oh) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (16, 16);
     final b = p.base;
-    final asset = houseFurnitureAsset(p.itemId);
+    final asset = houseFurnitureAsset(p.artId);
     Widget img = Image.asset(
       cover ? asset.replaceFirst('.png', '_cover.png') : asset,
-      width: iw.toDouble(),
-      height: ih.toDouble(),
+      width: ow.toDouble(),
+      height: oh.toDouble(),
       fit: BoxFit.fill,
       filterQuality: FilterQuality.none,
     );
+    if (p.quarterTurns != 0) img = RotatedBox(quarterTurns: p.quarterTurns, child: img);
     if (p.flipped) img = Transform.flip(flipX: true, child: img);
     if (opacity < 1) img = Opacity(opacity: opacity, child: img);
     if (widget.selected == p.itemId && !cover) {
@@ -734,7 +761,7 @@ class HouseStageState extends State<HouseStage> {
       final layers = <(double, Widget)>[
         // 바닥 그림자(가구·펫 아래, 러그보다 아래).
         for (final p in items)
-          if (!p.item.flat) (-1e7, _floorShadow(p.base, (houseFurnitureSizes[p.itemId]?.$1 ?? 32) * 0.86)),
+          if (!p.item.flat) (-1e7, _floorShadow(p.base, _drawSize(p).$1 * 0.86)),
         for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
         if (widget.showPet && cover == null && _drag == null) (-1e7, _floorShadow(_me.pos, 48)),
         for (final p in items) (p.depth, _furniture(p)),

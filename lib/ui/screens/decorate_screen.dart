@@ -114,13 +114,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
       return;
     }
     final cur = c.placementOf(id);
-    final (w, h) = houseFootprints[id] ?? (1, 1);
+    final (w, h) = HousePlacement(itemId: id, x: 0, y: 0, rot: cur?.rot ?? 0).size;
     // 누른 칸이 가구 아래 가운데쯤 오도록 맞춘다.
     final px = tx - (w - 1) ~/ 2;
     final py = ty - (h - 1);
     final ok = await c.place(id, px, py);
     if (!ok) {
-      final p = HousePlacement(itemId: id, x: px, y: py, flipped: cur?.flipped ?? false);
+      final p = HousePlacement(itemId: id, x: px, y: py, rot: cur?.rot ?? 0);
       setState(() => _preview = HousePreview(p, false));
       Future.delayed(const Duration(milliseconds: 700), () {
         if (mounted) setState(() => _preview = null);
@@ -269,7 +269,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                               if (!await c.rotate(sel.id)) _snack('돌릴 자리가 없어요.');
                             },
                             icon: const Icon(Icons.rotate_90_degrees_ccw, size: 18),
-                            label: const Text('뒤집기'),
+                            label: const Text('돌리기'),
                           ),
                           TextButton.icon(
                             key: const Key('putAwayButton'),

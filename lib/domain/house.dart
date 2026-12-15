@@ -142,14 +142,96 @@ const houseBedHeads = <String, Offset>{
 };
 
 /// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위).
+/// 가구 방향 종류.
+enum HouseTurn {
+  /// 앞·옆·뒤·옆(거울) 그림이 있는 가구(책상·책장 등).
+  four,
+
+  /// 위에서 본 납작한 그림을 90도씩 돌리는 가구(러그·요가 매트).
+  quarter,
+
+  /// 침대: 그대로·세로(머리가 위)·거울.
+  bed,
+
+  /// 좌우 뒤집기만(운동 기구·화분 등).
+  flip,
+}
+
+/// 옆·뒷모습 그림이 있는 가구.
+const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'bookshelf', 'easel'};
+
+/// 옆으로 돌렸을 때 차지하는 칸(가로, 세로).
+const houseSideFootprints = <String, (int, int)>{
+  'desk_wood': (1, 2),
+  'desk_pink': (1, 2),
+  'desk_log': (1, 2),
+  'desk_white': (1, 2),
+  'bookshelf': (1, 2),
+  'easel': (1, 2),
+};
+
+HouseTurn houseTurnOf(String id) {
+  if (houseTurnFour.contains(id)) return HouseTurn.four;
+  if (id.startsWith('bed_')) return HouseTurn.bed;
+  if (id == 'yoga' || id.startsWith('rug_')) return HouseTurn.quarter;
+  return HouseTurn.flip;
+}
+
+/// 방향 가짓수.
+int houseTurnCount(String id) => switch (houseTurnOf(id)) {
+      HouseTurn.four => 4,
+      HouseTurn.quarter => 4,
+      HouseTurn.bed => 3,
+      HouseTurn.flip => 2,
+    };
+
+/// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위). [rot]은 방향 번호(종류마다 뜻이 다름).
 class HousePlacement {
-  HousePlacement({required this.itemId, required this.x, required this.y, this.flipped = false});
+  HousePlacement({required this.itemId, required this.x, required this.y, int rot = 0, bool flipped = false})
+      : rot = flipped && rot == 0 ? _mirrorRot(itemId) : rot;
   final String itemId;
   int x, y;
-  bool flipped;
+  int rot;
+
+  static int _mirrorRot(String id) => switch (houseTurnOf(id)) {
+        HouseTurn.four => 3,
+        HouseTurn.bed => 2,
+        HouseTurn.flip => 1,
+        HouseTurn.quarter => 2,
+      };
+
+  HouseTurn get turn => houseTurnOf(itemId);
+
+  /// 좌우 거울 그림인가.
+  bool get flipped => switch (turn) {
+        HouseTurn.four => rot == 3,
+        HouseTurn.bed => rot == 2,
+        HouseTurn.flip => rot == 1,
+        HouseTurn.quarter => false,
+      };
+
+  /// 그림을 시계 방향으로 몇 번 90도 돌리나(납작한 그림만).
+  int get quarterTurns => switch (turn) {
+        HouseTurn.quarter => rot,
+        HouseTurn.bed => rot == 1 ? 1 : 0,
+        _ => 0,
+      };
+
+  /// 옆모습(1·3) / 뒷모습(2).
+  bool get side => turn == HouseTurn.four && rot.isOdd;
+  bool get back => turn == HouseTurn.four && rot == 2;
+
+  /// 쓸 그림 이름(가구 id, id_side, id_back).
+  String get artId => side ? '${itemId}_side' : (back ? '${itemId}_back' : itemId);
 
   FurnitureItem get item => furnitureById(itemId)!;
-  (int, int) get size => houseFootprints[itemId] ?? (1, 1);
+  (int, int) get size {
+    final (w, h) = houseFootprints[itemId] ?? (1, 1);
+    if (side) return houseSideFootprints[itemId] ?? (h, w);
+    if (quarterTurns.isOdd) return (h, w);
+    return (w, h);
+  }
+
   int get w => size.$1;
   int get h => size.$2;
 
@@ -167,11 +249,15 @@ class HousePlacement {
   /// 앞뒤 순서(아래쪽일수록 앞).
   double get depth => base.dy + (item.flat ? -1000 : 0);
 
-  Map<String, dynamic> toJson() => {'id': itemId, 'x': x, 'y': y, if (flipped) 'f': true};
+  HousePlacement copyWith({int? x, int? y, int? rot}) =>
+      HousePlacement(itemId: itemId, x: x ?? this.x, y: y ?? this.y, rot: rot ?? this.rot);
+
+  Map<String, dynamic> toJson() => {'id': itemId, 'x': x, 'y': y, if (rot != 0) 'r': rot};
   static HousePlacement? fromJson(Map<String, dynamic> j) {
     final id = j['id'] as String;
     if (furnitureById(id) == null || !hasHouseArt(id)) return null;
-    return HousePlacement(itemId: id, x: j['x'] as int, y: j['y'] as int, flipped: (j['f'] as bool?) ?? false);
+    final r = ((j['r'] as int?) ?? 0) % houseTurnCount(id);
+    return HousePlacement(itemId: id, x: j['x'] as int, y: j['y'] as int, rot: r, flipped: (j['f'] as bool?) ?? false);
   }
 }
 

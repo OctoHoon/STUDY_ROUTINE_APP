@@ -243,6 +243,41 @@ void main() {
     expect(again.rooms, {startRoomId, 1});
   });
 
+  test('집 가구 돌리기: 책상은 앞·옆·뒤·옆(거울), 침대는 세로로도 놓인다', () async {
+    final desk = c.placementOf('desk_wood')!;
+    expect((desk.w, desk.h), (3, 1));
+    expect(await c.rotate('desk_wood'), isTrue);
+    expect(desk.side, isTrue);
+    expect((desk.w, desk.h), (1, 2));
+    expect(desk.artId, 'desk_wood_side');
+    expect(await c.rotate('desk_wood'), isTrue);
+    expect(desk.back, isTrue);
+    expect(desk.artId, 'desk_wood_back');
+    expect(await c.rotate('desk_wood'), isTrue);
+    expect(desk.flipped, isTrue);
+    expect(await c.rotate('desk_wood'), isTrue);
+    expect(desk.rot, 0);
+    // 놓인 칸이 겹치지 않는다.
+    for (final p in c.state.house) {
+      expect(c.houseMap.canPlace(p, ignore: p), isTrue, reason: p.itemId);
+    }
+
+    // 침대를 세로로: 4×2 → 2×4.
+    await c.putAway('treadmill');
+    expect(await c.place('bed_quilt', 12, 18), isTrue);
+    expect(await c.rotate('bed_quilt'), isTrue);
+    final bed = c.placementOf('bed_quilt')!;
+    expect(bed.quarterTurns, 1);
+    expect((bed.w, bed.h), (2, 4));
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.house.firstWhere((p) => p.itemId == 'bed_quilt').rot, 1);
+    // 화분은 좌우 뒤집기만.
+    expect(await c.rotate('plant'), isTrue);
+    expect(c.placementOf('plant')!.flipped, isTrue);
+    expect(await c.rotate('plant'), isTrue);
+    expect(c.placementOf('plant')!.flipped, isFalse);
+  });
+
   test('방 테마: 사면 바로 바뀌고, 가진 테마끼리는 공짜로 바꾼다', () async {
     expect(c.roomTheme.id, 'basic');
     c.state.seeds = 2100;

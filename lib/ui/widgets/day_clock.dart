@@ -83,13 +83,14 @@ class _DayClockState extends State<DayClock> {
     final c = size / 2;
     final r = size * 0.40;
     final h = widget.nowHour ?? 0;
-    final ang = 2 * math.pi * h / 24;
+    // 낮 12시가 위, 밤 0시가 아래(좌우가 6시·18시).
+    final ang = 2 * math.pi * (h + 12) / 24;
     final petR = r + 13;
     final petSize = size * 0.32;
     final px = c + petR * math.sin(ang);
     final py = c - petR * math.cos(ang);
-    // 시계 방향으로 돌 때 6~18시 쪽(아래 반)에서는 왼쪽으로 달린다.
-    final facingLeft = h >= 6 && h < 18;
+    // 시계 방향으로 돌 때 아래 반(밤, 18~6시)에서는 왼쪽으로 달린다.
+    final facingLeft = h >= 18 || h < 6;
     final s = widget.species, st = widget.stage;
     final running = widget.nowHour != null && hasAnim(s, st, _anim);
     final asset = running
@@ -150,7 +151,9 @@ class _ClockPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     Offset at(double rad, double a) => c + Offset(rad * math.sin(a), -rad * math.cos(a));
-    double angOf(double hour) => 2 * math.pi * hour / 24;
+    // 낮 12시가 위(밤은 아래 반).
+    double angOf(double hour) => 2 * math.pi * (hour + 12) / 24;
+    double spanOf(double hours) => 2 * math.pi * hours / 24;
 
     // 종 두 개와 손잡이, 발.
     for (final sx in [-1.0, 1.0]) {
@@ -177,7 +180,7 @@ class _ClockPainter extends CustomPainter {
     // 밤 시간(19시~6시)은 연보라로 깔아 둔다.
     final rect = Rect.fromCircle(center: c, radius: r - 3);
     final night = Paint()..color = const Color(0xFFF0ECFA);
-    canvas.drawArc(rect, angOf(19) - math.pi / 2, angOf(11), true, night);
+    canvas.drawArc(rect, angOf(19) - math.pi / 2, spanOf(11), true, night);
 
     // 기록한 시간대: 바깥 숫자 띠(r*0.80~r)는 비워 두고 안쪽 고리에만 칠한다.
     final band = r * 0.80;
@@ -187,7 +190,7 @@ class _ClockPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1);
     for (final p in parts) {
-      final sweep = angOf(p.endHour - p.startHour);
+      final sweep = spanOf(p.endHour - p.startHour);
       if (sweep <= 0) continue;
       final a0 = angOf(p.startHour) - math.pi / 2;
       final col = categoryColors[p.category]!;
@@ -238,6 +241,25 @@ class _ClockPainter extends CustomPainter {
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round);
     }
+
+    // 위는 해, 아래는 달(작게).
+    final sunC = at(r * 0.60, angOf(12));
+    final sunR = s.width * 0.028;
+    for (var k = 0; k < 8; k++) {
+      final a = k * math.pi / 4;
+      canvas.drawLine(sunC + Offset(math.cos(a), math.sin(a)) * sunR * 1.4, sunC + Offset(math.cos(a), math.sin(a)) * sunR * 2.0,
+          Paint()
+            ..color = const Color(0xFFF0A020)
+            ..strokeWidth = 1.6
+            ..strokeCap = StrokeCap.round);
+    }
+    canvas.drawCircle(sunC, sunR, Paint()..color = const Color(0xFFFFC533));
+    final moonC = at(r * 0.60, angOf(0));
+    final moonR = s.width * 0.034;
+    canvas.saveLayer(Rect.fromCircle(center: moonC, radius: moonR * 2), Paint());
+    canvas.drawCircle(moonC, moonR, Paint()..color = const Color(0xFF8C7BD0));
+    canvas.drawCircle(moonC + Offset(moonR * 0.55, -moonR * 0.35), moonR * 0.85, Paint()..blendMode = BlendMode.clear);
+    canvas.restore();
 
     // 가운데 판.
     canvas.drawCircle(c, r * 0.36, Paint()..color = const Color(0xFFFFFAF0));

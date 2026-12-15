@@ -35,4 +35,8 @@ class MusicTrack {
   void setVolume(double v) => _p?.setVolume(v).catchError((_) {});
 
   bool get playing => _playing && _p?.state == PlayerState.playing;
+
+  /// 앱(네이티브)은 볼륨 조절이 되고, 앞뒤 전환은 앱 생명주기로 받는다.
+  static bool get volumeLocked => false;
+  static void watchVisibility(void Function(bool hidden) onChange) {}
 }

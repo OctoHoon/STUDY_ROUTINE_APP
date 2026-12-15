@@ -63,6 +63,7 @@ class MusicPlayer {
   /// 효과음·배경음이 다른 앱 소리와 섞이도록 한 번 설정한다.
   static Future<void> setUp() async {
     if (_testing) return;
+    MusicTrack.watchVisibility(pauseForBackground);
     try {
       await AudioPlayer.global.setAudioContext(AudioContext(
         iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient, options: const {AVAudioSessionOptions.mixWithOthers}),
@@ -89,6 +90,7 @@ class MusicPlayer {
       _apply();
       return;
     }
+    _enforce();
     final b = _playing;
     if (b != null && !_track(b).playing) {
       _vol[b] = _target;
@@ -113,7 +115,24 @@ class MusicPlayer {
   static void pauseForBackground(bool paused) {
     if (_paused == paused) return;
     _paused = paused;
+    if (paused && !_testing) {
+      // 숨겨질 때는 페이드 중인 곡까지 모두 바로 멈춘다(아이폰은 뒤에서 타이머가 멈춰 페이드가 안 끝남).
+      for (final f in _fades.values) {
+        f.cancel();
+      }
+      _fades.clear();
+      for (final t in _tracks.values) {
+        t.pause();
+      }
+    }
     _apply(fast: true);
+  }
+
+  /// 지금 나와야 할 곡 말고는 모두 멈춘다(페이드 중인 곡은 둔다).
+  static void _enforce() {
+    for (final e in _tracks.entries) {
+      if (e.key != _playing && !_fades.containsKey(e.key) && e.value.playing) e.value.pause();
+    }
   }
 
   static Bgm? get playing => _playing;
@@ -143,6 +162,8 @@ class MusicPlayer {
     if (b == _playing) return;
     final old = _playing;
     _playing = b;
+    // 볼륨을 못 바꾸는 기기(아이폰 웹)는 서서히 바꾸지 않고 바로 바꾼다.
+    if (MusicTrack.volumeLocked) fast = true;
     if (old != null) {
       if (fast) {
         _fades[old]?.cancel();
@@ -155,10 +176,17 @@ class MusicPlayer {
     }
     if (b != null) {
       _fades[b]?.cancel();
-      _vol[b] = 0;
-      _track(b).play(0);
-      _fade(b, _target, const Duration(milliseconds: 1200), from: 0);
+      _fades.remove(b);
+      if (fast) {
+        _vol[b] = _target;
+        _track(b).play(_target);
+      } else {
+        _vol[b] = 0;
+        _track(b).play(0);
+        _fade(b, _target, const Duration(milliseconds: 1200), from: 0);
+      }
     }
+    _enforce();
   }
 
   static void _fade(Bgm b, double to, Duration d, {double? from, VoidCallback? then}) {

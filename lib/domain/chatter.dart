@@ -13,6 +13,7 @@ class ChatterContext {
     required this.streak,
     required this.canStamp,
     required this.snacksLeft,
+    this.freeSnack = false,
   });
   final Mood mood;
   final int hour;
@@ -24,6 +25,9 @@ class ChatterContext {
   final int streak;
   final bool canStamp;
   final int snacksLeft;
+
+  /// 오늘 무료 간식을 아직 안 받았나.
+  final bool freeSnack;
 }
 
 String _hm(int m) => m >= 60 ? '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}분'}' : '$m분';
@@ -68,6 +72,7 @@ List<String> petLines(ChatterContext c) {
   if (c.canStamp && (h >= 19 || h < 4)) out.add('자기 전에 하루 마감 도장 쾅 찍어 줘!');
   if (c.streak >= 3) out.add('벌써 ${c.streak}일째 함께야! 고마워.');
   if (c.snacksLeft > 0 && h >= 15 && h < 18) out.add('배고파… 간식 하나 줄래?');
+  if (c.freeSnack && h >= 6) out.add('오늘 새싹 비스킷 공짜래! 상점에 있어~');
   if (c.stage == c.lastStage) out.add('다 자랐어도 너랑 노는 게 제일 좋아!');
   // 가끔 사용 팁
   out.addAll(['나를 톡 쓰다듬어 줘!', '꾹 누르면 나를 옮길 수 있어.']);

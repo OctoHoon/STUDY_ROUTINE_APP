@@ -680,16 +680,26 @@ class AppController extends ChangeNotifier {
   // ---------- 간식 ----------
   int get snacksLeftToday => snacksPerDay - (state.snackLog[todayKey] ?? 0);
 
+  /// 오늘 무료 간식을 아직 안 먹었나.
+  bool get freeSnackReady => state.freeSnackDay != todayKey;
+
+  /// 이 간식을 지금 줄 수 있나(무료는 하루 1번, 나머지는 하루 3번·씨앗).
+  bool canFeed(Snack s) => s.free ? freeSnackReady : snacksLeftToday > 0 && state.seeds >= s.price;
+
   /// 간식을 사서 먹인다. 씨앗이 모자라거나 오늘 3번을 다 먹었으면 null.
   Future<FeedResult?> feed(String snackId) async {
     final s = snackById(snackId);
-    if (s == null || snacksLeftToday <= 0 || state.seeds < s.price) return null;
+    if (s == null || !canFeed(s)) return null;
     final before = stage;
     state.seeds -= s.price;
     state.sunshine += s.sunshine;
     final today = todayKey;
-    state.snackLog[today] = (state.snackLog[today] ?? 0) + 1;
-    state.snackLog.removeWhere((k, _) => k.compareTo(dayKey(DateTime.parse(today).subtract(const Duration(days: 7)))) < 0);
+    if (s.free) {
+      state.freeSnackDay = today;
+    } else {
+      state.snackLog[today] = (state.snackLog[today] ?? 0) + 1;
+      state.snackLog.removeWhere((k, _) => k.compareTo(dayKey(DateTime.parse(today).subtract(const Duration(days: 7)))) < 0);
+    }
     TaskCategory? newBranch;
     if (state.branch == null && stage >= Species.branchStage) {
       newBranch = decideBranch(minutesByCategory());

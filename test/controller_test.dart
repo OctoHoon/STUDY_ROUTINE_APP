@@ -364,4 +364,17 @@ void main() {
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.snackLog['2026-12-07'], 3);
   });
+
+  test('무료 간식: 씨앗 없이 하루 한 번, 3번 한도와 따로', () async {
+    c.state.seeds = 0;
+    final r = await c.feed('sprout_biscuit');
+    expect(r!.snack.sunshine, 10);
+    expect(c.state.seeds, 0);
+    expect(c.snacksLeftToday, 3);
+    expect(c.freeSnackReady, isFalse);
+    expect(await c.feed('sprout_biscuit'), isNull);
+    expect(AppState.fromJsonString(c.state.toJsonString()).freeSnackDay, c.todayKey);
+    now = now.add(const Duration(days: 1));
+    expect(c.freeSnackReady, isTrue);
+  });
 }

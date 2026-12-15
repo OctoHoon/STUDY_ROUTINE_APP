@@ -79,6 +79,7 @@ class HomeScreen extends StatelessWidget {
                 streak: c.streak,
                 canStamp: c.canStampToday,
                 snacksLeft: c.snacksLeftToday,
+                freeSnack: c.freeSnackReady,
               )),
               greetLine: c.takeGreeting(),
               interactive: true,

@@ -125,7 +125,7 @@ class _FeedDialogState extends State<_FeedDialog> {
               Text('"${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!', textAlign: TextAlign.center),
             ],
             const SizedBox(height: 4),
-            Text('오늘 간식 ${widget.c.snacksLeftToday}번 남았어요',
+            Text(r.snack.free ? '무료 간식은 내일 또 받을 수 있어요' : '오늘 간식 ${widget.c.snacksLeftToday}번 남았어요',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
           ]),
         ),

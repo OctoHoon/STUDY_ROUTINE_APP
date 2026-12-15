@@ -224,7 +224,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
   Widget _snackGrid() {
     final left = c.snacksLeftToday;
     return ListView(padding: const EdgeInsets.all(10), children: [
-      Text(left > 0 ? '오늘 간식 $left번 더 줄 수 있어요. 먹으면 햇살이 쌓여요.' : '오늘 간식은 다 먹었어요. 내일 또 줘요!',
+      Text(
+          '${left > 0 ? '오늘 간식 $left번 더 줄 수 있어요. 먹으면 햇살이 쌓여요.' : '오늘 간식은 다 먹었어요. 내일 또 줘요!'}'
+          '${c.freeSnackReady ? ' 새싹 비스킷은 하루 한 번 공짜예요.' : ''}',
           key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),
       GridView.count(
@@ -240,11 +242,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   Widget _snackCard(Snack s, bool canEat) {
+    if (s.free) canEat = c.freeSnackReady;
     final enough = c.state.seeds >= s.price;
     return GestureDetector(
       key: Key('snack-${s.id}'),
       onTap: () async {
-        if (!canEat) return _snack('오늘 간식은 다 먹었어요.');
+        if (!canEat) return _snack(s.free ? '무료 간식은 내일 또 받을 수 있어요.' : '오늘 간식은 다 먹었어요.');
         if (!enough) return _snack('씨앗이 모자라요.');
         final r = await c.feed(s.id);
         if (r != null && mounted) await showFeedDialog(context, c, r);
@@ -253,8 +256,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
         opacity: canEat && enough ? 1 : 0.5,
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBF2),
-            border: Border.all(color: const Color(0xFFEADFCB)),
+            color: s.free ? const Color(0xFFEAF7E4) : const Color(0xFFFFFBF2),
+            border: Border.all(color: s.free ? const Color(0xFF7BC47F) : const Color(0xFFEADFCB), width: s.free ? 2 : 1),
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.all(6),
@@ -266,8 +269,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                Text(' ${s.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                if (s.free)
+                  Text(c.freeSnackReady ? '무료' : '내일 또', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3E8E46)))
+                else ...[
+                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                  Text(' ${s.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                ],
                 const SizedBox(width: 6),
                 Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
                 Text(' +${s.sunshine}', style: const TextStyle(fontSize: 12)),

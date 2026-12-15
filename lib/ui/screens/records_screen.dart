@@ -251,7 +251,7 @@ class WeekSummaryCard extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         SizedBox(
-          height: 96,
+          height: 100,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (final d in days)
               Expanded(child: _bar(c, d, perDay[dayKey(d)]!, maxDay, goal)),
@@ -295,7 +295,7 @@ class WeekSummaryCard extends StatelessWidget {
     final k = dayKey(d);
     final isToday = k == c.todayKey;
     final stamped = c.state.stamps.contains(k);
-    const h = 64.0;
+    const h = 60.0;
     return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
       SizedBox(
         height: h,

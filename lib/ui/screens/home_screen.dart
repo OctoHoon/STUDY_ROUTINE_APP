@@ -11,6 +11,7 @@ import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/room_stage.dart';
+import '../widgets/tutorial.dart';
 import 'day_close_sheet.dart';
 import 'decorate_screen.dart';
 
@@ -58,6 +59,7 @@ class HomeScreen extends StatelessWidget {
         Stack(
           children: [
             RoomStage(
+              key: TutorialKeys.room,
               species: species,
               stage: stage,
               placements: st.placements,
@@ -167,6 +169,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     EvolveBar(
+                      key: TutorialKeys.evolve,
                       progress: species.progressFor(st.sunshine),
                       label: next == null
                           ? '다 자랐어요!'
@@ -186,6 +189,7 @@ class HomeScreen extends StatelessWidget {
           child: Row(
             children: [
               DayClock(
+                key: TutorialKeys.clock,
                 size: 190,
                 parts: clockPartsOn(c, c.todayKey),
                 nowHour: hourNowOf(c.clock()),
@@ -255,6 +259,7 @@ class HomeScreen extends StatelessWidget {
               const Spacer(),
               TextButton(onPressed: onGoTasks, child: const Text('편집')),
               TextButton(
+                key: TutorialKeys.close,
                 onPressed: () => showDayCloseSheet(context, c),
                 child: const Text('하루 마감'),
               ),
@@ -263,6 +268,7 @@ class HomeScreen extends StatelessWidget {
         ),
         // 할 일 칩은 두 줄 칸으로 늘어놓는다(옆으로 밀면 잘려 보여서).
         Padding(
+          key: TutorialKeys.tasks,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: LayoutBuilder(builder: (context, box) {
             final w = (box.maxWidth - 8) / 2;

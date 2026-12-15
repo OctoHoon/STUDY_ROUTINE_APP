@@ -4,6 +4,7 @@ import '../data/app_controller.dart';
 import '../domain/models.dart';
 import 'screens/day_close_sheet.dart';
 import 'screens/decorate_screen.dart';
+import 'widgets/tutorial.dart';
 import 'screens/dex_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -163,12 +164,14 @@ class _MainShellState extends State<MainShell> {
       if (c.state.testMode) TestScreen(controller: c),
     ];
     if (_index >= pages.length) _index = 0;
-    return Scaffold(
+    final showTutorial = !c.state.tutorialDone && !active && _index == 0;
+    final scaffold = Scaffold(
       body: SafeArea(child: pages[_index]),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         if (active && _index != 0) ActiveBar(controller: c, onTap: () => setState(() => _index = 0)),
         Container(height: 2, color: inkColor),
         NavigationBar(
+        key: TutorialKeys.nav,
         selectedIndex: _index,
         onDestinationSelected: (i) {
           SfxPlayer.play(Sfx.tap);
@@ -188,6 +191,20 @@ class _MainShellState extends State<MainShell> {
       ),
       ]),
     );
+    if (!showTutorial) return scaffold;
+    return Stack(children: [
+      scaffold,
+      Positioned.fill(
+        child: Material(
+          type: MaterialType.transparency,
+          child: TutorialOverlay(
+            steps: tutorialSteps(c.state.petName ?? ''),
+            navCount: c.state.testMode ? 5 : 4,
+            onDone: () => c.setTutorialDone(true),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 

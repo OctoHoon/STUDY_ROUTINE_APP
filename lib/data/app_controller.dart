@@ -111,7 +111,8 @@ class AppController extends ChangeNotifier {
     state
       ..goal = goal.trim()
       ..species = species
-      ..petName = petName.trim().isEmpty ? species.label : petName.trim();
+      ..petName = petName.trim().isEmpty ? species.label : petName.trim()
+      ..tutorialDone = false;
     if (state.tasks.isEmpty) {
       state.tasks.addAll([
         TaskItem(id: _newId(), title: '공부하기', category: TaskCategory.study, targetMinutes: 90),
@@ -425,6 +426,11 @@ class AppController extends ChangeNotifier {
 
   Future<void> setSound(bool on) async {
     state.soundOn = on;
+    await _commit();
+  }
+
+  Future<void> setTutorialDone(bool done) async {
+    state.tutorialDone = done;
     await _commit();
   }
 

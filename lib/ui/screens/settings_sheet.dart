@@ -77,6 +77,15 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ),
               const Divider(),
               ListTile(
+                key: const Key('replayTutorial'),
+                leading: const Icon(Icons.help_outline),
+                title: const Text('새싹이 안내 다시 보기'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await c.setTutorialDone(false);
+                },
+              ),
+              ListTile(
                 key: const Key('exportCsv'),
                 leading: const Icon(Icons.ios_share),
                 title: const Text('기록 내보내기'),

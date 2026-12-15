@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/species.dart';
+import '../sfx.dart';
+import 'currency.dart';
+import 'pet_sprite.dart';
+
+/// 첫 실행 안내에서 비춰 줄 자리들.
+class TutorialKeys {
+  static final room = GlobalKey(debugLabel: 'tut-room');
+  static final evolve = GlobalKey(debugLabel: 'tut-evolve');
+  static final clock = GlobalKey(debugLabel: 'tut-clock');
+  static final tasks = GlobalKey(debugLabel: 'tut-tasks');
+  static final close = GlobalKey(debugLabel: 'tut-close');
+  static final nav = GlobalKey(debugLabel: 'tut-nav');
+}
+
+class TutorialStep {
+  const TutorialStep(this.text, {this.target, this.navSlot});
+  final String text;
+  final GlobalKey? target;
+
+  /// 아래 탭 막대에서 몇 번째 칸을 비출지(0부터). target 은 nav.
+  final int? navSlot;
+}
+
+List<TutorialStep> tutorialSteps(String petName) => [
+      TutorialStep('안녕! 나는 새싹이야.\n오늘부터 이 방에서 너랑 같이 자랄 거야.', target: TutorialKeys.room),
+      TutorialStep('할 일 옆 ▶를 누르면 시간 기록이 시작돼.\n하는 동안 나도 옆에서 같이 할게!', target: TutorialKeys.tasks),
+      TutorialStep('기록한 시간은 하루 시계에 색칠돼.\n한 바퀴 다 채우면 오늘 목표 달성!', target: TutorialKeys.clock),
+      TutorialStep('1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!', target: TutorialKeys.evolve),
+      TutorialStep('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!', target: TutorialKeys.close),
+      TutorialStep('씨앗으로 가구와 간식을 살 수 있어.\n내가 꽃을 피우면 새 알도 팔아!',
+          target: TutorialKeys.nav, navSlot: 2),
+      const TutorialStep('그럼 첫 할 일부터 시작해 볼까?\n천천히 해도 괜찮아. 기다릴게!'),
+    ];
+
+/// 화면을 어둡게 덮고 한 곳만 비추며 새싹이가 차례로 설명한다.
+class TutorialOverlay extends StatefulWidget {
+  const TutorialOverlay({super.key, required this.steps, required this.onDone, this.navCount = 4});
+  final List<TutorialStep> steps;
+  final VoidCallback onDone;
+  final int navCount;
+
+  @override
+  State<TutorialOverlay> createState() => _TutorialOverlayState();
+}
+
+class _TutorialOverlayState extends State<TutorialOverlay> {
+  final _self = GlobalKey();
+  int _i = 0;
+  Rect? _hole;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus();
+  }
+
+  Future<void> _focus() async {
+    final step = widget.steps[_i];
+    final ctx = step.target?.currentContext;
+    if (ctx != null && step.navSlot == null) {
+      await Scrollable.ensureVisible(ctx,
+          alignment: 0.4, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  void _measure() {
+    if (!mounted) return;
+    final step = widget.steps[_i];
+    final tbox = step.target?.currentContext?.findRenderObject() as RenderBox?;
+    final mine = _self.currentContext?.findRenderObject() as RenderBox?;
+    Rect? r;
+    if (tbox != null && mine != null && tbox.attached) {
+      final o = mine.globalToLocal(tbox.localToGlobal(Offset.zero));
+      r = o & tbox.size;
+      if (step.navSlot != null) {
+        final w = r.width / widget.navCount;
+        r = Rect.fromLTWH(r.left + w * step.navSlot!, r.top, w, r.height);
+      }
+      r = r.inflate(4);
+    }
+    setState(() => _hole = r);
+  }
+
+  void _next() {
+    SfxPlayer.play(Sfx.tap);
+    if (_i >= widget.steps.length - 1) return widget.onDone();
+    setState(() {
+      _i++;
+      _hole = null;
+    });
+    _focus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final step = widget.steps[_i];
+    final last = _i == widget.steps.length - 1;
+    final hole = _hole;
+    return LayoutBuilder(builder: (context, box) {
+      final cardAtTop = hole != null && hole.center.dy > box.maxHeight * 0.55;
+      return GestureDetector(
+        key: _self,
+        behavior: HitTestBehavior.opaque,
+        onTap: _next,
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: _ScrimPainter(hole))),
+          Positioned(
+            left: 14,
+            right: 14,
+            top: cardAtTop ? 24 : null,
+            bottom: cardAtTop ? null : 24 + (hole == null ? box.maxHeight * 0.3 : 0),
+            child: _Card(
+              key: const Key('tutorialCard'),
+              text: step.text,
+              index: _i,
+              count: widget.steps.length,
+              last: last,
+              onNext: _next,
+              onSkip: last ? null : widget.onDone,
+            ),
+          ),
+        ]),
+      );
+    });
+  }
+}
+
+class _ScrimPainter extends CustomPainter {
+  _ScrimPainter(this.hole);
+  final Rect? hole;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final all = Path()..addRect(Offset.zero & size);
+    final h = hole;
+    if (h == null) {
+      canvas.drawPath(all, Paint()..color = const Color(0xB0000000));
+      return;
+    }
+    final rr = RRect.fromRectAndRadius(h, const Radius.circular(14));
+    final p = Path.combine(PathOperation.difference, all, Path()..addRRect(rr));
+    canvas.drawPath(p, Paint()..color = const Color(0xB0000000));
+    canvas.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xFFFFD24A));
+  }
+
+  @override
+  bool shouldRepaint(_ScrimPainter old) => old.hole != hole;
+}
+
+class _Card extends StatelessWidget {
+  const _Card({
+    super.key,
+    required this.text,
+    required this.index,
+    required this.count,
+    required this.last,
+    required this.onNext,
+    this.onSkip,
+  });
+  final String text;
+  final int index, count;
+  final bool last;
+  final VoidCallback onNext;
+  final VoidCallback? onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF2),
+        border: Border.all(color: inkColor, width: 2),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: Color(0x55000000), offset: Offset(0, 4))],
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          PixelImage(petStageAsset(Species.sprout, 1), size: 64),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('새싹이', style: TextStyle(fontSize: 13, color: Color(0xFF6E9B3A), fontWeight: FontWeight.bold)),
+              const SizedBox(height: 2),
+              Text(text, style: const TextStyle(fontSize: 15, height: 1.4, color: inkColor)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          for (var k = 0; k < count; k++)
+            Container(
+              width: k == index ? 14 : 6,
+              height: 6,
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(
+                color: k <= index ? const Color(0xFFFFD24A) : const Color(0xFFE6DCCB),
+                border: Border.all(color: inkColor, width: 1),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          const Spacer(),
+          if (onSkip != null)
+            TextButton(
+              key: const Key('tutorialSkip'),
+              onPressed: onSkip,
+              child: const Text('건너뛰기', style: TextStyle(color: Color(0xFF8A7A6A))),
+            ),
+          const SizedBox(width: 4),
+          FilledButton(
+            key: const Key('tutorialNext'),
+            onPressed: onNext,
+            child: Text(last ? '시작!' : '다음'),
+          ),
+        ]),
+      ]),
+    );
+  }
+}

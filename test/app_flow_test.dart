@@ -23,6 +23,15 @@ void main() {
     await tester.tap(find.byKey(const Key('startButton')));
     await tester.pump();
     expect(find.text('가훈 · 임용고시 합격'), findsOneWidget); // 가훈 액자
+    // 처음엔 새싹이 안내가 뜬다: 몇 장 넘겨 보고 건너뛴다.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('tutorialCard')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tutorialNext')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('tutorialSkip')));
+    await tester.pump();
+    expect(find.byKey(const Key('tutorialCard')), findsNothing);
+    expect(c.state.tutorialDone, isTrue);
 
     await tester.tap(find.text('편집'));
     await tester.pump();
@@ -49,6 +58,7 @@ void main() {
     final c = AppController(storage: MemoryStorage(), clock: () => now);
     await c.load();
     await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름이');
+    await c.setTutorialDone(true);
     tester.view.physicalSize = const Size(1179, 2556);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -86,6 +96,7 @@ void main() {
     final c = AppController(storage: MemoryStorage(), clock: () => now);
     await c.load();
     await c.onboard(goal: '매일 한 걸음', species: Species.rabbit, petName: '모찌');
+    await c.setTutorialDone(true);
     final t = c.state.tasks.first;
     await c.start(t.id);
     now = now.add(const Duration(minutes: 40));
@@ -118,6 +129,7 @@ void main() {
     final c = AppController(storage: MemoryStorage(), clock: () => now);
     await c.load();
     await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름');
+    await c.setTutorialDone(true);
     await c.start(c.state.tasks.first.id);
     now = now.add(const Duration(minutes: 30));
     await c.stop();

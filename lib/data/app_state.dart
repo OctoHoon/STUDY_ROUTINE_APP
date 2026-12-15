@@ -29,6 +29,7 @@ class AppState {
     this.soundOn = true,
     this.musicOn = true,
     this.focusMusicOn = true,
+    this.tutorialDone = true,
     this.room = 'basic',
     this.reminderOn = true,
     this.reminderMinutes = 21 * 60 + 30,
@@ -95,6 +96,9 @@ class AppState {
   /// 기록하는 동안 활동별 음악(공부·운동·취미·생활). 기본 켜짐.
   bool focusMusicOn;
 
+  /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
+  bool tutorialDone;
+
   /// 지금 쓰는 방 테마 id.
   String room;
 
@@ -130,6 +134,7 @@ class AppState {
         if (!soundOn) 'sound': false,
         if (!musicOn) 'music': false,
         if (!focusMusicOn) 'focusMusic3': false,
+        if (!tutorialDone) 'tutorial': false,
         if (room != 'basic') 'room': room,
         if (!reminderOn) 'remind': false,
         if (reminderMinutes != 21 * 60 + 30) 'remindAt': reminderMinutes,
@@ -166,6 +171,7 @@ class AppState {
       musicOn: (j['music'] as bool?) ?? true,
       // 12-15 사용자: 활동 중에도 음악은 나오되 끌 수 있게 → 기본 켜짐(예전 키는 버림).
       focusMusicOn: (j['focusMusic3'] as bool?) ?? true,
+      tutorialDone: (j['tutorial'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,
       reminderMinutes: (j['remindAt'] as int?) ?? 21 * 60 + 30,

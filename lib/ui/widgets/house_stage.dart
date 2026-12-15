@@ -613,6 +613,21 @@ class HouseStageState extends State<HouseStage> {
     return petFacingAsset(sp, st, t.dir);
   }
 
+  /// 발밑 둥근 그림자(입체감).
+  Widget _floorShadow(Offset feet, double w) => Positioned(
+        left: feet.dx - w / 2 + 3,
+        top: feet.dy - 9,
+        width: w,
+        height: 16,
+        child: const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(colors: [Color(0x6A1E0A00), Color(0x2A1E0A00), Color(0x001E0A00)], stops: [0.0, 0.6, 1.0]),
+            ),
+          ),
+        ),
+      );
+
   Widget _furniture(HousePlacement p, {double opacity = 1, bool cover = false}) {
     final (iw, ih) = houseFurnitureSizes[p.itemId] ?? (16, 16);
     final b = p.base;
@@ -717,6 +732,11 @@ class HouseStageState extends State<HouseStage> {
                   : _me.pos.dy + 0.1;
 
       final layers = <(double, Widget)>[
+        // 바닥 그림자(가구·펫 아래, 러그보다 아래).
+        for (final p in items)
+          if (!p.item.flat) (-1e7, _floorShadow(p.base, (houseFurnitureSizes[p.itemId]?.$1 ?? 32) * 0.86)),
+        for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
+        if (widget.showPet && cover == null && _drag == null) (-1e7, _floorShadow(_me.pos, 48)),
         for (final p in items) (p.depth, _furniture(p)),
         for (final b in _buddies)
           (
@@ -794,6 +814,9 @@ class HouseStageState extends State<HouseStage> {
                   ),
                 ),
               ),
+          Positioned.fill(
+            child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+          ),
           if (widget.edit || pv != null)
             Positioned.fill(
               child: IgnorePointer(

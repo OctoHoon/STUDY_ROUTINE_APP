@@ -13,6 +13,9 @@ const houseW = houseCols * houseTile;
 const houseH = houseRows * houseTile;
 const houseAsset = 'assets/house/house.png';
 
+/// 입체감 겹(벽 윗면·그림자·창문 빛). tools/house/compose_shade.py.
+const houseShadeAsset = 'assets/house/shade.png';
+
 /// 방 테마(벽지·바닥) 그림: 집 전체 크기, 방 영역만 잘라 덮는다. tools/house/compose_themes.py.
 String houseThemeAsset(String id) => 'assets/house/themes/$id.png';
 String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';

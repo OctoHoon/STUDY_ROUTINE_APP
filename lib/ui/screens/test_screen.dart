@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/events.dart';
 import '../../domain/fortunes.dart';
 import '../widgets/fortune_fruit.dart';
 
@@ -60,6 +61,15 @@ class TestScreen extends StatelessWidget {
           key: const Key('previewGoal'),
           onPressed: () => showGoalAchieved(context, st.goal ?? '매일 한 걸음'),
           child: const Text('목표 이룸 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewEvent'),
+          onPressed: () => showEventGift(
+              context,
+              eventOn(DateTime(2027, 1, 1), birthday: '01-01', petName: st.petName ?? sp.label)!,
+              300,
+              petStageAsset(sp, c.stage)),
+          child: const Text('생일 축하 보기'),
         ),
         OutlinedButton(
           key: const Key('previewEntrance'),

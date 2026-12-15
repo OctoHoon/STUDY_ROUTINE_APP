@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../domain/branch.dart';
+import '../domain/events.dart';
 import '../domain/fortunes.dart';
 import '../domain/furniture.dart';
 import '../domain/house.dart';
@@ -95,6 +96,11 @@ class AppController extends ChangeNotifier {
     final gap = daysSinceLastRecord;
     autoStamped = await stampMissedDays();
     _recordDex();
+    // 예전 저장본: 펫을 맞은 날을 첫 기록 날로 어림한다.
+    if (state.species != null && state.petSince == null) {
+      final first = state.sessions.isEmpty ? null : state.sessions.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b);
+      state.petSince = dayKey(first ?? clock());
+    }
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
     notifyListeners();
   }
@@ -139,7 +145,8 @@ class AppController extends ChangeNotifier {
       ..species = species
       ..petName = petName.trim().isEmpty ? species.label : petName.trim()
       ..tutorialDone = false
-      ..entered = false;
+      ..entered = false
+      ..petSince = todayKey;
     if (state.tasks.isEmpty) {
       state.tasks.addAll([
         TaskItem(id: _newId(), title: '공부하기', category: TaskCategory.study, targetMinutes: 90),
@@ -767,6 +774,7 @@ class AppController extends ChangeNotifier {
         'sun': state.sunshine,
         if (state.branch != null) 'branch': state.branch!.name,
         if (state.petName != null) 'name': state.petName,
+        if (state.petSince != null) 'since': state.petSince,
       };
     }
     final back = state.parked.remove(s.name);
@@ -774,7 +782,8 @@ class AppController extends ChangeNotifier {
       ..species = s
       ..sunshine = (back?['sun'] as int?) ?? 0
       ..branch = back?['branch'] == null ? null : TaskCategory.fromName(back!['branch'] as String)
-      ..petName = (back?['name'] as String?) ?? s.label;
+      ..petName = (back?['name'] as String?) ?? s.label
+      ..petSince = (back?['since'] as String?) ?? todayKey;
     await _commit();
     return true;
   }
@@ -858,6 +867,32 @@ class AppController extends ChangeNotifier {
     state.room = id;
     await _commit();
     return true;
+  }
+
+  // ---------- 특별한 날 ----------
+  /// 오늘의 특별한 날(없으면 null).
+  DayEvent? get eventToday =>
+      eventOn(clock(), birthday: state.birthday, petSince: state.petSince, petName: state.petName ?? '펫');
+
+  /// 오늘 특별한 날 선물을 아직 안 받았나.
+  bool get eventGiftReady {
+    final e = eventToday;
+    return e != null && state.species != null && !state.eventsClaimed.contains('${clock().year}-${e.id}');
+  }
+
+  /// 특별한 날 선물(씨앗)을 받는다. 받은 씨앗(이미 받았으면 0).
+  Future<int> claimEvent() async {
+    final e = eventToday;
+    if (e == null || !eventGiftReady) return 0;
+    state.eventsClaimed.add('${clock().year}-${e.id}');
+    state.seeds += e.seeds;
+    await _commit();
+    return e.seeds;
+  }
+
+  Future<void> setBirthday(String? mmdd) async {
+    state.birthday = mmdd;
+    await _commit();
   }
 
   // ---------- 열매 글귀 ----------

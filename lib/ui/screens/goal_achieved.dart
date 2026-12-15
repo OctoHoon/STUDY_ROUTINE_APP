@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../domain/events.dart';
 import '../../domain/species.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
@@ -124,6 +125,51 @@ Future<void> showGraduation(BuildContext context, {required Species species, req
       onStamp: () => SfxPlayer.play(Sfx.cheer),
       stampAt: 0.05,
       okKey: const Key('graduationOk'),
+    ),
+  );
+}
+
+/// 특별한 날(생일·기념일·명절) 선물.
+Future<void> showEventGift(BuildContext context, DayEvent e, int seeds, String petAsset) {
+  return showGeneralDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierLabel: e.title,
+    barrierColor: const Color(0xD0000000),
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (ctx, _, _) => _Celebrate(
+      builder: (t) {
+        final pop = Curves.elasticOut.transform((t / 0.35).clamp(0.0, 1.0));
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          Transform.scale(scale: 0.3 + 0.7 * pop, child: Text(e.emoji, style: const TextStyle(fontSize: 64))),
+          const SizedBox(height: 4),
+          Text(e.title,
+              key: const Key('eventTitle'),
+              style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          PixelImage(petAsset, size: 120),
+          const SizedBox(height: 8),
+          Container(
+            width: 290,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFAEA),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: inkColor, width: 2.5),
+            ),
+            child: Column(children: [
+              Text(e.line, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5, color: inkColor)),
+              if (seeds > 0) ...[
+                const SizedBox(height: 8),
+                Text('선물 씨앗 +$seeds', style: const TextStyle(fontSize: 15, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold)),
+              ],
+            ]),
+          ),
+        ]);
+      },
+      onStamp: () => SfxPlayer.play(Sfx.goal),
+      stampAt: 0.05,
+      okKey: const Key('eventOk'),
     ),
   );
 }

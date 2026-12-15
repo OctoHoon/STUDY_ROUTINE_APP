@@ -50,11 +50,29 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  bool _eventOpen = false;
+
+  /// 특별한 날(생일·기념일·명절)이면 한 번 선물 장면을 띄운다.
+  void _maybeEvent() {
+    final c = controller;
+    if (_eventOpen || !c.state.tutorialDone || !c.state.entered || !c.eventGiftReady) return;
+    _eventOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final e = c.eventToday;
+      if (!mounted || e == null) return;
+      final seeds = await c.claimEvent();
+      if (!mounted) return;
+      await showEventGift(context, e, seeds, petStageAsset(c.state.species!, c.stage));
+      _eventOpen = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final st = c.state;
     final species = st.species!;
+    _maybeEvent();
     final stage = c.stage;
     final next = species.nextThreshold(st.sunshine);
     final segs = c.todaySegments();

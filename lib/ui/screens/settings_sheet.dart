@@ -78,6 +78,15 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ),
               const Divider(),
               ListTile(
+                key: const Key('setBirthday'),
+                leading: const Icon(Icons.cake_outlined),
+                title: const Text('내 생일'),
+                subtitle: Text(c.state.birthday == null
+                    ? '알려 주면 그날 펫이 축하해 줘요 (기기에만 저장)'
+                    : '${int.parse(c.state.birthday!.substring(0, 2))}월 ${int.parse(c.state.birthday!.substring(3))}일'),
+                onTap: () => _pickBirthday(ctx, c),
+              ),
+              ListTile(
                 key: const Key('replayTutorial'),
                 leading: const Icon(Icons.help_outline),
                 title: const Text('새싹이 안내 다시 보기'),
@@ -195,4 +204,47 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
   if (ok != true) return;
   await c.restoreBackup(info);
   messenger..hideCurrentSnackBar()..showSnackBar(const SnackBar(content: Text('백업을 불러왔어요!')));
+}
+
+Future<void> _pickBirthday(BuildContext context, AppController c) async {
+  var m = c.state.birthday == null ? 1 : int.parse(c.state.birthday!.substring(0, 2));
+  var d = c.state.birthday == null ? 1 : int.parse(c.state.birthday!.substring(3));
+  const lastDay = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  final r = await showDialog<String>(
+    context: context,
+    builder: (dctx) => StatefulBuilder(
+      builder: (dctx, set) => AlertDialog(
+        title: const Text('내 생일'),
+        content: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          DropdownButton<int>(
+            key: const Key('birthMonth'),
+            value: m,
+            items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text('$i월'))],
+            onChanged: (v) => set(() {
+              m = v!;
+              if (d > lastDay[m - 1]) d = lastDay[m - 1];
+            }),
+          ),
+          const SizedBox(width: 12),
+          DropdownButton<int>(
+            key: const Key('birthDay'),
+            value: d,
+            items: [for (var i = 1; i <= lastDay[m - 1]; i++) DropdownMenuItem(value: i, child: Text('$i일'))],
+            onChanged: (v) => set(() => d = v!),
+          ),
+        ]),
+        actions: [
+          if (c.state.birthday != null) TextButton(onPressed: () => Navigator.pop(dctx, ''), child: const Text('지우기')),
+          TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('취소')),
+          FilledButton(
+            key: const Key('birthSave'),
+            onPressed: () => Navigator.pop(dctx, '${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}'),
+            child: const Text('저장'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (r == null) return;
+  await c.setBirthday(r.isEmpty ? null : r);
 }

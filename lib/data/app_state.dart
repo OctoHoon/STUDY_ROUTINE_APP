@@ -33,6 +33,9 @@ class AppState {
     Map<int, String>? roomThemes,
     Map<String, int>? fortunes,
     List<Map<String, String>>? goalsDone,
+    Set<String>? eventsClaimed,
+    this.birthday,
+    this.petSince,
     this.testMode = false,
     this.soundOn = true,
     this.musicOn = true,
@@ -59,7 +62,8 @@ class AppState {
         rooms = rooms ?? {startRoomId},
         roomThemes = roomThemes ?? {},
         fortunes = fortunes ?? {},
-        goalsDone = goalsDone ?? [];
+        goalsDone = goalsDone ?? [],
+        eventsClaimed = eventsClaimed ?? {};
 
   String? goal;
   Species? species;
@@ -115,6 +119,15 @@ class AppState {
 
   /// 이룬 목표들({goal, day}).
   final List<Map<String, String>> goalsDone;
+
+  /// 받은 특별한 날 선물('<연도>-<id>').
+  final Set<String> eventsClaimed;
+
+  /// 내 생일('MM-DD', 선택).
+  String? birthday;
+
+  /// 지금 펫을 처음 맞은 날('yyyy-MM-dd').
+  String? petSince;
 
   /// 시험용 탭을 보여 줄지(?test=1 로 켠다).
   bool testMode;
@@ -177,6 +190,9 @@ class AppState {
         'rooms': rooms.toList(),
         if (fortunes.isNotEmpty) 'fortunes': fortunes,
         if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
+        if (eventsClaimed.isNotEmpty) 'events': eventsClaimed.toList(),
+        if (birthday != null) 'birthday': birthday,
+        if (petSince != null) 'petSince': petSince,
         if (roomThemes.isNotEmpty) 'roomThemes': {for (final e in roomThemes.entries) '${e.key}': e.value},
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
@@ -243,6 +259,9 @@ class AppState {
                 if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
+      eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
+      birthday: j['birthday'] as String?,
+      petSince: j['petSince'] as String?,
       goalsDone: j['goalsDone'] == null
           ? null
           : [for (final e in (j['goalsDone'] as List)) (e as Map).map((k, v) => MapEntry(k as String, v as String))],

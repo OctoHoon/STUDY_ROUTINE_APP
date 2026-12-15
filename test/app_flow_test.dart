@@ -107,16 +107,24 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(HaruApp(controller: c));
-    await tester.tap(find.text('기록'));
-    await tester.pump();
+    await tester.tap(find.byKey(const Key('page-1')));
+    for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     expect(c.state.stamps, contains('2026-12-07'));
+    await tester.ensureVisible(find.byKey(const Key('day-2026-12-07')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('day-2026-12-07')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    for (var k = 0; k < 8; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text(t.title), findsWidgets);
     expect(find.text('40분'), findsWidgets);
     await tester.enterText(find.byKey(const Key('noteField')), '  단어 100개 외움  ');
     await tester.tap(find.byKey(const Key('saveNote')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    for (var k = 0; k < 8; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(c.noteOn('2026-12-07'), '단어 100개 외움');
     expect(find.byIcon(Icons.edit_note), findsOneWidget);
     // 저장 형식 호환: 다시 읽어도 일기가 남는다.

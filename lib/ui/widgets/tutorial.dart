@@ -13,6 +13,7 @@ class TutorialKeys {
   static final tasks = GlobalKey(debugLabel: 'tut-tasks');
   static final close = GlobalKey(debugLabel: 'tut-close');
   static final nav = GlobalKey(debugLabel: 'tut-nav');
+  static final pager = GlobalKey(debugLabel: 'tut-pager');
 }
 
 class TutorialStep {
@@ -30,8 +31,9 @@ List<TutorialStep> tutorialSteps(String petName) => [
       TutorialStep('기록한 시간은 하루 시계에 색칠돼.\n한 바퀴 다 채우면 오늘 목표 달성!', target: TutorialKeys.clock),
       TutorialStep('1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!', target: TutorialKeys.evolve),
       TutorialStep('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!', target: TutorialKeys.close),
+      TutorialStep('여기를 누르거나 아래를 옆으로 밀면\n달력과 지난 기록을 볼 수 있어.', target: TutorialKeys.pager),
       TutorialStep('씨앗으로 가구와 간식을 살 수 있어.\n내가 꽃을 피우면 새 알도 팔아!',
-          target: TutorialKeys.nav, navSlot: 2),
+          target: TutorialKeys.nav, navSlot: 1),
       const TutorialStep('그럼 첫 할 일부터 시작해 볼까?\n천천히 해도 괜찮아. 기다릴게!'),
     ];
 

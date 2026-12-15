@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:haru_sprout/ui/widgets/tutorial.dart';
 import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/species.dart';
@@ -31,13 +32,22 @@ void main() {
 
       await t.pumpWidget(HaruApp(controller: c));
       await t.pump(const Duration(milliseconds: 500));
-      for (final tab in ['기록', '상점', '도감', '집']) {
+      await t.tap(find.byKey(const Key('page-1')));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(t.takeException(), isNull, reason: '기록 칸');
+      await t.tap(find.byKey(const Key('page-0')));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      for (final tab in ['상점', '도감', '집']) {
         await t.tap(find.text(tab).last);
         await t.pump(const Duration(milliseconds: 500));
         expect(t.takeException(), isNull, reason: '$tab 탭');
       }
       // 할 일 편집
-      await t.dragUntilVisible(find.text('편집'), find.byType(Scrollable).first, const Offset(0, -150));
+      await t.dragUntilVisible(find.text('편집'), find.descendant(of: find.byKey(const Key('todayPage')), matching: find.byType(Scrollable)).first, const Offset(0, -150));
       await t.pump();
       await t.tap(find.text('편집'));
       await t.pump(const Duration(milliseconds: 500));
@@ -45,7 +55,7 @@ void main() {
       t.state<NavigatorState>(find.byType(Navigator).first).pop();
       await t.pump(const Duration(milliseconds: 500));
       // 설정 시트
-      await t.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await t.drag(find.descendant(of: find.byKey(const Key('todayPage')), matching: find.byType(Scrollable)).first, const Offset(0, 2000));
       await t.pump(const Duration(milliseconds: 300));
       await t.tap(find.byKey(const Key('settingsButton')));
       await t.pump(const Duration(milliseconds: 500));
@@ -53,9 +63,10 @@ void main() {
       await t.tapAt(const Offset(10, 10));
       await t.pump(const Duration(milliseconds: 500));
       // 하루 마감 시트 → 도장 쾅 → 축하
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await t.dragUntilVisible(find.byKey(TutorialKeys.close),
+          find.descendant(of: find.byKey(const Key('todayPage')), matching: find.byType(Scrollable)).first, const Offset(0, -100));
       await t.pump(const Duration(milliseconds: 300));
-      await t.tap(find.text('하루 마감').last);
+      await t.tap(find.byKey(TutorialKeys.close));
       for (var i = 0; i < 10; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
@@ -73,8 +84,12 @@ void main() {
       await t.tap(find.byKey(const Key('stampOk')));
       await t.pump(const Duration(milliseconds: 600));
       // 기록 탭 날짜 시트, 도감 시트, 상점 모든 탭
-      await t.tap(find.text('기록').last);
-      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.byKey(const Key('page-1')));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await t.ensureVisible(find.byKey(const Key('day-2026-12-07')));
+      await t.pump();
       await t.tap(find.byKey(const Key('day-2026-12-07')));
       await t.pump(const Duration(milliseconds: 600));
       expect(t.takeException(), isNull, reason: '날짜 시트');

@@ -15,9 +15,10 @@ import '../widgets/pet_sprite.dart';
 import '../widgets/room_stage.dart';
 import '../widgets/tutorial.dart';
 import 'day_close_sheet.dart';
+import 'records_screen.dart';
 
 /// 집 화면: 방, 하루 시계, 오늘 할 일 칩.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.controller,
@@ -29,6 +30,24 @@ class HomeScreen extends StatelessWidget {
 
   /// 꾸미기 버튼: 상점 탭으로 간다(없으면 꾸미기 화면을 띄움).
   final VoidCallback? onGoShop;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+/// 방은 위에 두고, 아래 칸만 '오늘'과 '기록'을 좌우로 넘긴다.
+class _HomeScreenState extends State<HomeScreen> {
+  final _pages = PageController();
+  int _page = 0;
+
+  AppController get controller => widget.controller;
+  VoidCallback get onGoTasks => widget.onGoTasks;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,90 +73,10 @@ class HomeScreen extends StatelessWidget {
       '출석 ${c.streak}일째',
     ].join(' · ');
 
-    return ListView(
+    final todayList = ListView(
+      key: const Key('todayPage'),
       padding: EdgeInsets.zero,
       children: [
-        Stack(
-          children: [
-            RoomStage(
-              key: TutorialKeys.room,
-              species: species,
-              stage: stage,
-              placements: st.placements,
-              roomAsset: c.roomTheme.asset,
-              motto: st.goal,
-              onMottoTap: () => _editGoal(context),
-              bubble: c.mood.line,
-              bubbleLines: petLines(ChatterContext(
-                mood: c.mood,
-                hour: c.clock().hour,
-                stage: stage,
-                lastStage: species.lastStage,
-                creditedToday: c.creditedToday,
-                goalMinutes: c.todayGoalMinutes,
-                tasksLeft: c.tasksLeftToday,
-                streak: c.streak,
-                canStamp: c.canStampToday,
-                snacksLeft: c.snacksLeftToday,
-                freeSnack: c.freeSnackReady,
-              )),
-              greetLine: c.takeGreeting(),
-              interactive: true,
-              mood: switch (c.mood) {
-                Mood.missedYou || Mood.sulky => 'sulk',
-                Mood.happy when c.creditedToday >= c.todayGoalMinutes && c.todayGoalMinutes > 0 => 'cheer',
-                _ => null,
-              },
-              sleeping: c.petSleepingNow,
-              skyClock: c.clock,
-              wall: st.wall,
-              roomId: st.room,
-            ),
-            Positioned(
-              left: 6,
-              bottom: 6,
-              child: IconButton(
-                key: const Key('soundToggle'),
-                tooltip: st.soundOn || st.musicOn ? '소리 모두 끄기' : '소리 켜기',
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xCCFFFBF2),
-                  side: const BorderSide(color: inkColor, width: 2),
-                ),
-                // 효과음과 배경음을 한꺼번에 끄고 켠다(따로는 설정에서).
-                onPressed: () async {
-                  final on = !(st.soundOn || st.musicOn);
-                  await c.setSound(on);
-                  await c.setMusic(on: on);
-                  SfxPlayer.enabled = on;
-                  SfxPlayer.play(Sfx.tap);
-                },
-                icon: Icon(
-                  st.soundOn || st.musicOn ? Icons.volume_up : Icons.volume_off,
-                  size: 18,
-                  color: inkColor,
-                ),
-              ),
-            ),
-            Positioned(
-              left: 54,
-              bottom: 6,
-              child: IconButton(
-                key: const Key('settingsButton'),
-                tooltip: '설정',
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xCCFFFBF2),
-                  side: const BorderSide(color: inkColor, width: 2),
-                ),
-                onPressed: () {
-                  SfxPlayer.play(Sfx.tap);
-                  showSettingsSheet(context, c);
-                },
-                icon: const Icon(Icons.settings, size: 18, color: inkColor),
-              ),
-            ),
-          ],
-        ),
-        Container(height: 2, color: inkColor),
         // 펫 이름·재화 한 줄, 그 아래 진화 막대를 화면 폭 그대로.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -299,6 +238,104 @@ class HomeScreen extends StatelessWidget {
           }),
         ),
         const SizedBox(height: 16),
+      ],
+    );
+    return Column(
+      children: [
+        Stack(
+          children: [
+            RoomStage(
+              key: TutorialKeys.room,
+              species: species,
+              stage: stage,
+              placements: st.placements,
+              roomAsset: c.roomTheme.asset,
+              motto: st.goal,
+              onMottoTap: () => _editGoal(context),
+              bubble: c.mood.line,
+              bubbleLines: petLines(ChatterContext(
+                mood: c.mood,
+                hour: c.clock().hour,
+                stage: stage,
+                lastStage: species.lastStage,
+                creditedToday: c.creditedToday,
+                goalMinutes: c.todayGoalMinutes,
+                tasksLeft: c.tasksLeftToday,
+                streak: c.streak,
+                canStamp: c.canStampToday,
+                snacksLeft: c.snacksLeftToday,
+                freeSnack: c.freeSnackReady,
+              )),
+              greetLine: c.takeGreeting(),
+              interactive: true,
+              mood: switch (c.mood) {
+                Mood.missedYou || Mood.sulky => 'sulk',
+                Mood.happy when c.creditedToday >= c.todayGoalMinutes && c.todayGoalMinutes > 0 => 'cheer',
+                _ => null,
+              },
+              sleeping: c.petSleepingNow,
+              skyClock: c.clock,
+              wall: st.wall,
+              roomId: st.room,
+            ),
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: IconButton(
+                key: const Key('soundToggle'),
+                tooltip: st.soundOn || st.musicOn ? '소리 모두 끄기' : '소리 켜기',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xCCFFFBF2),
+                  side: const BorderSide(color: inkColor, width: 2),
+                ),
+                // 효과음과 배경음을 한꺼번에 끄고 켠다(따로는 설정에서).
+                onPressed: () async {
+                  final on = !(st.soundOn || st.musicOn);
+                  await c.setSound(on);
+                  await c.setMusic(on: on);
+                  SfxPlayer.enabled = on;
+                  SfxPlayer.play(Sfx.tap);
+                },
+                icon: Icon(
+                  st.soundOn || st.musicOn ? Icons.volume_up : Icons.volume_off,
+                  size: 18,
+                  color: inkColor,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 54,
+              bottom: 6,
+              child: IconButton(
+                key: const Key('settingsButton'),
+                tooltip: '설정',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xCCFFFBF2),
+                  side: const BorderSide(color: inkColor, width: 2),
+                ),
+                onPressed: () {
+                  SfxPlayer.play(Sfx.tap);
+                  showSettingsSheet(context, c);
+                },
+                icon: const Icon(Icons.settings, size: 18, color: inkColor),
+              ),
+            ),
+          ],
+        ),
+        Container(height: 2, color: inkColor),
+        _PageSwitch(
+          key: TutorialKeys.pager,
+          index: _page,
+          onTap: (i) => _pages.animateToPage(i, duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
+        ),
+        Expanded(
+          child: PageView(
+            key: const Key('homePager'),
+            controller: _pages,
+            onPageChanged: (i) => setState(() => _page = i),
+            children: [todayList, RecordsScreen(controller: c)],
+          ),
+        ),
       ],
     );
   }
@@ -515,6 +552,54 @@ class _CatBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// '오늘 | 기록' 전환 막대. 눌러도 되고 아래 칸을 옆으로 밀어도 된다.
+class _PageSwitch extends StatelessWidget {
+  const _PageSwitch({super.key, required this.index, required this.onTap});
+  final int index;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget seg(int i, String label, IconData icon) {
+      final on = index == i;
+      return Expanded(
+        child: GestureDetector(
+          key: Key('page-$i'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            SfxPlayer.play(Sfx.tap);
+            onTap(i);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFFFFD24A) : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: on ? Border.all(color: inkColor, width: 2) : null,
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF8A7A6A)),
+              const SizedBox(width: 4),
+              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF8A7A6A))),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      color: const Color(0xFFFFF6DA),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Row(children: [
+        seg(0, '오늘', Icons.wb_sunny_outlined),
+        const SizedBox(width: 8),
+        seg(1, '기록', Icons.calendar_month_outlined),
+      ]),
     );
   }
 }

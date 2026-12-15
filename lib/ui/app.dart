@@ -8,7 +8,6 @@ import 'widgets/tutorial.dart';
 import 'screens/dex_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/records_screen.dart';
 import 'screens/tasks_screen.dart';
 import 'screens/test_screen.dart';
 import 'screens/timer_screen.dart';
@@ -156,9 +155,8 @@ class _MainShellState extends State<MainShell> {
               onGoTasks: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => TasksScreen(controller: c, pushed: true),
                   )),
-              onGoShop: () => setState(() => _index = 2),
+              onGoShop: () => setState(() => _index = 1),
             ),
-      RecordsScreen(controller: c),
       DecorateScreen(controller: c, embedded: true),
       DexScreen(controller: c),
       if (c.state.testMode) TestScreen(controller: c),
@@ -182,7 +180,6 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(active ? Icons.timer_outlined : Icons.home_outlined),
               selectedIcon: Icon(active ? Icons.timer : Icons.home),
               label: active ? '기록 중' : '집'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: '기록'),
           NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: '상점'),
           NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '도감'),
           if (c.state.testMode)
@@ -199,7 +196,7 @@ class _MainShellState extends State<MainShell> {
           type: MaterialType.transparency,
           child: TutorialOverlay(
             steps: tutorialSteps(c.state.petName ?? ''),
-            navCount: c.state.testMode ? 5 : 4,
+            navCount: c.state.testMode ? 4 : 3,
             onDone: () => c.setTutorialDone(true),
           ),
         ),

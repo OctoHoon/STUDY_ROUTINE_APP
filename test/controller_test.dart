@@ -19,6 +19,28 @@ void main() {
     await c.onboard(goal: '합격하기', species: Species.rabbit, petName: '');
   });
 
+  test('백업 파일로 내보낸 뒤 새로 깐 앱에서 그대로 되살린다', () async {
+    final task = c.state.tasks.first;
+    await c.start(task.id);
+    now = now.add(const Duration(minutes: 40));
+    await c.stop();
+    await c.start(task.id); // 진행 중 기록은 백업에서 되살리지 않는다.
+    final text = c.exportBackup();
+
+    final c2 = AppController(storage: MemoryStorage(), clock: () => now);
+    await c2.load();
+    expect(c2.readBackup('{"hello":1}'), isNull);
+    expect(c2.readBackup('그냥 글'), isNull);
+    final info = c2.readBackup(text)!;
+    expect(info.minutes, 40);
+    expect(info.pet, contains('토끼'));
+    await c2.restoreBackup(info);
+    expect(c2.state.seeds, c.state.seeds);
+    expect(c2.state.sessions.length, 1);
+    expect(c2.state.active, isNull);
+    expect(c2.state.goal, '합격하기');
+  });
+
   test('시작하면 기본 할 일 2개와 종 이름이 들어간다', () {
     expect(c.state.tasks.length, 2);
     expect(c.state.petName, '토끼');

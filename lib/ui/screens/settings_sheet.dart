@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:convert';
 
@@ -108,10 +108,41 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                   }
                 },
               ),
+              ListTile(
+                key: const Key('backupMake'),
+                leading: const Icon(Icons.save_alt),
+                title: const Text('백업 파일 만들기'),
+                subtitle: const Text('펫·씨앗·기록·방을 모두 파일 하나에 담아요. 파일 앱이나 메일에 저장해 두세요.'),
+                onTap: () async {
+                  final name = c.backupFileName;
+                  try {
+                    await SharePlus.instance.share(ShareParams(
+                      files: [XFile.fromData(utf8.encode(c.exportBackup()), mimeType: 'application/json', name: name)],
+                      fileNameOverrides: [name],
+                      subject: '하루새싹 백업',
+                    ));
+                  } catch (e) {
+                    debugPrint('백업 실패: $e');
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('백업 파일을 못 만들었어요.')));
+                    }
+                  }
+                },
+              ),
+              ListTile(
+                key: const Key('backupLoad'),
+                leading: const Icon(Icons.restore),
+                title: const Text('백업 불러오기'),
+                subtitle: const Text('백업 파일로 되돌려요. 지금 기록은 백업 내용으로 바뀌어요.'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  pickAndRestoreBackup(context, c);
+                },
+              ),
               const ListTile(
                 leading: Icon(Icons.cloud_outlined),
-                title: Text('백업'),
-                subtitle: Text('기록은 이 휴대폰에 저장되고, 아이폰 iCloud 백업이 켜져 있으면 함께 백업돼요.'),
+                title: Text('자동 백업'),
+                subtitle: Text('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.'),
               ),
             ]),
           ),
@@ -119,4 +150,49 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
       },
     ),
   );
+}
+
+/// 백업 파일을 골라 요약을 보여 주고, 확인하면 되살린다.
+Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future<String?> Function()? pick}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  String? text;
+  try {
+    text = await (pick ??
+        () async {
+          final f = await FilePicker.pickFile(type: FileType.any);
+          if (f == null) return null;
+          return utf8.decode(await f.readAsBytes(), allowMalformed: true);
+        })();
+  } catch (e) {
+    debugPrint('파일 고르기 실패: $e');
+  }
+  if (text == null) return;
+  final info = c.readBackup(text);
+  if (info == null) {
+    messenger..hideCurrentSnackBar()..showSnackBar(const SnackBar(content: Text('하루새싹 백업 파일이 아니에요.')));
+    return;
+  }
+  if (!context.mounted) return;
+  String d(DateTime t) => '${t.year}.${t.month}.${t.day} ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dctx) => AlertDialog(
+      title: const Text('이 백업으로 되돌릴까요?'),
+      content: Text([
+        if (info.at != null) '만든 때: ${d(info.at!)}',
+        if (info.pet != null) '펫: ${info.pet}',
+        '도장 ${info.days}개 · 기록 ${info.minutes ~/ 60}시간 ${info.minutes % 60}분',
+        '씨앗 ${info.seeds}',
+        '',
+        '지금 앱의 기록은 이 백업 내용으로 바뀌어요.',
+      ].join('\n')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('그만두기')),
+        FilledButton(key: const Key('backupConfirm'), onPressed: () => Navigator.pop(dctx, true), child: const Text('되돌리기')),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  await c.restoreBackup(info);
+  messenger..hideCurrentSnackBar()..showSnackBar(const SnackBar(content: Text('백업을 불러왔어요!')));
 }

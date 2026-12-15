@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../domain/branch.dart';
@@ -460,6 +462,52 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  /// 앱 전체를 한 파일(JSON)로. 휴대폰을 바꾸거나 앱을 다시 깔 때 되살리는 용도.
+  String exportBackup() {
+    final now = clock();
+    return const JsonEncoder.withIndent(' ').convert({
+      'app': 'haru_sprout',
+      'kind': 'backup',
+      'v': 1,
+      'at': now.toIso8601String(),
+      'state': jsonDecode(state.toJsonString()),
+    });
+  }
+
+  String get backupFileName => 'haru-sprout-backup-$todayKey.json';
+
+  /// 백업 파일을 읽어 미리 보기용 요약을 준다. 하루새싹 백업이 아니면 null.
+  BackupInfo? readBackup(String text) {
+    try {
+      final j = jsonDecode(text);
+      if (j is! Map<String, dynamic> || j['app'] != 'haru_sprout' || j['state'] is! Map) return null;
+      final st = AppState.fromJsonString(jsonEncode(j['state']));
+      final minutes = st.sessions.fold<int>(0, (a, s) => a + s.creditedMinutes);
+      return BackupInfo(
+        at: DateTime.tryParse('${j['at']}'),
+        pet: st.species == null
+            ? null
+            : '${st.petName ?? st.species!.label} (${st.species!.names[st.species!.stageFor(st.sunshine).clamp(0, st.species!.names.length - 1)]})',
+        days: st.stamps.length,
+        minutes: minutes,
+        seeds: st.seeds,
+        state: st,
+      );
+    } catch (e) {
+      debugPrint('백업 읽기 실패: $e');
+      return null;
+    }
+  }
+
+  /// 백업으로 지금 상태를 통째로 바꾼다. 진행 중이던 기록은 버린다(시간이 엉키지 않게).
+  Future<void> restoreBackup(BackupInfo b) async {
+    final st = b.state;
+    st.active = null;
+    state = st;
+    autoStamped = await stampMissedDays();
+    await _commit();
+  }
+
   /// 기록을 표 형식(CSV)으로. 엑셀·스프레드시트에서 바로 열린다.
   String exportCsv() {
     String q(String v) => '"${v.replaceAll('"', '""')}"';
@@ -760,4 +808,15 @@ class AppController extends ChangeNotifier {
     await _commit();
     return true;
   }
+}
+
+/// 백업 파일 요약(불러오기 전에 보여 준다).
+class BackupInfo {
+  BackupInfo({this.at, this.pet, required this.days, required this.minutes, required this.seeds, required this.state});
+  final DateTime? at;
+  final String? pet;
+  final int days;
+  final int minutes;
+  final int seeds;
+  final AppState state;
 }

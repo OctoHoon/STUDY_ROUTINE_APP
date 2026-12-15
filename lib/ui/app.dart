@@ -77,7 +77,12 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
         : pickBgm(
             recording: st.active != null,
             sleeping: c.petSleepingNow,
-            recordingExercise: st.active != null && c.taskById(st.active!.taskId)?.category == TaskCategory.exercise));
+            activity: switch (st.active == null ? null : c.taskById(st.active!.taskId)?.category) {
+              TaskCategory.exercise => Bgm.workout,
+              TaskCategory.hobby => Bgm.hobby,
+              TaskCategory.life => Bgm.life,
+              _ => Bgm.study,
+            }));
   }
 
   @override

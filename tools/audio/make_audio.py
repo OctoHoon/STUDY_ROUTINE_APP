@@ -407,16 +407,81 @@ def workout_track():
     x = norm(lp_fast(x, 9000), 1.0)
     return norm(np.tanh(2.0 * x), 0.62)  # 킥이 튀지 않게 살짝 눌러 다른 곡과 크기를 맞춤
 
+def pluck(n, dur, vol):
+    """우쿨렐레 비슷한 뜯는 소리: 배음 많은 짧은 소리가 빨리 사라짐."""
+    f = hz(n); L = int((dur + 0.3) * SR); t = np.arange(L) / SR
+    w = sum((0.6 ** k) * np.sin(2 * np.pi * f * (k + 1) * t) * np.exp(-t * (4 + 3 * k)) for k in range(5))
+    a = np.minimum(1, t / 0.003)
+    return vol * w * a * env(L, a=0.002, d=0.4, s=0.2, r=0.2, hold=dur)
+
+def hobby_track():
+    """취미: 통통 튀는 우쿨렐레풍 뜯는 소리 + 휘파람 같은 멜로디 + 가벼운 손뼉. 104BPM, G장조."""
+    bpm = 104; b = 60 / bpm; bar = 4 * b
+    prog = [('G2', ['G3', 'B3', 'D4', 'G4']), ('E2', ['E3', 'G3', 'B3', 'E4']), ('C3', ['C4', 'E4', 'G4', 'C5']), ('D3', ['D4', 'F#4', 'A4', 'D5'])] * 4
+    strum = [0, 0.75, 1.5, 2, 2.75, 3.5]  # 박 위치
+    mel = [
+        [(0, 'B5', 1), (1, 'D6', 0.5), (1.5, 'B5', 0.5), (2, 'G5', 1.5)], [(0, 'E5', 0.5), (0.5, 'G5', 0.5), (1, 'B5', 1), (2.5, 'A5', 1)],
+        [(0, 'G5', 1), (1, 'E5', 0.5), (1.5, 'G5', 0.5), (2, 'C6', 1.5)], [(0, 'A5', 1), (1, 'F#5', 1), (2, 'D5', 1.5)],
+    ]
+    L = int(len(prog) * bar * SR); buf = np.zeros(L + SR * 2); perc = np.zeros_like(buf)
+    for i, (root, ch) in enumerate(prog):
+        t0 = i * bar
+        for k, at in enumerate(strum):
+            for j, n in enumerate(ch if k % 2 == 0 else ch[::-1]):
+                place(buf, pluck(n, b * 0.5, 0.06), t0 + at * b + j * 0.012)
+        place(buf, note('tri', root, b * 0.9, 0.22, d=0.3, s=0.5), t0)
+        place(buf, note('tri', root, b * 0.9, 0.18, d=0.3, s=0.5), t0 + 2 * b)
+        if i >= 4:
+            for at, n, ln in mel[i % 4]:
+                place(buf, note('sine', n, ln * b * 0.9, 0.12, a=0.03, d=0.4, s=0.7, r=0.1, vib=0.35), t0 + at * b)
+        for k in (1, 3):
+            nz = rng.standard_normal(int(0.08 * SR)) * env(int(0.08 * SR), a=0.001, d=0.02, s=0, r=0.03)
+            place(perc, 0.22 * lp_fast(nz, 5000), t0 + k * b)
+        for k in range(8): place(perc, hat(0.035), t0 + k * b / 2)
+    x = finish_loop(reverb(buf, 1.0, 0.2, seed=5), L) + finish_loop(perc, L)
+    return norm(lp_fast(x, 8000), 0.58)
+
+def life_track():
+    """생활(청소·정리 등): 경쾌한 행진풍 도트 곡. 112BPM, D장조, 통통 베이스 + 마림바 같은 소리."""
+    bpm = 112; b = 60 / bpm; bar = 4 * b
+    prog = [('D3', ['D5', 'F#5', 'A5']), ('A2', ['C#5', 'E5', 'A5']), ('B2', ['B4', 'D5', 'F#5']), ('G2', ['B4', 'D5', 'G5'])] * 4
+    lead = [['A5', 'F#5', 'A5', 'D6', 'C#6', 'B5', 'A5', None], ['E5', 'A5', 'C#6', 'E6', 'D6', 'C#6', 'A5', None],
+            ['F#5', 'D5', 'F#5', 'B5', 'A5', 'F#5', 'D5', None], ['G5', 'B5', 'D6', 'B5', 'A5', None, 'A5', None]]
+    L = int(len(prog) * bar * SR); buf = np.zeros(L + SR * 2); drums = np.zeros_like(buf)
+    for i, (root, ch) in enumerate(prog):
+        t0 = i * bar
+        for k in range(4):  # 통통 베이스: 근음-5도
+            n = root if k % 2 == 0 else ch[2][:-1] + str(int(ch[2][-1]) - 2)
+            place(buf, note('tri', n, b * 0.5, 0.3, d=0.12, s=0.3), t0 + k * b)
+        for k in range(4):  # 뒷박 화음(마림바)
+            for n in ch:
+                place(buf, note('bell', n, b * 0.2, 0.04, d=0.1, s=0.05, r=0.1), t0 + k * b + b / 2)
+        if i >= 4:
+            for k, n in enumerate(lead[i % 4]):
+                if n:
+                    place(buf, note('square', n, b / 2 * 0.7, 0.07, d=0.1, s=0.4, duty=0.25), t0 + k * b / 2)
+                    place(buf, note('bell', n, b / 2 * 0.7, 0.1, d=0.2, s=0.1), t0 + k * b / 2)
+        place(drums, kick(0.6), t0); place(drums, kick(0.6), t0 + 2 * b)
+        place(drums, snare(0.3), t0 + b); place(drums, snare(0.3), t0 + 3 * b)
+        for k in range(8): place(drums, hat(0.05), t0 + k * b / 2)
+    x = finish_loop(reverb(buf, 0.9, 0.18, seed=6), L) + finish_loop(drums, L)
+    x = norm(lp_fast(x, 8500), 1.0)
+    return norm(np.tanh(1.6 * x), 0.58)
+
 def make_v2():
     # 12-15 사용자: 집 음악은 처음(v1 도트풍) 곡이 더 좋다 → 집은 v1 유지, 나머지는 v2.
     day_track()
     write_m4a('night', lofi_night())
     write_m4a('study', study_track())
     write_m4a('workout', workout_track())
+    write_m4a('hobby', hobby_track())
+    write_m4a('life', life_track())
 
 if __name__ == '__main__':
     which = sys.argv[1:] or ['v2', 'sfx']
     if 'v2' in which: make_v2()
+    if 'acts' in which:
+        write_m4a('hobby', hobby_track()); write_m4a('life', life_track())
     if 'day' in which: day_track()
     if 'night' in which: night_track()
     if 'focus' in which: focus_track()

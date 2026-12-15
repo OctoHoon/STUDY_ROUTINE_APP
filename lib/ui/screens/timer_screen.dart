@@ -98,24 +98,23 @@ class _TimerScreenState extends State<TimerScreen> {
                 roomAsset: c.roomTheme.asset,
                 activity: cat,
                 bubble: _bubbleFor(cat)),
-            // 기록 중에도 소리를 바로 끌 수 있게(효과음·배경음 함께).
+            // 기록 중에도 음악을 바로 끌 수 있게.
             Positioned(
               left: 6,
               bottom: 6,
               child: IconButton(
                 key: const Key('timerSoundToggle'),
-                tooltip: c.state.soundOn || c.state.musicOn ? '소리 모두 끄기' : '소리 켜기',
+                tooltip: c.state.focusMusicOn ? '활동 음악 끄기' : '활동 음악 켜기',
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xCCFFFBF2),
                   side: const BorderSide(color: inkColor, width: 2),
                 ),
+                // 기록 중 음악만 끄고 켠다(집 음악 설정은 그대로). 음악 전체가 꺼져 있으면 함께 켠다.
                 onPressed: () async {
-                  final on = !(c.state.soundOn || c.state.musicOn);
-                  await c.setSound(on);
-                  await c.setMusic(on: on);
-                  SfxPlayer.enabled = on;
+                  final on = !(c.state.focusMusicOn && c.state.musicOn);
+                  await c.setMusic(focus: on, on: on ? true : null);
                 },
-                icon: Icon(c.state.soundOn || c.state.musicOn ? Icons.volume_up : Icons.volume_off, size: 18, color: inkColor),
+                icon: Icon(c.state.focusMusicOn && c.state.musicOn ? Icons.music_note : Icons.music_off, size: 18, color: inkColor),
               ),
             ),
           ]),

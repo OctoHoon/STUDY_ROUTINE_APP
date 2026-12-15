@@ -12,11 +12,17 @@ enum Bgm {
   /// 밤·펫이 잘 때: 드럼 없는 느린 피아노.
   night,
 
-  /// 공부·취미·생활 기록 중: 아주 잔잔한 피아노.
+  /// 공부 기록 중: 아주 잔잔한 피아노.
   study,
 
   /// 운동 기록 중: 신나는 도트풍 댄스.
   workout,
+
+  /// 취미 기록 중: 통통 튀는 우쿨렐레풍.
+  hobby,
+
+  /// 생활(청소·정리 등) 기록 중: 경쾌한 행진풍.
+  life,
 }
 
 /// 배경음은 한 곡씩 반복한다. 다른 앱 음악(유튜브·멜론 등)을 끊지 않고 함께 나오며,
@@ -26,8 +32,14 @@ class MusicPlayer {
 
   static bool enabled = true;
 
-  /// 기록 중에도 활동 음악을 틀지(기본 꺼짐: 활동할 땐 조용하게).
-  static bool focusOn = false;
+  /// 기록 중 활동 음악을 틀지(기본 켜짐, 기록 화면 버튼·설정에서 끔).
+  static bool _focusOn = true;
+  static bool get focusOn => _focusOn;
+  static set focusOn(bool on) {
+    if (_focusOn == on) return;
+    _focusOn = on;
+    _apply();
+  }
 
   static const volume = 0.32;
   static final bool _testing = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -115,7 +127,7 @@ class MusicPlayer {
 
   static Bgm? _targetTrack() {
     final b = enabled && !_paused ? _want : null;
-    if ((b == Bgm.study || b == Bgm.workout) && !focusOn) return null;
+    if (b != null && b != Bgm.day && b != Bgm.night && !_focusOn) return null;
     return b;
   }
 
@@ -172,6 +184,6 @@ class MusicPlayer {
   }
 }
 
-/// 지금 상태에 맞는 곡을 고른다. [recordingExercise]는 기록 중일 때만 의미가 있다.
-Bgm pickBgm({required bool recording, required bool sleeping, bool recordingExercise = false}) =>
-    recording ? (recordingExercise ? Bgm.workout : Bgm.study) : (sleeping ? Bgm.night : Bgm.day);
+/// 지금 상태에 맞는 곡을 고른다. 기록 중이면 [activity] 곡(없으면 공부 곡).
+Bgm pickBgm({required bool recording, required bool sleeping, Bgm? activity}) =>
+    recording ? (activity ?? Bgm.study) : (sleeping ? Bgm.night : Bgm.day);

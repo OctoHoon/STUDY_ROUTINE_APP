@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -121,6 +122,12 @@ class _RoomStageState extends State<RoomStage> {
   int _frame = 0;
   bool _moving = false;
   String _walkDir = 'walk_east';
+  bool _walkLeft = false;
+
+  /// 할 일이 없을 때 방 안을 돌아다니는 자리(방 그림 좌표, 발 위치).
+  Offset? _wander;
+  Timer? _wanderTimer;
+  final _rand = math.Random();
 
   /// 돌리지 않았을 때 펫이 왼쪽을 봐야 하는 가구.
   static const _facesLeft = {'treadmill'};
@@ -133,7 +140,7 @@ class _RoomStageState extends State<RoomStage> {
   }
 
   _Spot _spotFor(TaskCategory? a, bool sleeping, List<Placement> ps) {
-    final idle = _Spot(cellCenter(3, 3), null, 'south');
+    final idle = _Spot(_wander ?? cellCenter(3, 3), null, 'south');
     if (a != null) {
       final p = _find(ps, roleFor(a));
       final anim = switch (a) {
@@ -188,6 +195,38 @@ class _RoomStageState extends State<RoomStage> {
     _frames = Timer.periodic(const Duration(milliseconds: 120), (_) {
       if (mounted) setState(() => _frame++);
     });
+    _wanderTimer = Timer.periodic(const Duration(seconds: 5), (_) => _maybeWander());
+  }
+
+  /// 쉬는 중이면 가끔 빈 칸으로 한두 칸 걸어간다. 알·잠·할 일 중에는 가만히 있는다.
+  void _maybeWander() {
+    final w = widget;
+    if (!mounted || _moving || !w.showPet || w.activity != null || w.sleeping) return;
+    if (w.stage == 0 || !hasAnim(w.species, w.stage, 'walk_east')) return;
+    if (_rand.nextDouble() < 0.35) return;
+    final taken = <(int, int)>{
+      for (final p in w.placements)
+        if (!p.item.flat) ...p.cells,
+    };
+    final here = _wander ?? cellCenter(3, 3);
+    final free = <Offset>[
+      for (var c = 0; c < roomCols; c++)
+        for (var r = 0; r < roomRows; r++)
+          if (!taken.contains((c, r)) && (cellCenter(c, r) - here).distance > 8 && (cellCenter(c, r) - here).distance < 100)
+            cellCenter(c, r),
+    ];
+    if (free.isEmpty) return;
+    final to = free[_rand.nextInt(free.length)];
+    setState(() {
+      _walkDir = to.dy > here.dy + 4 ? 'walk_south' : 'walk_east';
+      _walkLeft = to.dx < here.dx;
+      _wander = to;
+      _moving = true;
+    });
+    _arrive?.cancel();
+    _arrive = Timer(_walk, () {
+      if (mounted) setState(() => _moving = false);
+    });
   }
 
   @override
@@ -197,6 +236,7 @@ class _RoomStageState extends State<RoomStage> {
     final to = _target;
     if (from != to) {
       _walkDir = to.pos.dy > from.pos.dy ? 'walk_south' : 'walk_east';
+      _walkLeft = to.pos.dx < from.pos.dx;
       _moving = true;
       _arrive?.cancel();
       _arrive = Timer(_walk, () {
@@ -209,6 +249,7 @@ class _RoomStageState extends State<RoomStage> {
   void dispose() {
     _frames?.cancel();
     _arrive?.cancel();
+    _wanderTimer?.cancel();
     super.dispose();
   }
 
@@ -314,8 +355,13 @@ class _RoomStageState extends State<RoomStage> {
                 top: petTop,
                 child: IgnorePointer(
                   child: Transform.flip(
-                    flipX: t.mirror && !_moving,
-                    child: PixelImage(asset, size: petSize),
+                    flipX: _moving ? _walkLeft : t.mirror,
+                    // 가만히 서 있을 때는 숨 쉬듯 살짝 부풀었다 줄어든다.
+                    child: Transform.scale(
+                      scaleY: _moving || t.anim != null ? 1 : 1 + 0.03 * math.sin(_frame * math.pi / 9),
+                      alignment: Alignment.bottomCenter,
+                      child: PixelImage(asset, size: petSize),
+                    ),
                   ),
                 ),
               ),

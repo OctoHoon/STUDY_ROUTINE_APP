@@ -102,6 +102,12 @@ flutter:
     - assets/pets/penguin/s3/
     - assets/pets/penguin/s4/
     - assets/pets/penguin/s5/
+    - assets/pets/bear/
+    - assets/pets/bear/s1/
+    - assets/pets/bear/s2/
+    - assets/pets/bear/s3/
+    - assets/pets/bear/s4/
+    - assets/pets/bear/s5/
     - assets/pets/sprout/
     - assets/pets/sprout/s1/
     - assets/pets/sprout/s2/

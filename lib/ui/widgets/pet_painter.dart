@@ -35,6 +35,8 @@ class PetPainter extends CustomPainter {
     Species.jelly: Color(0xFFE3D4F7),
     Species.reindeer: Color(0xFFE0B98F),
     Species.penguin: Color(0xFFCFD8E6),
+    Species.bear: Color(0xFFE2B27F),
+    Species.sprout: Color(0xFFB8DE8C),
   };
 
   @override

@@ -11,6 +11,8 @@ enum Species {
   jelly('해파리', '어려움', 2.5, starter: false),
   reindeer('루돌프', '보통', 1.5, starter: false),
   penguin('펭귄', '쉬움', 1.0, starter: false),
+  // 12-15 사용자 스케치로 만든 공주 곰돌이.
+  bear('곰돌이', '보통', 1.5, starter: false),
   // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
   sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['씨앗', '새싹', '꽃']);
 

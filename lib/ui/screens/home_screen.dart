@@ -74,6 +74,8 @@ class HomeScreen extends StatelessWidget {
               },
               sleeping: c.petSleepingNow,
               skyClock: c.clock,
+              wall: st.wall,
+              roomId: st.room,
             ),
             Positioned(
               left: 6,

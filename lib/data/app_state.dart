@@ -24,6 +24,7 @@ class AppState {
     Map<String, int>? dex,
     Map<String, int>? snackLog,
     Map<String, Map<String, dynamic>>? parked,
+    Map<String, String>? wall,
     List<Placement>? placements,
     this.testMode = false,
     this.soundOn = true,
@@ -39,6 +40,7 @@ class AppState {
         vacations = vacations ?? {},
         feedbackDays = feedbackDays ?? {},
         notes = notes ?? {},
+        wall = wall ?? {},
         owned = owned ?? starterOwned(),
         dex = dex ?? {},
         snackLog = snackLog ?? {},
@@ -99,6 +101,9 @@ class AppState {
   /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
   bool tutorialDone;
 
+  /// 벽 장식: 자리 id(L1·R2 등) → 벽 장식 id.
+  final Map<String, String> wall;
+
   /// 지금 쓰는 방 테마 id.
   String room;
 
@@ -129,6 +134,7 @@ class AppState {
         if (dex.isNotEmpty) 'dex': dex,
         if (snackLog.isNotEmpty) 'snacks': snackLog,
         if (parked.isNotEmpty) 'parked': parked,
+        if (wall.isNotEmpty) 'wall': wall,
         'placements': placements.map((p) => p.toJson()).toList(),
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
@@ -167,6 +173,7 @@ class AppState {
       parked: ((j['parked'] as Map?) ?? {})
           .map((k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map))),
       dex: ((j['dex'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
+      wall: ((j['wall'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as String)),
       soundOn: (j['sound'] as bool?) ?? true,
       musicOn: (j['music'] as bool?) ?? true,
       // 12-15 사용자: 활동 중에도 음악은 나오되 끌 수 있게 → 기본 켜짐(예전 키는 버림).

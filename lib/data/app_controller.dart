@@ -7,6 +7,7 @@ import '../domain/mood.dart';
 import '../domain/snacks.dart';
 import '../domain/rules.dart';
 import '../domain/species.dart';
+import '../domain/wall.dart';
 import 'app_state.dart';
 import 'storage.dart';
 
@@ -499,6 +500,39 @@ class AppController extends ChangeNotifier {
     state.owned.add(itemId);
     await _commit();
     return true;
+  }
+
+  // ---------- 벽 장식 ----------
+  bool ownsWall(WallItem w) => state.owned.contains(w.ownKey);
+
+  Future<bool> buyWall(String id) async {
+    final w = wallItemById(id);
+    if (w == null || ownsWall(w) || state.seeds < w.price) return false;
+    state.seeds -= w.price;
+    state.owned.add(w.ownKey);
+    await _commit();
+    return true;
+  }
+
+  /// [slot] 자리에 건다. 같은 장식이 다른 자리에 걸려 있으면 옮긴다.
+  Future<void> hangWall(String id, String slot) async {
+    final w = wallItemById(id);
+    if (w == null || !ownsWall(w)) return;
+    state.wall.removeWhere((_, v) => v == id);
+    state.wall[slot] = id;
+    await _commit();
+  }
+
+  Future<void> takeDownWall(String id) async {
+    state.wall.removeWhere((_, v) => v == id);
+    await _commit();
+  }
+
+  String? wallSlotOf(String id) {
+    for (final e in state.wall.entries) {
+      if (e.value == id) return e.key;
+    }
+    return null;
   }
 
   // ---------- 알 상점·펫 바꾸기 ----------

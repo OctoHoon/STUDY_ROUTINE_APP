@@ -16,6 +16,7 @@ enum FurnitureRole { study, exercise, bed, hobby, rug, decor }
 
 enum ShopTab {
   theme('벽지·바닥'),
+  wall('벽 장식'),
   snack('간식'),
   egg('알'),
   study('책상'),

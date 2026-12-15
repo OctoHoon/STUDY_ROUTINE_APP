@@ -96,7 +96,9 @@ class _TimerScreenState extends State<TimerScreen> {
                 roomAsset: c.roomTheme.asset,
                 activity: cat,
                 bubble: _bubbleFor(cat),
-                skyClock: c.clock),
+                skyClock: c.clock,
+                wall: c.state.wall,
+                roomId: c.state.room),
             // 기록 중에도 음악을 바로 끌 수 있게.
             Positioned(
               left: 6,

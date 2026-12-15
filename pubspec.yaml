@@ -71,6 +71,7 @@ flutter:
     - assets/ui/
     - assets/rooms/
     - assets/furniture/
+    - assets/wall/
     - assets/sfx/
     - assets/music/
     - assets/snacks/

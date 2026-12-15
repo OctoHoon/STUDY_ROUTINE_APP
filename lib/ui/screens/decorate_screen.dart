@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/furniture.dart';
+import '../../domain/wall.dart';
 import '../../domain/snacks.dart';
 import '../../domain/species.dart';
 import 'feed_dialog.dart';
@@ -26,6 +27,7 @@ class DecorateScreen extends StatefulWidget {
 class _DecorateScreenState extends State<DecorateScreen> {
   ShopTab _tab = ShopTab.study;
   String? _selected;
+  String? _wallSel; // 고른 벽 장식
   PlacementPreview? _preview;
 
   AppController get c => widget.controller;
@@ -132,11 +134,21 @@ class _DecorateScreenState extends State<DecorateScreen> {
               selected: _selected,
               preview: _preview,
               onCellTap: _tapCell,
+              wall: st.wall,
+              roomId: st.room,
+              showWallSlots: _tab == ShopTab.wall && _wallSel != null,
+              wallSelected: _wallSel,
+              onWallSlotTap: (slot) async {
+                SfxPlayer.play(Sfx.drop);
+                await c.hangWall(_wallSel!, slot);
+              },
             ),
             Container(height: 2, color: inkColor),
             SizedBox(
               height: 52,
-              child: sel == null
+              child: _tab == ShopTab.wall
+                  ? _wallBar()
+                  : sel == null
                   ? const Center(
                       child: Text('가구를 고른 뒤 방의 칸을 눌러 놓아요',
                           style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
@@ -192,7 +204,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               ),
             ),
             Expanded(
-              child: _tab == ShopTab.theme ? _themeList() : _tab == ShopTab.snack ? _snackGrid() : _tab == ShopTab.egg ? _eggGrid() : GridView.count(
+              child: _tab == ShopTab.wall ? _wallGrid() : _tab == ShopTab.theme ? _themeList() : _tab == ShopTab.snack ? _snackGrid() : _tab == ShopTab.egg ? _eggGrid() : GridView.count(
                 crossAxisCount: 3,
                 padding: const EdgeInsets.all(10),
                 mainAxisSpacing: 8,
@@ -480,6 +492,103 @@ class _DecorateScreenState extends State<DecorateScreen> {
       _snack('${t.name}(으)로 바꿨어요!');
     }
   }
+
+  Widget _wallBar() {
+    final w = _wallSel == null ? null : wallItemById(_wallSel!);
+    if (w == null) {
+      return const Center(
+          child: Text('창문·액자를 골라 벽의 노란 자리를 눌러 걸어요',
+              style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))));
+    }
+    final hung = c.wallSlotOf(w.id) != null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(children: [
+        Expanded(
+          child: Text(hung ? '${w.name}: 다른 자리를 누르면 옮겨요' : '${w.name}: 걸 자리를 누르세요',
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        if (hung)
+          TextButton.icon(
+            key: const Key('wallTakeDown'),
+            onPressed: () => c.takeDownWall(w.id),
+            icon: const Icon(Icons.inventory_2_outlined, size: 18),
+            label: const Text('떼기'),
+          ),
+        IconButton(onPressed: () => setState(() => _wallSel = null), icon: const Icon(Icons.close)),
+      ]),
+    );
+  }
+
+  Widget _wallGrid() => GridView.count(
+        crossAxisCount: 3,
+        padding: const EdgeInsets.all(10),
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.78,
+        children: [
+          for (final w in wallCatalog)
+            Builder(builder: (context) {
+              final owned = c.ownsWall(w);
+              final hung = c.wallSlotOf(w.id) != null;
+              final selected = _wallSel == w.id;
+              return GestureDetector(
+                key: Key('wallItem-${w.id}'),
+                onTap: () async {
+                  if (!owned) {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(w.name),
+                        content: Column(mainAxisSize: MainAxisSize.min, children: [
+                          PixelImage(w.asset, size: 120),
+                          const SizedBox(height: 8),
+                          Text('씨앗 ${w.price}개로 살까요?\n지금 가진 씨앗 ${c.state.seeds}개'
+                              '${w.window ? '\n창문으로는 시간 따라 바뀌는 하늘이 보여요.' : ''}'),
+                        ]),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+                          FilledButton(
+                            key: const Key('confirmBuy'),
+                            onPressed: c.state.seeds >= w.price ? () => Navigator.pop(ctx, true) : null,
+                            child: const Text('사기'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
+                    if (!await c.buyWall(w.id)) return;
+                    SfxPlayer.play(Sfx.buy);
+                    _snack('${w.name}을(를) 샀어요! 벽의 노란 자리를 눌러 걸어 보세요.');
+                  }
+                  setState(() => _wallSel = selected && owned ? null : w.id);
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+                    border: Border.all(color: selected ? inkColor : const Color(0xFFEADFCB), width: selected ? 2 : 1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  child: Column(children: [
+                    Expanded(child: Center(child: PixelImage(w.asset, size: 76))),
+                    Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 2),
+                    if (owned)
+                      Text(hung ? '벽에 있음' : '가지고 있음',
+                          style: TextStyle(fontSize: 12, color: hung ? const Color(0xFF3E8E4A) : Colors.black54))
+                    else
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                        const SizedBox(width: 3),
+                        Text('${w.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ]),
+                  ]),
+                ),
+              );
+            }),
+        ],
+      );
 
   Widget _card(FurnitureItem f) {
     final owned = c.owns(f.id);

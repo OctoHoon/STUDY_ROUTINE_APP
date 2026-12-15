@@ -12,6 +12,8 @@ import 'currency.dart';
 import 'furniture_sizes.dart';
 import 'pet_sprite.dart';
 import 'sky.dart';
+import 'wall_piece.dart';
+import '../../domain/wall.dart';
 
 /// 단계 그림 상자에서 발이 닿는 높이(상자 위에서부터, 도트 픽셀).
 const _stageFeet = 60.0;
@@ -98,6 +100,11 @@ class RoomStage extends StatefulWidget {
     this.onCellTap,
     this.roomAsset = 'assets/rooms/room_base.png',
     this.skyClock,
+    this.wall = const {},
+    this.roomId = 'basic',
+    this.showWallSlots = false,
+    this.wallSelected,
+    this.onWallSlotTap,
   });
 
   /// 방 바탕 그림(테마).
@@ -105,6 +112,15 @@ class RoomStage extends StatefulWidget {
 
   /// 하늘·방 분위기를 정할 시계. 없으면 늘 낮(꾸미기 화면 등).
   final DateTime Function()? skyClock;
+
+  /// 벽 장식(자리 → 장식 id)과 방 id(자리 목록이 방마다 다름).
+  final Map<String, String> wall;
+  final String roomId;
+
+  /// 상점에서 벽 장식을 걸 때 자리를 보여 주고 누르게 한다.
+  final bool showWallSlots;
+  final String? wallSelected;
+  final void Function(String slot)? onWallSlotTap;
 
   final Species species;
   final int stage;
@@ -562,6 +578,39 @@ class _RoomStageState extends State<RoomStage> {
                     filterQuality: FilterQuality.none,
                   ),
                 ),
+                for (final slot in wallSlotsFor(widget.roomId))
+                  if (wallItemById(widget.wall[slot.id] ?? '') case final w?)
+                    Positioned(
+                      key: Key('wall-${slot.id}'),
+                      left: slot.x * scale,
+                      top: 20 + slot.y * scale,
+                      width: 64 * scale,
+                      height: 64 * scale,
+                      child: IgnorePointer(child: WallPiece(item: w, flip: slot.left, clock: widget.skyClock)),
+                    ),
+                if (widget.showWallSlots)
+                  for (final slot in wallSlotsFor(widget.roomId))
+                    Positioned(
+                      key: Key('wallSlot-${slot.id}'),
+                      left: (slot.x + 6) * scale,
+                      top: 20 + (slot.y + 4) * scale,
+                      width: 44 * scale,
+                      height: 58 * scale,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => widget.onWallSlotTap?.call(slot.id),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: widget.wall[slot.id] != null &&
+                                    widget.wall[slot.id] == widget.wallSelected
+                                ? const Color(0x55FFD24A)
+                                : const Color(0x22FFFFFF),
+                            border: Border.all(color: const Color(0xFFFFB300), width: 2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
                 if (widget.showGrid || pv != null)
                   Positioned(
                     left: 0,

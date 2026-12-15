@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haru_sprout/data/app_controller.dart';
+import 'package:haru_sprout/data/storage.dart';
+import 'package:haru_sprout/domain/species.dart';
+import 'package:haru_sprout/ui/app.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+/// 작은 폰(아이폰 SE 크기)과 큰 글씨에서도 화면이 넘치지 않는지 탭을 다 돌아본다.
+void main() {
+  for (final (name, size, textScale) in [
+    ('SE', const Size(320, 568), 1.0),
+    ('보통 폰 + 큰 글씨', const Size(390, 844), 1.3),
+  ]) {
+    testWidgets('$name: 모든 탭과 시트가 넘치지 않는다', (t) async {
+      await initializeDateFormatting('ko');
+      var now = DateTime(2026, 12, 7, 20);
+      final c = AppController(storage: MemoryStorage(), clock: () => now);
+      await c.load();
+      await c.onboard(goal: '올해 임용고시 꼭 합격하기 화이팅', species: Species.cat, petName: '구름이가너무좋아');
+      await c.setTutorialDone(true);
+      await c.addTask('아주 긴 이름의 영어 단어 외우기 할 일', c.state.tasks.first.category, 120);
+      await c.start(c.state.tasks.first.id);
+      now = now.add(const Duration(minutes: 30));
+      await c.stop();
+      t.view.physicalSize = size * 3;
+      t.view.devicePixelRatio = 3;
+      t.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await t.pumpWidget(HaruApp(controller: c));
+      await t.pump(const Duration(milliseconds: 500));
+      for (final tab in ['기록', '상점', '도감', '집']) {
+        await t.tap(find.text(tab).last);
+        await t.pump(const Duration(milliseconds: 500));
+        expect(t.takeException(), isNull, reason: '$tab 탭');
+      }
+      // 할 일 편집
+      await t.dragUntilVisible(find.text('편집'), find.byType(Scrollable).first, const Offset(0, -150));
+      await t.pump();
+      await t.tap(find.text('편집'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(t.takeException(), isNull, reason: '할 일 편집');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pump(const Duration(milliseconds: 500));
+      // 설정 시트
+      await t.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.byKey(const Key('settingsButton')));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(t.takeException(), isNull, reason: '설정');
+      await t.tapAt(const Offset(10, 10));
+      await t.pump(const Duration(milliseconds: 500));
+      // 하루 마감 시트 → 도장 쾅 → 축하
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text('하루 마감').last);
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(t.takeException(), isNull, reason: '하루 마감');
+      await t.ensureVisible(find.byKey(const Key('stampButton')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('stampButton')));
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      expect(t.takeException(), isNull, reason: '도장 축하');
+      expect(find.byKey(const Key('stampOk')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('stampOk')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('stampOk')));
+      await t.pump(const Duration(milliseconds: 600));
+      // 기록 탭 날짜 시트, 도감 시트, 상점 모든 탭
+      await t.tap(find.text('기록').last);
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.byKey(const Key('day-2026-12-07')));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(t.takeException(), isNull, reason: '날짜 시트');
+      await t.tapAt(const Offset(10, 10));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.text('도감').last);
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.byKey(const Key('dex-cat')));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(t.takeException(), isNull, reason: '도감 시트');
+      await t.tapAt(const Offset(10, 10));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.text('상점').last);
+      await t.pump(const Duration(milliseconds: 500));
+      final chips = find.ancestor(of: find.text('벽지·바닥'), matching: find.byType(Scrollable)).first;
+      for (final tab in ['벽지·바닥', '간식', '알', '책상', '운동', '침대', '취미', '꾸미기']) {
+        final f = find.text(tab);
+        if (f.evaluate().isEmpty) {
+          await t.dragUntilVisible(f, chips, const Offset(-120, 0));
+        }
+        await t.tap(f.first);
+        await t.pump(const Duration(milliseconds: 400));
+        expect(t.takeException(), isNull, reason: '상점 $tab');
+      }
+      await t.tap(find.text('집').last);
+      await t.pump(const Duration(milliseconds: 500));
+      // 기록 중 화면
+      await c.start(c.state.tasks.last.id);
+      await t.pump(const Duration(milliseconds: 500));
+      expect(t.takeException(), isNull, reason: '기록 중');
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+}

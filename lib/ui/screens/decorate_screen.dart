@@ -250,13 +250,17 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Expanded(child: Center(child: PixelImage(s.asset, size: 64))),
             Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 2),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-              Text(' ${s.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              const SizedBox(width: 6),
-              Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-              Text(' +${s.sunshine}', style: const TextStyle(fontSize: 12)),
-            ]),
+            // 좁은 폰에서는 가격 줄이 넘치지 않게 줄여서 맞춘다.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                Text(' ${s.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 6),
+                Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                Text(' +${s.sunshine}', style: const TextStyle(fontSize: 12)),
+              ]),
+            ),
           ]),
         ),
       ),

@@ -231,11 +231,14 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(
             children: [
-              const Text(
-                '오늘 할 일',
-                style: TextStyle(fontSize: 15, color: inkColor),
+              const Expanded(
+                child: Text(
+                  '오늘 할 일',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, color: inkColor),
+                ),
               ),
-              const Spacer(),
               TextButton(onPressed: onGoTasks, child: const Text('편집')),
               if (c.canStampToday &&
                   (c.clock().hour >= 18 || c.clock().hour < 4 || c.creditedToday >= c.todayGoalMinutes))

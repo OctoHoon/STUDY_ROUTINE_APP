@@ -142,6 +142,15 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  Future<void> updateTask(String id, {String? title, TaskCategory? category, int? targetMinutes}) async {
+    final t = taskById(id);
+    if (t == null) return;
+    if (title != null && title.trim().isNotEmpty) t.title = title.trim();
+    if (category != null) t.category = category;
+    if (targetMinutes != null) t.targetMinutes = targetMinutes;
+    await _commit();
+  }
+
   Future<void> removeTask(String id) async {
     if (state.active?.taskId == id) return;
     state.tasks.removeWhere((t) => t.id == id);

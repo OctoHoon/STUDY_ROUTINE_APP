@@ -21,8 +21,9 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
         final atText = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
         Future<void> reapply() => Reminder.apply(
             on: c.state.reminderOn, minutes: c.state.reminderMinutes, petName: c.state.petName ?? '펫');
+        // 작은 폰·큰 글씨에서도 넘치지 않게 스크롤된다.
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Text('설정', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),

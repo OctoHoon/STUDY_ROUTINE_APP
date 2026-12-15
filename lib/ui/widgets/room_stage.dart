@@ -227,7 +227,7 @@ class _RoomStageState extends State<RoomStage> {
   /// 쉬는 중이면 가끔 빈 칸으로 한두 칸 걸어간다. 알·잠·할 일 중에는 가만히 있는다.
   void _maybeWander() {
     final w = widget;
-    if (!mounted || _moving || !w.showPet || w.activity != null || w.sleeping) return;
+    if (!mounted || _moving || _drag != null || !w.showPet || w.activity != null || w.sleeping) return;
     if (w.stage == 0 || !hasAnim(w.species, w.stage, 'walk_east')) return;
     if (_rand.nextDouble() < 0.35) return;
     final taken = <(int, int)>{
@@ -279,7 +279,17 @@ class _RoomStageState extends State<RoomStage> {
     super.dispose();
   }
 
-  bool get _canPlay => widget.interactive && widget.activity == null && !widget.sleeping && !_moving;
+  bool get _canPlay => widget.interactive && widget.activity == null && !widget.sleeping;
+
+  final _petHitKey = GlobalKey(debugLabel: 'petHit');
+
+  /// 손가락이 펫 위(조금 넉넉하게)에 닿았는가.
+  bool _onPetArea(Offset global) {
+    final b = _petHitKey.currentContext?.findRenderObject() as RenderBox?;
+    if (b == null || !b.attached) return false;
+    final r = b.localToGlobal(Offset.zero) & b.size;
+    return r.inflate(10).contains(global);
+  }
 
   void _onPet() {
     if (!_canPlay) return;
@@ -309,10 +319,14 @@ class _RoomStageState extends State<RoomStage> {
     return Offset(l.dx / scale, (l.dy - 20) / scale);
   }
 
-  void _onLift(Offset global, double scale) {
-    if (!_canPlay || widget.stage == 0) return;
+  bool _onLift(Offset global, double scale) {
+    if (!_canPlay || widget.stage == 0) return false;
+    // 돌아다니는 중이어도 잡을 수 있다: 걷기를 멈추고 손에 든다.
+    _arrive?.cancel();
+    _moving = false;
     SfxPlayer.play(Sfx.lift);
     setState(() => _drag = _toRoom(global, scale));
+    return true;
   }
 
   void _onDragMove(Offset global, double scale) {
@@ -501,33 +515,8 @@ class _RoomStageState extends State<RoomStage> {
                         top: petSize * 0.25,
                         width: petSize * 0.7,
                         height: petSize * 0.72,
-                        // 톡 = 쓰다듬기. 살짝(0.18초) 누르고 있거나 옆으로 끌면 들어 올린다.
-                        child: RawGestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          gestures: {
-                            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                              TapGestureRecognizer.new,
-                              (g) => g.onTap = _onPet,
-                            ),
-                            LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-                              () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 180)),
-                              (g) => g
-                                ..onLongPressStart = ((d) => _onLift(d.globalPosition, scale))
-                                ..onLongPressMoveUpdate = ((d) => _onDragMove(d.globalPosition, scale))
-                                ..onLongPressEnd = ((_) => _onDrop())
-                                ..onLongPressCancel = _onDrop,
-                            ),
-                            HorizontalDragGestureRecognizer:
-                                GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
-                              HorizontalDragGestureRecognizer.new,
-                              (g) => g
-                                ..onStart = ((d) => _onLift(d.globalPosition, scale))
-                                ..onUpdate = ((d) => _onDragMove(d.globalPosition, scale))
-                                ..onEnd = ((_) => _onDrop())
-                                ..onCancel = _onDrop,
-                            ),
-                          },
-                        ),
+                        // 손가락 처리는 방 맨 위 덮개(_PetGrab)가 한다. 여기는 펫 자리만 알려 준다.
+                        child: SizedBox(key: _petHitKey),
                       ),
                   ]),
                 ),
@@ -561,6 +550,7 @@ class _RoomStageState extends State<RoomStage> {
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(child: SkyBackdrop(clock: widget.skyClock)),
+                // (펫 잡기 덮개는 맨 끝에 둔다)
                 Positioned(
                   left: 0,
                   top: 20,
@@ -620,6 +610,25 @@ class _RoomStageState extends State<RoomStage> {
                               : _frame < _petUntil
                                   ? '헤헤, 좋아!'
                                   : widget.bubble!,
+                    ),
+                  ),
+                // 펫 잡기 덮개: 펫 위에서 손가락이 닿으면 바로 차지한다(목록 스크롤에 뺏기지 않게).
+                // 톡 = 쓰다듬기, 0.18초 누르고 있거나 조금이라도 끌면 들어 올린다.
+                if (widget.interactive && widget.showPet)
+                  Positioned.fill(
+                    child: RawGestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      gestures: {
+                        _PetGrab: GestureRecognizerFactoryWithHandlers<_PetGrab>(
+                          () => _PetGrab(),
+                          (g) => g
+                            ..allow = ((p) => _canPlay && _onPetArea(p))
+                            ..onTap = _onPet
+                            ..onLift = ((p) => _onLift(p, scale))
+                            ..onMove = ((p) => _onDragMove(p, scale))
+                            ..onDrop = _onDrop,
+                        ),
+                      },
                     ),
                   ),
               ],
@@ -755,4 +764,80 @@ class _SulkBubble extends StatelessWidget {
       child: Text('흥!', style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
     );
   }
+}
+
+
+/// 펫 위에 닿은 손가락을 곧바로 차지하는 제스처(스크롤과 다투지 않음).
+class _PetGrab extends OneSequenceGestureRecognizer {
+  bool Function(Offset global) allow = (_) => false;
+  VoidCallback? onTap;
+  bool Function(Offset global)? onLift;
+  void Function(Offset global)? onMove;
+  VoidCallback? onDrop;
+
+  Offset? _down;
+  bool _lifted = false;
+  bool _tried = false;
+  Timer? _hold;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) => allow(event.position) && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _down = event.position;
+    _lifted = false;
+    _tried = false;
+    resolve(GestureDisposition.accepted);
+    _hold?.cancel();
+    _hold = Timer(const Duration(milliseconds: 180), () {
+      _tried = true;
+      if (_down != null) _lift(_down!);
+    });
+  }
+
+  void _lift(Offset p) {
+    if (_lifted) return;
+    _hold?.cancel();
+    _lifted = onLift?.call(p) ?? false;
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) {
+      if (!_lifted && !_tried && (event.position - _down!).distance > 6) {
+        _tried = true;
+        _lift(event.position);
+      }
+      if (_lifted) onMove?.call(event.position);
+    } else if (event is PointerUpEvent) {
+      _hold?.cancel();
+      if (_lifted) {
+        onDrop?.call();
+      } else if ((event.position - _down!).distance < 12) {
+        onTap?.call();
+      }
+      stopTrackingPointer(event.pointer);
+    } else if (event is PointerCancelEvent) {
+      _hold?.cancel();
+      if (_lifted) onDrop?.call();
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _lifted = false;
+    _down = null;
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    super.dispose();
+  }
+
+  @override
+  String get debugDescription => 'petGrab';
 }

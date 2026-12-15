@@ -159,4 +159,36 @@ void main() {
     await tester.tap(find.text('좋아!'));
     await tester.pump(const Duration(milliseconds: 300));
   });
+
+  testWidgets('집에서 편집으로 들어가 할 일을 추가하면 바로 목록에 보인다', (tester) async {
+    var now = DateTime(2026, 12, 7, 9);
+    final c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름이');
+    await c.setTutorialDone(true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(HaruApp(controller: c));
+    await tester.tap(find.text('편집'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('addTask')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const Key('taskTitle')), '기타 연습');
+    await tester.tap(find.byKey(const Key('saveTask')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('기타 연습'), findsOneWidget);
+    // 카드를 눌러 이름을 고친다.
+    final id = c.state.tasks.last.id;
+    await tester.tap(find.byKey(Key('edit-$id')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const Key('taskTitle')), '우쿨렐레 연습');
+    await tester.tap(find.byKey(const Key('saveTask')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('우쿨렐레 연습'), findsOneWidget);
+    expect(c.taskById(id)!.title, '우쿨렐레 연습');
+  });
 }

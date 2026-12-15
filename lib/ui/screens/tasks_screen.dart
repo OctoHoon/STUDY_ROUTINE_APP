@@ -8,14 +8,18 @@ import '../widgets/day_clock.dart';
 
 /// 오늘 할 일: 분류별 목표 시간과 재생 버튼.
 class TasksScreen extends StatelessWidget {
-  const TasksScreen({super.key, required this.controller});
+  const TasksScreen({super.key, required this.controller, this.pushed = false});
   final AppController controller;
+
+  /// 집 화면의 "편집"으로 띄웠는지(위에 뒤로 가기 막대를 둔다).
+  final bool pushed;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: pushed ? null : Colors.transparent,
+      appBar: pushed ? AppBar(title: const Text('할 일 편집')) : null,
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('addTask'),
         onPressed: () => _addTask(context),
@@ -50,6 +54,7 @@ class TasksScreen extends StatelessWidget {
                 }
                 SfxPlayer.play(Sfx.start);
                 c.start(t.id);
+                if (pushed) Navigator.of(context).pop(); // 기록 화면(집 탭)으로
               }),
             ),
         ],

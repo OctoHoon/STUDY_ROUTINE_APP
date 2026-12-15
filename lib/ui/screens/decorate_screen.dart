@@ -13,8 +13,11 @@ import '../widgets/room_stage.dart';
 /// 방 꾸미기: 위에는 칸이 보이는 방, 아래에는 상점·내 가구.
 /// 가구를 고르고 방의 칸을 누르면 그 칸에 놓인다(이미 놓인 가구면 옮겨진다).
 class DecorateScreen extends StatefulWidget {
-  const DecorateScreen({super.key, required this.controller});
+  const DecorateScreen({super.key, required this.controller, this.embedded = false});
   final AppController controller;
+
+  /// 아래 탭(상점)으로 들어왔으면 뒤로 가기 없이 보여 준다.
+  final bool embedded;
 
   @override
   State<DecorateScreen> createState() => _DecorateScreenState();
@@ -109,7 +112,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
         final selPlaced = sel == null ? null : c.placementOf(sel.id);
         return Scaffold(
           appBar: AppBar(
-            title: const Text('방 꾸미기'),
+            automaticallyImplyLeading: !widget.embedded,
+            title: const Text('상점 · 꾸미기'),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 12),

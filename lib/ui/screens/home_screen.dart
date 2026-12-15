@@ -20,9 +20,13 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onGoTasks,
+    this.onGoShop,
   });
   final AppController controller;
   final VoidCallback onGoTasks;
+
+  /// 꾸미기 버튼: 상점 탭으로 간다(없으면 꾸미기 화면을 띄움).
+  final VoidCallback? onGoShop;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +128,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 onPressed: () {
                   SfxPlayer.play(Sfx.tap);
+                  if (onGoShop != null) return onGoShop!();
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => DecorateScreen(controller: c),

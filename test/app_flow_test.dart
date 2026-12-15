@@ -24,8 +24,9 @@ void main() {
     await tester.pump();
     expect(find.text('가훈 · 임용고시 합격'), findsOneWidget); // 가훈 액자
 
-    await tester.tap(find.text('할 일'));
+    await tester.tap(find.text('편집'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     final firstTask = c.state.tasks.first.id;
     await tester.tap(find.byKey(Key('play-$firstTask')));
     await tester.pump();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/app_controller.dart';
 import '../domain/models.dart';
 import 'screens/day_close_sheet.dart';
+import 'screens/decorate_screen.dart';
 import 'screens/dex_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -149,9 +150,15 @@ class _MainShellState extends State<MainShell> {
     final pages = [
       active
           ? TimerScreen(controller: c)
-          : HomeScreen(controller: c, onGoTasks: () => setState(() => _index = 1)),
-      TasksScreen(controller: c),
+          : HomeScreen(
+              controller: c,
+              onGoTasks: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => TasksScreen(controller: c, pushed: true),
+                  )),
+              onGoShop: () => setState(() => _index = 2),
+            ),
       RecordsScreen(controller: c),
+      DecorateScreen(controller: c, embedded: true),
       DexScreen(controller: c),
       if (c.state.testMode) TestScreen(controller: c),
     ];
@@ -172,8 +179,8 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(active ? Icons.timer_outlined : Icons.home_outlined),
               selectedIcon: Icon(active ? Icons.timer : Icons.home),
               label: active ? '기록 중' : '집'),
-          NavigationDestination(icon: Icon(Icons.checklist_outlined), selectedIcon: Icon(Icons.checklist), label: '할 일'),
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: '기록'),
+          NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: '상점'),
           NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '도감'),
           if (c.state.testMode)
             NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: '테스트'),

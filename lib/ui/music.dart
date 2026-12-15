@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -30,10 +31,17 @@ class MusicPlayer {
 
   static const volume = 0.32;
   static final bool _testing = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-  static AudioPlayer? _player;
+
+  /// 곡마다 플레이어를 따로 둔다. 화면이 바뀌어 다른 곡으로 넘어갔다 돌아오면
+  /// 멈췄던 자리부터 이어서 나오고, 바뀔 때는 서서히 줄었다 커진다.
+  /// (웹·아이폰은 한 번 소리를 낸 재생기만 나중에 다시 틀 수 있어서, 첫 터치 때 모두 깨워 둔다.)
+  static final _players = <Bgm, AudioPlayer>{};
+  static final _started = <Bgm>{};
+  static final _fades = <Bgm, Timer>{};
   static Bgm? _want;
   static Bgm? _playing;
   static bool _paused = false;
+  static bool _ducked = false;
 
   /// 웹은 사용자가 화면을 한 번 누르기 전에는 소리를 낼 수 없다.
   static bool _unlocked = !kIsWeb;
@@ -53,9 +61,24 @@ class MusicPlayer {
     } catch (_) {}
   }
 
+  static AudioPlayer _player(Bgm b) => _players.putIfAbsent(b, () => AudioPlayer()..setReleaseMode(ReleaseMode.loop));
+
+  /// 첫 터치(사용자 동작) 안에서 모든 곡의 재생기를 소리 없이 한 번 틀었다 멈춰 둔다.
   static void unlock() {
     if (_unlocked) return;
     _unlocked = true;
+    if (kIsWeb && !_testing) {
+      for (final b in Bgm.values) {
+        if (b == (enabled && !_paused ? _want : null)) continue;
+        try {
+          final p = _player(b);
+          p.play(AssetSource('music/${b.name}.m4a'), volume: 0).then((_) {
+            if (_playing != b) p.pause();
+          }).catchError((_) {});
+          _started.add(b);
+        } catch (_) {}
+      }
+    }
     _apply();
   }
 
@@ -67,48 +90,85 @@ class MusicPlayer {
   }
 
   static void setEnabled(bool on) {
+    if (enabled == on) return;
     enabled = on;
     _apply();
   }
 
   /// 앱이 뒤로 가면 멈추고, 돌아오면 다시 튼다.
   static void pauseForBackground(bool paused) {
+    if (_paused == paused) return;
     _paused = paused;
-    if (paused) {
-      _player?.pause().catchError((_) {});
-    } else {
-      _playing = null;
-      _apply();
-    }
+    _apply(fast: true);
   }
 
   static Bgm? get playing => _playing;
 
+  static double get _target => _ducked ? volume * 0.25 : volume;
+
   /// 진화 장면처럼 큰 연출 동안 배경음을 작게 줄인다.
   static void duck(bool on) {
-    if (_testing) return;
-    _player?.setVolume(on ? volume * 0.25 : volume).catchError((_) {});
+    _ducked = on;
+    final b = _playing;
+    if (b != null && !_testing) _fade(b, _target, const Duration(milliseconds: 400));
   }
 
-  static void _apply() {
+  static Bgm? _targetTrack() {
     final b = enabled && !_paused ? _want : null;
-    if ((b == Bgm.study || b == Bgm.workout) && !focusOn) return _stop();
-    if (b == null) return _stop();
-    if (_testing || !_unlocked) {
+    if ((b == Bgm.study || b == Bgm.workout) && !focusOn) return null;
+    return b;
+  }
+
+  static void _apply({bool fast = false}) {
+    final b = _targetTrack();
+    if (_testing) {
       _playing = b;
       return;
     }
-    if (b == _playing && _player?.state == PlayerState.playing) return;
+    if (!_unlocked) return; // 첫 터치 뒤 unlock()에서 다시 부른다
+    if (b == _playing) return;
+    final old = _playing;
     _playing = b;
-    try {
-      final p = _player ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
-      p.stop().then((_) => p.play(AssetSource('music/${b.name}.m4a'), volume: volume)).catchError((_) {});
-    } catch (_) {}
+    final out = fast ? const Duration(milliseconds: 120) : const Duration(milliseconds: 700);
+    if (old != null) {
+      _fade(old, 0, out, then: () {
+        if (_playing != old) _players[old]?.pause().catchError((_) {});
+      });
+    }
+    if (b != null) {
+      try {
+        final p = _player(b);
+        if (_started.contains(b)) {
+          p.setVolume(0).then((_) => p.resume()).catchError((_) {});
+        } else {
+          _started.add(b);
+          p.play(AssetSource('music/${b.name}.m4a'), volume: 0).catchError((_) {});
+        }
+        _fade(b, _target, const Duration(milliseconds: 1200), from: 0);
+      } catch (_) {}
+    }
   }
 
-  static void _stop() {
-    _playing = null;
-    _player?.stop().catchError((_) {});
+  static final _vol = <Bgm, double>{};
+
+  static void _fade(Bgm b, double to, Duration d, {double? from, VoidCallback? then}) {
+    _fades[b]?.cancel();
+    final p = _players[b];
+    if (p == null) return;
+    final start = from ?? _vol[b] ?? 0;
+    const steps = 12;
+    var i = 0;
+    _fades[b] = Timer.periodic(Duration(milliseconds: d.inMilliseconds ~/ steps), (t) {
+      i++;
+      final v = start + (to - start) * (i / steps);
+      _vol[b] = v;
+      p.setVolume(v).catchError((_) {});
+      if (i >= steps) {
+        t.cancel();
+        _fades.remove(b);
+        then?.call();
+      }
+    });
   }
 }
 

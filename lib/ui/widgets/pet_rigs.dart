@@ -1,5 +1,10 @@
 /// 종·단계별 동작과 프레임 수. 생성 스크립트가 만든다(/tmp/anim/proc.py).
 const petRigs = <String, Map<String, int>>{
+  'bear1': {'wobble': 9},
+  'bear2': {'cheer': 9, 'eat': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9},
+  'bear3': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'bear4': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'bear5': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'cat1': {'wobble': 9},
   'cat2': {'cheer': 9, 'eat': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9},
   'cat3': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},

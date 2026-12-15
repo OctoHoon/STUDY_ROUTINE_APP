@@ -27,7 +27,9 @@ Future<void> showRewardDialog(
           ? '${Rules.minCreditedMinutes}분 이상 기록하면 보상을 받아요.'
           : '오늘은 보상 한도(${Rules.dailyCapMinutes ~/ 60}시간)를 다 채웠어요. 기록은 남겨 둘게요.',
     if (r.reward.creditedMinutes > 0) '기록 ${r.reward.creditedMinutes}분',
-    if (r.reward.goalBonusSeeds > 0) '목표 달성 보너스 씨앗 ${r.reward.goalBonusSeeds}',
+    if (r.reward.goalBonusSeeds > 0)
+      '목표 달성 보너스 씨앗 ${r.reward.goalBonusSeeds}${r.reward.goalBonusSunshine > 0 ? ' · 햇살 ${r.reward.goalBonusSunshine}' : ''}',
+    if (r.perfectDaySeeds > 0) '오늘 할 일 모두 달성! 완벽한 하루 씨앗 ${r.perfectDaySeeds} · 햇살 ${r.perfectDaySunshine}',
     if (r.attendanceSeeds > 0) '출석 도장 씨앗 ${r.attendanceSeeds}',
     if (r.streakSeeds > 0) '7일 연속 출석 씨앗 ${r.streakSeeds}',
     if (r.newBranch != null) '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!',

@@ -31,9 +31,15 @@ class StopResult {
     required this.stageBefore,
     required this.stageAfter,
     this.newBranch,
+    this.perfectDaySeeds = 0,
+    this.perfectDaySunshine = 0,
   });
 
   final SessionReward reward;
+
+  /// 이번 기록으로 오늘 할 일 목표를 모두 채웠을 때의 보너스.
+  final int perfectDaySeeds;
+  final int perfectDaySunshine;
   final int rawMinutes;
   final int attendanceSeeds;
   final int streakSeeds;
@@ -45,7 +51,7 @@ class StopResult {
   final TaskCategory? newBranch;
 
   int get totalSeeds =>
-      reward.seeds + attendanceSeeds + streakSeeds + welcomeBackSeeds;
+      reward.seeds + attendanceSeeds + streakSeeds + welcomeBackSeeds + perfectDaySeeds;
   bool get evolved => stageAfter > stageBefore;
 }
 
@@ -321,6 +327,7 @@ class AppController extends ChangeNotifier {
       }
     }
 
+    final allDoneBefore = _allTasksDone(today);
     state.sessions.add(SessionRecord(
       taskId: a.taskId,
       start: a.start,
@@ -331,6 +338,13 @@ class AppController extends ChangeNotifier {
     state.seeds += reward.seeds + attendance + streakBonus + welcome;
     state.sunshine += reward.sunshine;
     state.active = null;
+    var perfSeeds = 0, perfSun = 0;
+    if (reward.creditedMinutes > 0 && !allDoneBefore && _allTasksDone(today)) {
+      perfSeeds = Rules.perfectDaySeeds;
+      perfSun = Rules.perfectDaySunshine;
+      state.seeds += perfSeeds;
+      state.sunshine += perfSun;
+    }
 
     TaskCategory? newBranch;
     if (state.branch == null && stage >= Species.branchStage) {
@@ -348,7 +362,20 @@ class AppController extends ChangeNotifier {
       stageBefore: stageBefore,
       stageAfter: stage,
       newBranch: newBranch,
+      perfectDaySeeds: perfSeeds,
+      perfectDaySunshine: perfSun,
     );
+  }
+
+  /// 그날 목표가 있는 할 일을 모두 채웠는가.
+  bool _allTasksDone(String day) {
+    final ts = state.tasks.where((t) => t.targetMinutes > 0).toList();
+    if (ts.isEmpty) return false;
+    for (final t in ts) {
+      final m = sessionsOn(day).where((s) => s.taskId == t.id).fold<int>(0, (a, s) => a + s.creditedMinutes);
+      if (m < t.targetMinutes) return false;
+    }
+    return true;
   }
 
   Future<void> cancelActive() async {

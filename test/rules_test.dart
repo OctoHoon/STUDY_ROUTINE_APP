@@ -23,12 +23,20 @@ void main() {
       expect(r.goalBonusSeeds, 0);
     });
 
-    test('목표 시간을 처음 넘길 때 20% 보너스', () {
+    test('목표 시간을 처음 넘길 때 20% 보너스 + 고정 보너스(씨앗·햇살 30)', () {
       final r = computeSessionReward(
           sessionMinutes: 40, creditedTodayBefore: 50, taskCreditedBefore: 50, taskTargetMinutes: 90);
-      expect(r.goalBonusSeeds, 18); // 90 * 0.2
-      expect(r.seeds, 58);
-      expect(r.sunshine, 40);
+      expect(r.goalBonusSeeds, 48); // 90 * 0.2 + 30
+      expect(r.goalBonusSunshine, 30);
+      expect(r.seeds, 88);
+      expect(r.sunshine, 70);
+    });
+
+    test('20분 미만 목표는 고정 보너스 없이 20%만', () {
+      final r = computeSessionReward(
+          sessionMinutes: 10, creditedTodayBefore: 0, taskCreditedBefore: 0, taskTargetMinutes: 10);
+      expect(r.goalBonusSeeds, 2);
+      expect(r.goalBonusSunshine, 0);
     });
 
     test('이미 목표를 넘긴 할 일은 보너스가 없다', () {

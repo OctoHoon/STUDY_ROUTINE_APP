@@ -9,6 +9,17 @@ class Rules {
   /// 할 일의 목표 시간을 처음 넘길 때 주는 보너스 비율.
   static const double goalBonusRate = 0.2;
 
+  /// 할 일 목표를 채우면 목표 길이와 상관없이 주는 고정 보너스(짧은 목표도 보람 있게, 12-15 사용자).
+  static const int goalFlatSeeds = 30;
+  static const int goalFlatSunshine = 30;
+
+  /// 고정 보너스를 받으려면 할 일 목표가 이 분 이상이어야 한다(아주 짧은 목표로 쪼개기 방지).
+  static const int goalFlatMinTarget = 20;
+
+  /// 오늘 할 일 목표를 모두 채운 날 한 번 주는 '완벽한 하루' 보너스.
+  static const int perfectDaySeeds = 100;
+  static const int perfectDaySunshine = 60;
+
   /// 그날 첫 기록 때 주는 출석 씨앗.
   static const int attendanceSeeds = 10;
 
@@ -43,12 +54,14 @@ class SessionReward {
     required this.seeds,
     required this.sunshine,
     required this.goalBonusSeeds,
+    this.goalBonusSunshine = 0,
   });
 
   final int creditedMinutes;
   final int seeds;
   final int sunshine;
   final int goalBonusSeeds;
+  final int goalBonusSunshine;
 
   static const none =
       SessionReward(creditedMinutes: 0, seeds: 0, sunshine: 0, goalBonusSeeds: 0);
@@ -69,17 +82,22 @@ SessionReward computeSessionReward({
   if (room <= 0) return SessionReward.none;
   final credited = sessionMinutes < room ? sessionMinutes : room;
 
-  var bonus = 0;
+  var bonus = 0, bonusSun = 0;
   final after = taskCreditedBefore + credited;
   if (taskTargetMinutes > 0 &&
       taskCreditedBefore < taskTargetMinutes &&
       after >= taskTargetMinutes) {
     bonus = (after * Rules.goalBonusRate).round();
+    if (taskTargetMinutes >= Rules.goalFlatMinTarget) {
+      bonus += Rules.goalFlatSeeds;
+      bonusSun = Rules.goalFlatSunshine;
+    }
   }
   return SessionReward(
     creditedMinutes: credited,
     seeds: credited + bonus,
-    sunshine: credited,
+    sunshine: credited + bonusSun,
     goalBonusSeeds: bonus,
+    goalBonusSunshine: bonusSun,
   );
 }

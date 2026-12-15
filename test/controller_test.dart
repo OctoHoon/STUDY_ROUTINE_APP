@@ -24,6 +24,24 @@ void main() {
     expect(c.state.petName, '토끼');
   });
 
+  test('오늘 할 일 목표를 모두 채우면 완벽한 하루 보너스를 한 번 준다', () async {
+    final a = c.state.tasks[0], b = c.state.tasks[1]; // 90분, 20분
+    await c.start(b.id);
+    now = now.add(Duration(minutes: b.targetMinutes));
+    final r1 = await c.stop();
+    expect(r1!.perfectDaySeeds, 0);
+    await c.start(a.id);
+    now = now.add(Duration(minutes: a.targetMinutes));
+    final sun = c.state.sunshine;
+    final r2 = await c.stop();
+    expect(r2!.perfectDaySeeds, 100);
+    expect(c.state.sunshine - sun, a.targetMinutes + 30 + 60);
+    await c.start(a.id);
+    now = now.add(const Duration(minutes: 10));
+    final r3 = await c.stop();
+    expect(r3!.perfectDaySeeds, 0);
+  });
+
   test('기록 → 보상, 하루 마감 때 한 줄 일기와 출석 도장', () async {
     final task = c.state.tasks.first; // 공부하기 90분
     expect(c.canStampToday, isFalse);
@@ -39,7 +57,7 @@ void main() {
     await c.start(task.id);
     now = now.add(const Duration(minutes: 60));
     final r2 = await c.stop();
-    expect(r2!.reward.goalBonusSeeds, 18);
+    expect(r2!.reward.goalBonusSeeds, 48);
 
     final seeds = c.state.seeds;
     final s = await c.closeDay(note: '  영어 끝!  ');

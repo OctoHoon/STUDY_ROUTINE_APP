@@ -101322,7 +101322,7 @@ case 6:case 5:case 1:return A.o(q,r)}})
 return A.p($async$$0,r)},
 $S:7}
 A.aux.prototype={
-$1(a){return a!==B.co},
+$1(a){return a!==B.co&&a.r!=="\uc7a5\uae30"},
 $S:81}
 A.auw.prototype={
 $0(){var s,r=this

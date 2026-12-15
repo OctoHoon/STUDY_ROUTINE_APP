@@ -36,15 +36,44 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="하루새싹">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#FFF6DA">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>하루새싹</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; background: #FFF6DA; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; background: radial-gradient(circle at 50% 42%, #FFF6C4 0%, #FFE08A 70%);
+      transition: opacity .35s ease; z-index: 10; font-family: sans-serif; }
+    #splash img { width: 150px; image-rendering: pixelated; animation: bob 1.1s ease-in-out infinite; }
+    #splash .name { margin-top: 18px; font-size: 26px; font-weight: 700; color: #2B2233; letter-spacing: 2px; }
+    #splash .sub { margin-top: 6px; font-size: 14px; color: #8A6A3A; }
+    #splash .dots span { display: inline-block; width: 8px; height: 8px; margin: 14px 4px 0; border-radius: 2px;
+      background: #2B2233; opacity: .25; animation: dot 1.2s infinite; }
+    #splash .dots span:nth-child(2) { animation-delay: .2s; } #splash .dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes bob { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-8px) scaleY(1.03); } }
+    @keyframes dot { 0%,100% { opacity: .25; } 40% { opacity: 1; } }
+  </style>
 </head>
 <body>
+  <div id="splash">
+    <img src="splash.png" alt="">
+    <div class="name">하루새싹</div>
+    <div class="sub">오늘도 한 뼘 자라는 중</div>
+    <div class="dots"><span></span><span></span><span></span></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.style.opacity = '0';
+      setTimeout(function () { s.remove(); }, 400);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

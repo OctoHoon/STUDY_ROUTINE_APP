@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- 시작 화면: 크림색 바탕 + 가운데 새싹이 (tools/icon/make_icon.py 와 같은 그림) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item><color android:color="#FFF6DA" /></item>
+    <item>
+        <bitmap android:gravity="center" android:filter="false" android:src="@drawable/splash_sprout" />
+    </item>
 </layer-list>

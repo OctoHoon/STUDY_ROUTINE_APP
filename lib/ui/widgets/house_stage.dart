@@ -1,0 +1,1103 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+
+import '../../domain/chatter.dart';
+import '../../domain/furniture.dart';
+import '../../domain/house.dart';
+import '../../domain/models.dart';
+import '../../domain/species.dart';
+import '../sfx.dart';
+import 'currency.dart';
+import 'house_sizes.dart';
+import 'pet_sprite.dart';
+import 'sky.dart';
+
+/// 집 안에서 펫 그림을 줄이는 비율(동작 그림 96px → 약 43px).
+const housePetScale = 0.58;
+
+/// 단계 그림만 있는 펫의 발 높이(상자 위에서부터).
+const _stageFeet = 60.0;
+
+/// 집에서 같이 사는 다른 펫(자라지 않고 돌아다니기만 함).
+class HouseBuddy {
+  const HouseBuddy(this.species, this.stage);
+  final Species species;
+  final int stage;
+}
+
+/// 놓을 자리 미리 보기.
+class HousePreview {
+  const HousePreview(this.placement, this.ok);
+  final HousePlacement placement;
+  final bool ok;
+}
+
+class _Spot {
+  const _Spot(this.tile, this.pos, this.anim, this.dir, {this.onTop = false, this.mirror = false, this.cover});
+  final (int, int) tile; // 걸어갈 칸
+  final Offset pos; // 마지막 발 위치(집 그림 좌표)
+  final String? anim;
+  final String dir;
+  final bool onTop;
+  final bool mirror;
+  final HousePlacement? cover;
+
+  @override
+  bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim && o.tile == tile;
+  @override
+  int get hashCode => Object.hash(pos, anim, tile);
+}
+
+/// 걸어 다니는 몸 하나(키우는 펫과 같이 사는 펫이 같이 씀).
+class _Walker {
+  _Walker(this.pos);
+  Offset pos;
+  final List<Offset> path = [];
+  String walkDir = 'walk_south';
+  bool left = false;
+  bool get moving => path.isNotEmpty;
+
+  /// 한 걸음(dt초). 다 왔으면 true.
+  bool step(double dt, double speed) {
+    if (path.isEmpty) return false;
+    var budget = speed * dt;
+    while (budget > 0 && path.isNotEmpty) {
+      final next = path.first;
+      final d = next - pos;
+      final len = d.distance;
+      if (len > 0.01) {
+        if (d.dy.abs() > d.dx.abs()) {
+          walkDir = d.dy > 0 ? 'walk_south' : 'walk_east';
+        } else {
+          walkDir = 'walk_east';
+          left = d.dx < 0;
+        }
+      }
+      if (len <= budget) {
+        pos = next;
+        path.removeAt(0);
+        budget -= len;
+      } else {
+        pos = pos + d / len * budget;
+        budget = 0;
+      }
+    }
+    return path.isEmpty;
+  }
+}
+
+class _BuddyState {
+  _BuddyState(this.buddy, Offset at) : walker = _Walker(at);
+  final HouseBuddy buddy;
+  final _Walker walker;
+  int phase = math.Random().nextInt(40);
+}
+
+/// 위에서 내려다본 여러 방 집. 평소에는 키우는 펫을 따라 확대해 보여 주고,
+/// 두 손가락으로 줄이거나 아래 버튼을 누르면 집 전체가 보인다.
+class HouseStage extends StatefulWidget {
+  const HouseStage({
+    super.key,
+    required this.species,
+    required this.stage,
+    required this.placements,
+    required this.rooms,
+    this.buddies = const [],
+    this.activity,
+    this.sleeping = false,
+    this.mood,
+    this.interactive = false,
+    this.motto,
+    this.onMottoTap,
+    this.bubble,
+    this.bubbleLines = const [],
+    this.greetLine,
+    this.showPet = true,
+    this.edit = false,
+    this.preview,
+    this.selected,
+    this.onTileTap,
+    this.onRoomTap,
+    this.roomPrice,
+    this.skyClock,
+    this.focusTile,
+  });
+
+  final Species species;
+  final int stage;
+  final List<HousePlacement> placements;
+  final Set<int> rooms;
+  final List<HouseBuddy> buddies;
+  final TaskCategory? activity;
+  final bool sleeping;
+  final String? mood;
+  final bool interactive;
+  final String? motto;
+  final VoidCallback? onMottoTap;
+  final String? bubble;
+  final List<String> bubbleLines;
+  final String? greetLine;
+  final bool showPet;
+
+  /// 꾸미기(상점): 손가락으로 끌어 집을 둘러보고, 칸을 눌러 가구를 놓는다.
+  final bool edit;
+  final HousePreview? preview;
+  final String? selected;
+  final void Function(int x, int y)? onTileTap;
+
+  /// 잠긴 방을 눌렀을 때.
+  final void Function(int roomId)? onRoomTap;
+
+  /// 잠긴 방에 보여 줄 값(없으면 숨김).
+  final int Function(int roomId)? roomPrice;
+  final DateTime Function()? skyClock;
+
+  /// 꾸미기에서 처음 보여 줄 칸.
+  final (int, int)? focusTile;
+
+  @override
+  State<HouseStage> createState() => HouseStageState();
+}
+
+class HouseStageState extends State<HouseStage> {
+  static const _speed = 46.0; // 집 그림 px/초
+  Timer? _frames;
+  Timer? _move;
+  Timer? _wanderTimer;
+  int _frame = 0;
+  final _rand = math.Random();
+
+  late _Walker _me;
+  _Spot? _goal; // 걸어가는 중인 목표
+  (int, int)? _wanderTile;
+
+  /// 놀아 주기.
+  int _petUntil = -1;
+  int _dropUntil = -1;
+  Offset? _drag; // 집 그림 좌표
+  final _pokes = <int>[];
+  int _sulkUntil = -1;
+  static const _pokeWindow = 25;
+  static const _pokeLimit = 5;
+  TaskCategory? _idlePlay;
+  int _idlePlayUntil = -1;
+  String? _greet;
+  int _greetUntil = -1;
+  int _sleepTalkUntil = -1;
+
+  /// 카메라.
+  bool overview = false;
+  Offset? _cam; // 화면 가운데가 보는 집 좌표
+  Offset? _editCenter;
+
+  final List<_BuddyState> _buddies = [];
+
+  HouseMap get _map => HouseMap(widget.rooms, widget.placements);
+
+  @override
+  void initState() {
+    super.initState();
+    final start = _map.nearestWalkable(houseRoomById(startRoomId).middle);
+    _wanderTile = start;
+    _me = _Walker(tileFeet(start));
+    final t = _target;
+    _me.pos = t.pos;
+    _goal = t;
+    _syncBuddies();
+    if (widget.focusTile != null) _editCenter = tileFeet(widget.focusTile!);
+    _frames = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      if (!mounted) return;
+      setState(() {
+        _frame++;
+        if (_idlePlay != null && _frame >= _idlePlayUntil && !_me.moving) {
+          _idlePlay = null;
+          _go();
+        }
+      });
+    });
+    _move = Timer.periodic(const Duration(milliseconds: 33), (_) => _tick(0.033));
+    _wanderTimer = Timer.periodic(const Duration(seconds: 5), (_) => _maybeWander());
+    _startGreet(widget.greetLine);
+  }
+
+  void _syncBuddies() {
+    final map = _map;
+    final free = map.freeTiles;
+    _buddies
+      ..clear()
+      ..addAll([
+        for (final b in widget.buddies)
+          _BuddyState(b, tileFeet(free.isEmpty ? houseRoomById(startRoomId).middle : free[_rand.nextInt(free.length)])),
+      ]);
+  }
+
+  void _tick(double dt) {
+    if (!mounted) return;
+    var changed = false;
+    if (_drag == null && _me.moving) {
+      _me.step(dt, _speed);
+      changed = true;
+    }
+    for (final b in _buddies) {
+      if (b.walker.moving) {
+        b.walker.step(dt, _speed * 0.8);
+        changed = true;
+      }
+    }
+    // 카메라는 펫을 부드럽게 따라간다.
+    final want = _camWant();
+    if (_cam == null) {
+      _cam = want;
+      changed = true;
+    } else if ((want - _cam!).distance > 0.3) {
+      _cam = Offset.lerp(_cam, want, 0.12);
+      changed = true;
+    }
+    if (changed) setState(() {});
+  }
+
+  Offset _camWant() {
+    if (overview) return const Offset(houseW / 2, houseH / 2);
+    if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
+    return _drag ?? _me.pos - const Offset(0, 14);
+  }
+
+  @override
+  void didUpdateWidget(HouseStage old) {
+    super.didUpdateWidget(old);
+    if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
+    if (widget.activity != null || widget.sleeping) _idlePlay = null;
+    if (old.buddies.length != widget.buddies.length || old.rooms.length != widget.rooms.length) _syncBuddies();
+    final t = _target;
+    if (t != _goal) _go();
+  }
+
+  @override
+  void dispose() {
+    _frames?.cancel();
+    _move?.cancel();
+    _wanderTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startGreet(String? line) {
+    if (line == null) return;
+    _greet = line;
+    _greetUntil = _frame + 42;
+  }
+
+  (int, int) get _myTile {
+    final p = _me.pos;
+    return (p.dx ~/ houseTile, (p.dy - 2) ~/ houseTile);
+  }
+
+  /// 지금 목표로 걸어간다(칸 길을 따라).
+  void _go() {
+    final t = _target;
+    _goal = t;
+    final map = _map;
+    var from = _myTile;
+    if (!map.walkable(from.$1, from.$2)) from = map.nearestWalkable(from);
+    final path = map.path(from, t.tile) ?? const [];
+    _me.path
+      ..clear()
+      ..addAll([for (final s in path) tileFeet(s)])
+      ..add(t.pos);
+  }
+
+  HousePlacement? _find(FurnitureRole role) => _map.find(role);
+
+  /// 가구 앞(아래) 칸. 막혀 있으면 가장 가까운 빈 칸.
+  (int, int) _front(HousePlacement p) {
+    final map = _map;
+    final t = (p.x + p.w ~/ 2, p.y + p.h);
+    return map.walkable(t.$1, t.$2) ? t : map.nearestWalkable(t);
+  }
+
+  _Spot _spotFor(TaskCategory? a, bool sleeping) {
+    final idleTile = _wanderTile ?? _map.nearestWalkable(houseRoomById(startRoomId).middle);
+    final idle = _Spot(idleTile, tileFeet(idleTile), null, 'south');
+    if (a != null) {
+      final p = _find(roleFor(a));
+      final anim = switch (a) {
+        TaskCategory.study => 'study',
+        TaskCategory.exercise => 'run',
+        _ => 'read',
+      };
+      if (p != null) {
+        final b = p.base;
+        switch (p.item.role) {
+          case FurnitureRole.exercise:
+            final special = switch (p.itemId) {
+              'bike' => 'pedal',
+              'yoga' => 'yoga',
+              'punchbag' => 'punch',
+              _ => anim,
+            };
+            if (special == 'punch') {
+              // 샌드백 옆에 서서 친다.
+              final side = p.flipped ? (p.x + p.w, p.y) : (p.x - 1, p.y);
+              final st = _map.walkable(side.$1, side.$2) ? side : _front(p);
+              final pos = Offset(b.dx + (p.flipped ? 14 : -14), b.dy - 2);
+              return _Spot(st, pos, special, 'east', mirror: p.flipped);
+            }
+            final pos = Offset(b.dx, b.dy - (special == 'yoga' ? 4 : 6));
+            return _Spot(_front(p), pos, special, special == 'yoga' ? 'south' : 'east', onTop: true, mirror: p.flipped);
+          case FurnitureRole.study:
+            final f = _front(p);
+            return _Spot(f, Offset(b.dx, b.dy + 8), anim, 'north');
+          default:
+            final f = _front(p);
+            return _Spot(f, tileFeet(f), anim, 'south');
+        }
+      }
+      final rug = _find(FurnitureRole.rug);
+      if (rug != null) return _Spot(_front(rug), rug.base - const Offset(0, 8), anim, 'south', onTop: true);
+      return _Spot(idle.tile, idle.pos, anim, 'south');
+    }
+    if (sleeping) {
+      final bed = _find(FurnitureRole.bed);
+      final head = bed == null ? null : houseBedHeads[bed.itemId];
+      if (bed != null && head != null && hasAnim(widget.species, widget.stage, 'sleep')) {
+        final (iw, ih) = houseFurnitureSizes[bed.itemId] ?? (32, 32);
+        final b = bed.base;
+        final hx = bed.flipped ? iw - head.dx : head.dx;
+        const shift = 10 * housePetScale;
+        final pos = Offset(b.dx - iw / 2 + hx + (bed.flipped ? -shift : shift), b.dy - ih + head.dy);
+        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped, cover: bed);
+      }
+      return _Spot(idle.tile, idle.pos, 'sleep', 'south');
+    }
+    return idle;
+  }
+
+  _Spot get _target => _spotFor(widget.activity ?? (widget.sleeping ? null : _idlePlay), widget.sleeping);
+
+  void _maybeWander() {
+    final w = widget;
+    if (!mounted) return;
+    // 같이 사는 펫들은 늘 가끔 돌아다닌다.
+    final map = _map;
+    for (final b in _buddies) {
+      if (b.walker.moving || _rand.nextDouble() < 0.4 || w.sleeping) continue;
+      if (!hasAnim(b.buddy.species, b.buddy.stage, 'walk_east')) continue;
+      final from = (b.walker.pos.dx ~/ houseTile, (b.walker.pos.dy - 2) ~/ houseTile);
+      final to = _nearbyFree(map, from, 5);
+      if (to == null) continue;
+      final path = map.path(map.walkable(from.$1, from.$2) ? from : map.nearestWalkable(from), to);
+      if (path != null) b.walker.path.addAll([for (final s in path) tileFeet(s)]);
+    }
+    if (_me.moving || _drag != null || !w.showPet || w.activity != null || w.sleeping) return;
+    if (w.stage == 0 || !hasAnim(w.species, w.stage, 'walk_east')) return;
+    if (_idlePlay != null) return;
+    if (_rand.nextDouble() < 0.35) return;
+    if (w.interactive && _rand.nextDouble() < 0.25) {
+      final kinds = [
+        for (final k in const [TaskCategory.study, TaskCategory.exercise, TaskCategory.hobby])
+          if (_find(roleFor(k)) != null) k,
+      ];
+      if (kinds.isNotEmpty) {
+        setState(() {
+          _idlePlay = kinds[_rand.nextInt(kinds.length)];
+          _idlePlayUntil = _frame + 30 + 60;
+          _go();
+        });
+        return;
+      }
+    }
+    final to = _nearbyFree(map, _myTile, 4);
+    if (to == null) return;
+    setState(() {
+      _wanderTile = to;
+      _go();
+    });
+  }
+
+  (int, int)? _nearbyFree(HouseMap map, (int, int) from, int r) {
+    final free = [
+      for (final t in map.freeTiles)
+        if ((t.$1 - from.$1).abs() + (t.$2 - from.$2).abs() <= r && t != from) t,
+    ];
+    if (free.isEmpty) return null;
+    return free[_rand.nextInt(free.length)];
+  }
+
+  String? _bubbleText(_Spot t) {
+    if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
+    if (t.anim == 'sleep' && !_me.moving) return _frame < _sleepTalkUntil ? '으음… 5분만 더…' : 'Zzz…';
+    if (_frame < _sulkUntil) return '흥! 그만 찔러…';
+    if (_frame < _petUntil) return '헤헤, 좋아!';
+    if (_frame < _greetUntil && _greet != null) return _greet;
+    if (_idlePlay != null && widget.activity == null) return idlePlayLine(_idlePlay!.name);
+    final lines = widget.bubbleLines;
+    if (lines.isEmpty) return widget.bubble;
+    final slot = _frame ~/ 100, phase = _frame % 100;
+    if (phase >= 70) return null;
+    return lines[slot % lines.length];
+  }
+
+  bool get _canPlay => widget.interactive && widget.activity == null && !widget.sleeping;
+
+  final _petHitKey = GlobalKey(debugLabel: 'petHit');
+
+  bool _onPetArea(Offset global) {
+    final b = _petHitKey.currentContext?.findRenderObject() as RenderBox?;
+    if (b == null || !b.attached) return false;
+    final r = b.localToGlobal(Offset.zero) & b.size;
+    return r.inflate(10).contains(global);
+  }
+
+  void _onPet() {
+    if (widget.interactive && widget.sleeping) {
+      SfxPlayer.play(Sfx.tap);
+      setState(() => _sleepTalkUntil = _frame + 25);
+      return;
+    }
+    if (!_canPlay) return;
+    if (_frame < _sulkUntil) {
+      SfxPlayer.play(Sfx.sulk);
+      return;
+    }
+    _pokes
+      ..add(_frame)
+      ..removeWhere((f) => _frame - f > _pokeWindow);
+    if (_pokes.length >= _pokeLimit) {
+      _pokes.clear();
+      SfxPlayer.play(Sfx.sulk);
+      setState(() {
+        _petUntil = -1;
+        _sulkUntil = _frame + 42;
+      });
+      return;
+    }
+    SfxPlayer.play(Sfx.poke);
+    setState(() => _petUntil = _frame + 14);
+  }
+
+  // ---- 화면 ↔ 집 좌표 ----
+  Size _view = Size.zero;
+  double get _zoom {
+    if (_view.width == 0) return 1;
+    final fit = math.min(_view.width / houseW, _view.height / houseH);
+    if (overview) return fit;
+    return math.max(fit, _view.width / 208);
+  }
+
+  Offset _camClamped() {
+    final z = _zoom;
+    final c = _cam ?? _camWant();
+    double clampAxis(double v, double viewLen, double worldLen) {
+      final half = viewLen / (2 * z);
+      if (worldLen <= half * 2) return worldLen / 2;
+      return v.clamp(half, worldLen - half);
+    }
+
+    return Offset(clampAxis(c.dx, _view.width, houseW), clampAxis(c.dy, _view.height, houseH));
+  }
+
+  Offset _toWorld(Offset local) {
+    final z = _zoom;
+    final cam = _camClamped();
+    return Offset((local.dx - _view.width / 2) / z + cam.dx, (local.dy - _view.height / 2) / z + cam.dy);
+  }
+
+  Offset _toScreen(Offset w) {
+    final z = _zoom;
+    final cam = _camClamped();
+    return Offset((w.dx - cam.dx) * z + _view.width / 2, (w.dy - cam.dy) * z + _view.height / 2);
+  }
+
+  Offset _globalToWorld(Offset global) {
+    final box = context.findRenderObject() as RenderBox;
+    return _toWorld(box.globalToLocal(global));
+  }
+
+  bool _onLift(Offset global) {
+    if (!_canPlay) return false;
+    _me.path.clear();
+    _idlePlay = null;
+    SfxPlayer.play(Sfx.lift);
+    setState(() => _drag = _globalToWorld(global));
+    return true;
+  }
+
+  void _onDragMove(Offset global) {
+    if (_drag == null) return;
+    setState(() => _drag = _globalToWorld(global));
+  }
+
+  void _onDrop() {
+    final d = _drag;
+    if (d == null) return;
+    final map = _map;
+    final t = map.nearestWalkable((d.dx ~/ houseTile, (d.dy + 20) ~/ houseTile));
+    SfxPlayer.play(Sfx.drop);
+    setState(() {
+      _wanderTile = t;
+      _me.pos = tileFeet(t);
+      _goal = _target;
+      _drag = null;
+      _dropUntil = _frame + 5;
+    });
+  }
+
+  /// 전체 보기 ↔ 펫 보기.
+  void toggleOverview() => setState(() => overview = !overview);
+
+  String? _animOrFallback(String? anim) {
+    final sp = widget.species, st = widget.stage;
+    if (anim == null) return null;
+    if (hasAnim(sp, st, anim)) return anim;
+    if ((anim == 'pedal' || anim == 'yoga' || anim == 'punch') && hasAnim(sp, st, 'run')) return 'run';
+    return null;
+  }
+
+  bool get _arrived => !_me.moving;
+
+  String _rigAsset(_Spot t) {
+    final sp = widget.species, st = widget.stage;
+    if (_drag != null) return petFacingAsset(sp, st, 'south');
+    if (_me.moving && hasAnim(sp, st, _me.walkDir)) return petAnimFrame(sp, st, _me.walkDir, _frame);
+    if (_frame < _sulkUntil && t.anim == null && hasAnim(sp, st, 'sulk')) {
+      return petAnimFrame(sp, st, 'sulk', (_frame ~/ 2));
+    }
+    if ((_frame < _petUntil || _frame < _greetUntil) && t.anim == null) {
+      final a = hasAnim(sp, st, 'cheer') ? 'cheer' : (hasAnim(sp, st, 'rest') ? 'rest' : null);
+      if (a != null) return petAnimFrame(sp, st, a, _frame);
+    }
+    final a = _animOrFallback(t.anim);
+    if (a != null) {
+      final slow = a == 'sleep' || a == 'wobble' ? _frame ~/ 2 : _frame;
+      return petAnimFrame(sp, st, a, slow);
+    }
+    if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame ~/ 2);
+    final cycle = _frame % 66;
+    final m = widget.mood;
+    if (m != null && hasAnim(sp, st, m) && cycle >= 33 && cycle < 33 + animFrames(sp, st, m) * 2) {
+      return petAnimFrame(sp, st, m, (cycle - 33) ~/ 2);
+    }
+    if (hasAnim(sp, st, 'rest') && cycle < animFrames(sp, st, 'rest')) {
+      return petAnimFrame(sp, st, 'rest', cycle);
+    }
+    return petFacingAsset(sp, st, t.dir);
+  }
+
+  Widget _furniture(HousePlacement p, {double opacity = 1, bool cover = false}) {
+    final (iw, ih) = houseFurnitureSizes[p.itemId] ?? (16, 16);
+    final b = p.base;
+    final asset = houseFurnitureAsset(p.itemId);
+    Widget img = Image.asset(
+      cover ? asset.replaceFirst('.png', '_cover.png') : asset,
+      width: iw.toDouble(),
+      height: ih.toDouble(),
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.none,
+    );
+    if (p.flipped) img = Transform.flip(flipX: true, child: img);
+    if (opacity < 1) img = Opacity(opacity: opacity, child: img);
+    if (widget.selected == p.itemId && !cover) {
+      img = DecoratedBox(
+        decoration: BoxDecoration(boxShadow: [BoxShadow(color: Colors.yellow.withValues(alpha: 0.5), blurRadius: 6)]),
+        child: img,
+      );
+    }
+    return Positioned(
+      key: ValueKey('hf-${p.itemId}${cover ? '-c' : ''}${opacity < 1 ? '-p' : ''}'),
+      left: b.dx - iw / 2,
+      top: b.dy - ih,
+      child: IgnorePointer(child: img),
+    );
+  }
+
+  Widget _petBody({
+    required Species s,
+    required int st,
+    required String asset,
+    required Offset feet,
+    required bool flip,
+    double squash = 1,
+    double squashX = 1,
+    double angle = 0,
+    Key? key,
+    List<Widget> extras = const [],
+  }) {
+    final rig = hasRigFor(s, st);
+    final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
+    final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
+    return Positioned(
+      key: key,
+      left: feet.dx - boxPx / 2,
+      top: feet.dy - feetPx,
+      child: SizedBox(
+        width: boxPx,
+        height: boxPx,
+        child: Stack(clipBehavior: Clip.none, children: [
+          IgnorePointer(
+            child: Transform.rotate(
+              angle: angle,
+              alignment: Alignment.topCenter,
+              child: Transform.flip(
+                flipX: flip,
+                child: Transform.scale(
+                  scaleY: squash,
+                  scaleX: squashX,
+                  alignment: Alignment.bottomCenter,
+                  child: PixelImage(asset, size: boxPx),
+                ),
+              ),
+            ),
+          ),
+          ...extras,
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final vw = box.maxWidth;
+      final vh = vw * (336 / 480) + 24;
+      _view = Size(vw, vh);
+      final z = _zoom;
+      final cam = _camClamped();
+      final t = _goal ?? _target;
+      final arrivedSpot = _arrived ? t : null;
+      final s = widget.species, st = widget.stage;
+      final rig = hasRigFor(s, st);
+      final asset = rig ? _rigAsset(arrivedSpot ?? const _Spot((0, 0), Offset.zero, null, 'south')) : petStageAsset(s, st);
+      final dropping = _frame < _dropUntil;
+      final breathe = _me.moving || (arrivedSpot?.anim != null) || _drag != null ? 1.0 : 1 + 0.03 * math.sin(_frame * math.pi / 9);
+      final squash = dropping ? 0.82 + 0.18 * (1 - (_dropUntil - _frame) / 5) : breathe;
+      final feet = _drag != null ? _drag! + const Offset(0, 14) : _me.pos;
+      final cover = arrivedSpot?.cover;
+
+      final pv = widget.preview;
+      final items = [
+        for (final p in widget.placements)
+          if (pv == null || pv.placement.itemId != p.itemId) p,
+      ];
+      final petDepth = _drag != null
+          ? 1e9
+          : cover != null
+              ? cover.depth - 0.5
+              : (arrivedSpot?.onTop ?? false)
+                  ? _me.pos.dy + 20
+                  : _me.pos.dy + 0.1;
+
+      final layers = <(double, Widget)>[
+        for (final p in items) (p.depth, _furniture(p)),
+        for (final b in _buddies)
+          (
+            b.walker.pos.dy,
+            _petBody(
+              key: ValueKey(b),
+              s: b.buddy.species,
+              st: b.buddy.stage,
+              feet: b.walker.pos,
+              flip: b.walker.moving && b.walker.left,
+              asset: _buddyAsset(b),
+            ),
+          ),
+        if (widget.showPet)
+          (
+            petDepth,
+            _petBody(
+              key: const ValueKey('pet'),
+              s: s,
+              st: st,
+              asset: asset,
+              feet: feet,
+              flip: _me.moving ? _me.left : (arrivedSpot?.mirror ?? false),
+              squash: squash,
+              squashX: dropping ? 2 - squash : 1,
+              angle: _drag != null ? 0.18 * math.sin(_frame * math.pi / 4) : 0,
+              extras: [
+                if (_frame < _petUntil)
+                  Positioned(
+                    left: rigBox * housePetScale * 0.42,
+                    top: rigBox * housePetScale * (0.22 - 0.012 * (14 - (_petUntil - _frame))),
+                    child: IgnorePointer(
+                      child: Icon(Icons.favorite, color: const Color(0xFFFF6F91), size: rigBox * housePetScale * 0.16),
+                    ),
+                  ),
+                if (widget.interactive)
+                  Positioned(
+                    key: const Key('petHit'),
+                    left: rigBox * housePetScale * 0.15,
+                    top: rigBox * housePetScale * 0.25,
+                    width: rigBox * housePetScale * 0.7,
+                    height: rigBox * housePetScale * 0.72,
+                    child: SizedBox(key: _petHitKey),
+                  ),
+              ],
+            ),
+          ),
+        if (widget.showPet && cover != null) (cover.depth - 0.4, _furniture(cover, cover: true)),
+        if (pv != null) (pv.placement.depth + 0.5, _furniture(pv.placement, opacity: 0.85)),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+
+      final world = SizedBox(
+        width: houseW,
+        height: houseH,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(
+            child: Image.asset(houseAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+          ),
+          if (widget.edit || pv != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _GridPainter(
+                    open: widget.rooms,
+                    mark: pv?.placement.tiles.toList() ?? const [],
+                    ok: pv?.ok ?? true,
+                  ),
+                ),
+              ),
+            ),
+          for (final l in layers) l.$2,
+          for (final r in houseRooms)
+            if (!widget.rooms.contains(r.id))
+              Positioned.fromRect(
+                key: Key('lockedRoom-${r.id}'),
+                rect: r.rect.inflate(1),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onRoomTap == null || r.soon ? null : () => widget.onRoomTap!(r.id),
+                  child: _LockedRoom(room: r, price: widget.roomPrice?.call(r.id)),
+                ),
+              ),
+        ]),
+      );
+
+      final petScreen = _toScreen(feet);
+      final petBox = rigBox * housePetScale * z;
+      final bubble = widget.showPet ? _bubbleText(arrivedSpot ?? t) : null;
+
+      return SizedBox(
+        height: vh,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: widget.onTileTap == null
+              ? null
+              : (d) {
+                  final w = _toWorld(d.localPosition);
+                  widget.onTileTap!(w.dx ~/ houseTile, w.dy ~/ houseTile);
+                },
+          onScaleUpdate: (d) {
+            if (d.pointerCount >= 2) {
+              if (d.scale < 0.8 && !overview) {
+                setState(() => overview = true);
+              } else if (d.scale > 1.25 && overview) {
+                setState(() => overview = false);
+              }
+            } else if (widget.edit && !overview) {
+              setState(() {
+                final c = _camClamped() - d.focalPointDelta / z;
+                _editCenter = c;
+                _cam = c;
+              });
+            }
+          },
+          child: ClipRect(
+            child: Stack(clipBehavior: Clip.hardEdge, children: [
+              Positioned.fill(child: Container(color: const Color(0xFF2A1E1C))),
+              Positioned(
+                left: 0,
+                top: 0,
+                child: Transform(
+                  transform: Matrix4.identity()
+                    ..translateByDouble(vw / 2 - cam.dx * z, vh / 2 - cam.dy * z, 0, 1)
+                    ..scaleByDouble(z, z, 1, 1),
+                  child: world,
+                ),
+              ),
+              if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!)),
+              if (widget.motto != null)
+                Positioned(
+                  top: 6,
+                  left: 0,
+                  right: 0,
+                  child: Center(child: _Motto(text: widget.motto!, onTap: widget.onMottoTap)),
+                ),
+              if (bubble != null)
+                Positioned(
+                  left: (petScreen.dx + petBox * 0.15).clamp(4, math.max(4.0, vw - 190)),
+                  top: math.max(4, petScreen.dy - petBox * 1.05),
+                  child: _Bubble(text: bubble),
+                ),
+              if (_frame < _sulkUntil && widget.bubble == null)
+                Positioned(
+                  key: const Key('sulkBubble'),
+                  left: petScreen.dx + petBox * 0.1,
+                  top: petScreen.dy - petBox * 0.9,
+                  child: const IgnorePointer(child: _SulkBubble(size: 12)),
+                ),
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: _RoundButton(
+                  key: const Key('houseOverview'),
+                  icon: overview ? Icons.zoom_in : Icons.zoom_out_map,
+                  onTap: toggleOverview,
+                ),
+              ),
+              if (widget.interactive && widget.showPet)
+                Positioned.fill(
+                  child: RawGestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    gestures: {
+                      _PetGrab: GestureRecognizerFactoryWithHandlers<_PetGrab>(
+                        () => _PetGrab(),
+                        (g) => g
+                          ..allow = ((p) => (_canPlay || (widget.interactive && widget.sleeping && widget.activity == null)) && _onPetArea(p))
+                          ..onTap = _onPet
+                          ..onLift = _onLift
+                          ..onMove = _onDragMove
+                          ..onDrop = _onDrop,
+                      ),
+                    },
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+    });
+  }
+
+  String _buddyAsset(_BuddyState b) {
+    final s = b.buddy.species, st = b.buddy.stage;
+    if (!hasRigFor(s, st)) return petStageAsset(s, st);
+    if (b.walker.moving && hasAnim(s, st, b.walker.walkDir)) return petAnimFrame(s, st, b.walker.walkDir, _frame);
+    if (widget.sleeping && hasAnim(s, st, 'sleep')) return petAnimFrame(s, st, 'sleep', (_frame + b.phase) ~/ 2);
+    if (hasAnim(s, st, 'wobble')) return petAnimFrame(s, st, 'wobble', (_frame + b.phase) ~/ 2);
+    final cycle = (_frame + b.phase) % 66;
+    if (hasAnim(s, st, 'rest') && cycle < animFrames(s, st, 'rest')) return petAnimFrame(s, st, 'rest', cycle);
+    return petFacingAsset(s, st, 'south');
+  }
+}
+
+class _LockedRoom extends StatelessWidget {
+  const _LockedRoom({required this.room, this.price});
+  final HouseRoom room;
+  final int? price;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xE6261A18),
+      alignment: Alignment.center,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.lock, size: 16, color: Color(0xFFE8D5B5)),
+          const SizedBox(height: 2),
+          Text(room.name, style: const TextStyle(fontSize: 9, color: Color(0xFFFFF4DE), height: 1.2)),
+          Text(
+            room.soon ? '준비 중' : (price == null ? '' : '씨앗 $price'),
+            style: const TextStyle(fontSize: 7, color: Color(0xFFE8D5B5), height: 1.2),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  _GridPainter({required this.open, required this.mark, required this.ok});
+  final Set<int> open;
+  final List<(int, int)> mark;
+  final bool ok;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5
+      ..color = Colors.white.withValues(alpha: 0.35);
+    for (final r in houseRooms) {
+      if (!open.contains(r.id)) continue;
+      for (var x = r.left; x <= r.right; x++) {
+        for (var y = r.floorTop; y <= r.floorBottom; y++) {
+          canvas.drawRect(Rect.fromLTWH(x * houseTile, y * houseTile, houseTile, houseTile), line);
+        }
+      }
+    }
+    final fill = Paint()..color = (ok ? const Color(0xFF7BC47F) : const Color(0xFFE85D5D)).withValues(alpha: 0.5);
+    for (final (x, y) in mark) {
+      canvas.drawRect(Rect.fromLTWH(x * houseTile, y * houseTile, houseTile, houseTile), fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter o) => o.ok != ok || o.mark.toString() != mark.toString() || o.open.length != open.length;
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({super.key, required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFFFDF5),
+      shape: const CircleBorder(side: BorderSide(color: inkColor, width: 2)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(7), child: Icon(icon, size: 20, color: inkColor)),
+      ),
+    );
+  }
+}
+
+class _Motto extends StatelessWidget {
+  const _Motto({required this.text, this.onTap});
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const wood = Color(0xFF7A4A22);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 300),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFDF5),
+          border: Border.all(color: wood, width: 2),
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: const [BoxShadow(offset: Offset(0, 2), color: wood)],
+        ),
+        child: Text(
+          '가훈 · $text',
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF5A3412)),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 186),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: inkColor, width: 2),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: inkColor)),
+      ),
+    );
+  }
+}
+
+class _SulkBubble extends StatelessWidget {
+  const _SulkBubble({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: size * 0.4, vertical: size * 0.12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size),
+        border: Border.all(color: const Color(0xFF8D6E63), width: 1.5),
+      ),
+      child: Text('흥!', style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
+    );
+  }
+}
+
+/// 펫 위에 닿은 손가락을 곧바로 차지하는 제스처(room_stage 와 같음).
+class _PetGrab extends OneSequenceGestureRecognizer {
+  bool Function(Offset global) allow = (_) => false;
+  VoidCallback? onTap;
+  bool Function(Offset global)? onLift;
+  void Function(Offset global)? onMove;
+  VoidCallback? onDrop;
+
+  Offset? _down;
+  bool _lifted = false;
+  bool _tried = false;
+  Timer? _hold;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) => allow(event.position) && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _down = event.position;
+    _lifted = false;
+    _tried = false;
+    resolve(GestureDisposition.accepted);
+    _hold?.cancel();
+    _hold = Timer(const Duration(milliseconds: 180), () {
+      _tried = true;
+      if (_down != null) _lift(_down!);
+    });
+  }
+
+  void _lift(Offset p) {
+    if (_lifted) return;
+    _hold?.cancel();
+    _lifted = onLift?.call(p) ?? false;
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) {
+      if (!_lifted && !_tried && (event.position - _down!).distance > 6) {
+        _tried = true;
+        _lift(event.position);
+      }
+      if (_lifted) onMove?.call(event.position);
+    } else if (event is PointerUpEvent) {
+      _hold?.cancel();
+      if (_lifted) {
+        onDrop?.call();
+      } else if ((event.position - _down!).distance < 12) {
+        onTap?.call();
+      }
+      stopTrackingPointer(event.pointer);
+    } else if (event is PointerCancelEvent) {
+      _hold?.cancel();
+      if (_lifted) onDrop?.call();
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _lifted = false;
+    _down = null;
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    super.dispose();
+  }
+
+  @override
+  String get debugDescription => 'petGrab';
+}

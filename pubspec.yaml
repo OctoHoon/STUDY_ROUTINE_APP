@@ -71,6 +71,8 @@ flutter:
   assets:
     - assets/ui/
     - assets/rooms/
+    - assets/house/
+    - assets/house/furniture/
     - assets/furniture/
     - assets/wall/
     - assets/sfx/

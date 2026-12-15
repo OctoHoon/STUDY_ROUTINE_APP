@@ -10,7 +10,7 @@ import '../../domain/models.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/focus_clock.dart';
-import '../widgets/room_stage.dart';
+import '../widgets/house_stage.dart';
 import 'reward_dialog.dart';
 
 /// 기록 중 화면. 캐릭터가 같은 활동을 한다.
@@ -93,16 +93,15 @@ class _TimerScreenState extends State<TimerScreen> {
       body: SafeArea(
         child: ListView(padding: EdgeInsets.zero, children: [
           Stack(children: [
-            RoomStage(
+            HouseStage(
                 species: species,
                 stage: stage,
-                placements: c.state.placements,
-                roomAsset: c.roomTheme.asset,
+                placements: c.state.house,
+                rooms: c.state.rooms,
+                buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
                 activity: c.onBreak ? null : cat,
                 bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : _bubbleFor(cat),
-                skyClock: c.clock,
-                wall: c.state.wall,
-                roomId: c.state.room),
+                skyClock: c.clock),
             // 기록 중에도 음악을 바로 끌 수 있게.
             Positioned(
               left: 6,

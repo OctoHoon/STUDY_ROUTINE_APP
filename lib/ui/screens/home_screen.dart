@@ -12,7 +12,7 @@ import '../../domain/species.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/pet_sprite.dart';
-import '../widgets/room_stage.dart';
+import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import 'day_close_sheet.dart';
 import 'records_screen.dart';
@@ -244,12 +244,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Stack(
           children: [
-            RoomStage(
+            HouseStage(
               key: TutorialKeys.room,
               species: species,
               stage: stage,
-              placements: st.placements,
-              roomAsset: c.roomTheme.asset,
+              placements: st.house,
+              rooms: st.rooms,
+              buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
@@ -275,8 +276,6 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               sleeping: c.petSleepingNow,
               skyClock: c.clock,
-              wall: st.wall,
-              roomId: st.room,
             ),
             Positioned(
               left: 6,

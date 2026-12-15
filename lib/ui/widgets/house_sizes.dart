@@ -1,0 +1,23 @@
+// tools/house 에서 만든 집 가구 그림 크기(도트 픽셀). 손으로 고치지 말 것.
+const houseFurnitureSizes = <String, (int, int)>{
+  'bed_basket': (32, 32),
+  'bed_canopy': (49, 34),
+  'bed_cloud': (54, 36),
+  'bed_quilt': (60, 33),
+  'bike': (28, 32),
+  'bookshelf': (26, 48),
+  'desk_log': (40, 25),
+  'desk_pink': (30, 31),
+  'desk_white': (38, 36),
+  'desk_wood': (38, 33),
+  'easel': (30, 45),
+  'guitar': (15, 36),
+  'lamp': (26, 48),
+  'monstera': (32, 48),
+  'plant': (24, 32),
+  'punchbag': (26, 48),
+  'record': (27, 39),
+  'rug_round': (42, 35),
+  'treadmill': (35, 30),
+  'yoga': (35, 22),
+};

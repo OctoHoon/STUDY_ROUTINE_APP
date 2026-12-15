@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/branch.dart';
 import '../domain/furniture.dart';
+import '../domain/house.dart';
 import '../domain/models.dart';
 import '../domain/mood.dart';
 import '../domain/snacks.dart';
@@ -829,38 +830,58 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  Placement? placementOf(String itemId) {
-    for (final p in state.placements) {
+  // ---------- 여러 방 집 ----------
+  HouseMap get houseMap => HouseMap(state.rooms, state.house);
+
+  bool roomOpen(int id) => state.rooms.contains(id);
+
+  /// 집에서 같이 사는 펫(키우다 쉬고 있는 애들): 종과 단계.
+  List<(Species, int)> get housemates => [
+        for (final e in state.parked.entries)
+          if (Species.fromName(e.key) case final s when s != state.species)
+            (s, s.stageFor((e.value['sun'] as int?) ?? 0)),
+      ];
+
+  /// 방을 연다(씨앗). 준비 중인 방은 못 연다.
+  Future<bool> buyRoom(int id) async {
+    final r = houseRoomById(id);
+    if (r.soon || roomOpen(id) || state.seeds < r.price) return false;
+    state.seeds -= r.price;
+    state.rooms.add(id);
+    await _commit();
+    return true;
+  }
+
+  HousePlacement? placementOf(String itemId) {
+    for (final p in state.house) {
       if (p.itemId == itemId) return p;
     }
     return null;
   }
 
-  /// 가진 가구를 (c, r)에 놓거나 옮긴다. 놓을 수 없으면 false.
-  Future<bool> place(String itemId, int c, int r, {bool? flipped}) async {
-    if (!owns(itemId)) return false;
+  /// 가진 가구를 집 칸 (x, y)에 놓거나 옮긴다. 놓을 수 없으면 false.
+  Future<bool> place(String itemId, int x, int y, {bool? flipped}) async {
+    if (!owns(itemId) || !hasHouseArt(itemId)) return false;
     final existing = placementOf(itemId);
-    final p = Placement(itemId: itemId, c: c, r: r, flipped: flipped ?? existing?.flipped ?? false);
-    if (!canPlace(state.placements, p, ignore: existing)) return false;
-    if (existing != null) state.placements.remove(existing);
-    state.placements.add(p);
+    final p = HousePlacement(itemId: itemId, x: x, y: y, flipped: flipped ?? existing?.flipped ?? false);
+    if (!houseMap.canPlace(p, ignore: existing)) return false;
+    if (existing != null) state.house.remove(existing);
+    state.house.add(p);
     await _commit();
     return true;
   }
 
-  /// 놓인 가구를 돌린다(좌우 뒤집기). 돌린 모양이 들어갈 자리가 없으면 false.
+  /// 놓인 가구를 좌우로 뒤집는다(칸은 그대로).
   Future<bool> rotate(String itemId) async {
     final p = placementOf(itemId);
     if (p == null) return false;
-    final q = Placement(itemId: itemId, c: p.c, r: p.r, flipped: !p.flipped);
-    if (!canPlace(state.placements, q, ignore: p)) return false;
     p.flipped = !p.flipped;
     await _commit();
     return true;
   }
 
   Future<void> putAway(String itemId) async {
-    state.placements.removeWhere((p) => p.itemId == itemId);
+    state.house.removeWhere((p) => p.itemId == itemId);
     await _commit();
   }
 
@@ -917,6 +938,12 @@ class AppController extends ChangeNotifier {
     state.placements
       ..clear()
       ..addAll(starterLayout());
+    state.house
+      ..clear()
+      ..addAll(starterHouse());
+    state.rooms
+      ..clear()
+      ..add(startRoomId);
     state.room = 'basic';
     await _commit();
   }

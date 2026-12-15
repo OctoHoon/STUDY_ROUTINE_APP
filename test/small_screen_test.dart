@@ -104,8 +104,8 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
       await t.tap(find.text('상점').last);
       await t.pump(const Duration(milliseconds: 500));
-      final chips = find.ancestor(of: find.text('벽지·바닥'), matching: find.byType(Scrollable)).first;
-      for (final tab in ['벽지·바닥', '벽 장식', '간식', '알', '책상', '운동', '침대', '취미', '꾸미기']) {
+      final chips = find.ancestor(of: find.text('방 늘리기'), matching: find.byType(Scrollable)).first;
+      for (final tab in ['방 늘리기', '간식', '알', '책상', '운동', '침대', '취미', '꾸미기']) {
         final f = find.text(tab);
         if (f.evaluate().isEmpty) {
           await t.dragUntilVisible(f, chips, const Offset(-120, 0));

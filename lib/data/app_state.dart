@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../domain/furniture.dart';
+import '../domain/house.dart';
 import '../domain/models.dart';
 import '../domain/species.dart';
 
@@ -27,6 +28,8 @@ class AppState {
     Map<String, Map<String, dynamic>>? parked,
     Map<String, String>? wall,
     List<Placement>? placements,
+    List<HousePlacement>? house,
+    Set<int>? rooms,
     this.testMode = false,
     this.soundOn = true,
     this.musicOn = true,
@@ -47,7 +50,9 @@ class AppState {
         dex = dex ?? {},
         snackLog = snackLog ?? {},
         parked = parked ?? {},
-        placements = placements ?? starterLayout();
+        placements = placements ?? starterLayout(),
+        house = house ?? starterHouse(),
+        rooms = rooms ?? {startRoomId};
 
   String? goal;
   Species? species;
@@ -88,8 +93,12 @@ class AppState {
   /// 쉬고 있는 펫: 종 이름 → {sun, branch, name}. 다른 알을 키우는 동안 성장 기록을 맡아 둔다.
   final Map<String, Map<String, dynamic>> parked;
 
-  /// 방에 놓인 가구.
+  /// 방에 놓인 가구(예전 기울어진 방).
   final List<Placement> placements;
+
+  /// 여러 방 집에 놓인 가구와 연 방.
+  final List<HousePlacement> house;
+  final Set<int> rooms;
 
   /// 시험용 탭을 보여 줄지(?test=1 로 켠다).
   bool testMode;
@@ -145,6 +154,8 @@ class AppState {
         if (parked.isNotEmpty) 'parked': parked,
         if (wall.isNotEmpty) 'wall': wall,
         'placements': placements.map((p) => p.toJson()).toList(),
+        'house': house.map((p) => p.toJson()).toList(),
+        'rooms': rooms.toList(),
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
         if (!musicOn) 'music': false,
@@ -201,6 +212,13 @@ class AppState {
               for (final e in (j['placements'] as List))
                 if (Placement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
+      house: j['house'] == null
+          ? null
+          : [
+              for (final e in (j['house'] as List))
+                if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
+            ],
+      rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
     );
   }
 }

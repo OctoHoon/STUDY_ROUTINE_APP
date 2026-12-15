@@ -15,8 +15,8 @@ import 'house_sizes.dart';
 import 'pet_sprite.dart';
 import 'sky.dart';
 
-/// 집 안에서 펫 그림을 줄이는 비율(동작 그림 96px → 약 43px).
-const housePetScale = 0.58;
+/// 집 안에서 펫 그림 비율(칸 32px 집에서는 동작 그림 그대로).
+const housePetScale = 1.0;
 
 /// 단계 그림만 있는 펫의 발 높이(상자 위에서부터).
 const _stageFeet = 60.0;
@@ -163,7 +163,7 @@ class HouseStage extends StatefulWidget {
 }
 
 class HouseStageState extends State<HouseStage> {
-  static const _speed = 46.0; // 집 그림 px/초
+  static const _speed = 92.0; // 집 그림 px/초
   Timer? _frames;
   Timer? _move;
   Timer? _wanderTimer;
@@ -262,7 +262,13 @@ class HouseStageState extends State<HouseStage> {
   Offset _camWant() {
     if (overview) return const Offset(houseW / 2, houseH / 2);
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
-    return _drag ?? _me.pos - const Offset(0, 14);
+    if (_drag != null) return _drag!;
+    // 펫이 있는 방이 통째로 보이게 방 가운데를 본다.
+    final tile = _myTile;
+    for (final r in houseRooms) {
+      if (r.hasFloor(tile.$1, tile.$2)) return r.rect.center;
+    }
+    return _me.pos;
   }
 
   @override
@@ -341,21 +347,21 @@ class HouseStageState extends State<HouseStage> {
               // 샌드백 옆에 서서 친다.
               final side = p.flipped ? (p.x + p.w, p.y) : (p.x - 1, p.y);
               final st = _map.walkable(side.$1, side.$2) ? side : _front(p);
-              final pos = Offset(b.dx + (p.flipped ? 14 : -14), b.dy - 2);
+              final pos = Offset(b.dx + (p.flipped ? 30 : -30), b.dy - 4);
               return _Spot(st, pos, special, 'east', mirror: p.flipped);
             }
-            final pos = Offset(b.dx, b.dy - (special == 'yoga' ? 4 : 6));
+            final pos = Offset(b.dx, b.dy - (special == 'yoga' ? 8 : 14));
             return _Spot(_front(p), pos, special, special == 'yoga' ? 'south' : 'east', onTop: true, mirror: p.flipped);
           case FurnitureRole.study:
             final f = _front(p);
-            return _Spot(f, Offset(b.dx, b.dy + 8), anim, 'north');
+            return _Spot(f, Offset(b.dx, b.dy + 18), anim, 'north');
           default:
             final f = _front(p);
             return _Spot(f, tileFeet(f), anim, 'south');
         }
       }
       final rug = _find(FurnitureRole.rug);
-      if (rug != null) return _Spot(_front(rug), rug.base - const Offset(0, 8), anim, 'south', onTop: true);
+      if (rug != null) return _Spot(_front(rug), rug.base - const Offset(0, 16), anim, 'south', onTop: true);
       return _Spot(idle.tile, idle.pos, anim, 'south');
     }
     if (sleeping) {
@@ -483,7 +489,7 @@ class HouseStageState extends State<HouseStage> {
     if (_view.width == 0) return 1;
     final fit = math.min(_view.width / houseW, _view.height / houseH);
     if (overview) return fit;
-    return math.max(fit, _view.width / 208);
+    return math.max(fit, math.min(_view.width / (14 * houseTile), _view.height / (12 * houseTile)));
   }
 
   Offset _camClamped() {
@@ -533,7 +539,7 @@ class HouseStageState extends State<HouseStage> {
     final d = _drag;
     if (d == null) return;
     final map = _map;
-    final t = map.nearestWalkable((d.dx ~/ houseTile, (d.dy + 20) ~/ houseTile));
+    final t = map.nearestWalkable((d.dx ~/ houseTile, (d.dy + 40) ~/ houseTile));
     SfxPlayer.play(Sfx.drop);
     setState(() {
       _wanderTile = t;
@@ -672,7 +678,7 @@ class HouseStageState extends State<HouseStage> {
       final dropping = _frame < _dropUntil;
       final breathe = _me.moving || (arrivedSpot?.anim != null) || _drag != null ? 1.0 : 1 + 0.03 * math.sin(_frame * math.pi / 9);
       final squash = dropping ? 0.82 + 0.18 * (1 - (_dropUntil - _frame) / 5) : breathe;
-      final feet = _drag != null ? _drag! + const Offset(0, 14) : _me.pos;
+      final feet = _drag != null ? _drag! + const Offset(0, 30) : _me.pos;
       final cover = arrivedSpot?.cover;
 
       final pv = widget.preview;
@@ -683,7 +689,7 @@ class HouseStageState extends State<HouseStage> {
       final petDepth = _drag != null
           ? 1e9
           : cover != null
-              ? cover.depth - 0.5
+              ? cover.depth + 0.3
               : (arrivedSpot?.onTop ?? false)
                   ? _me.pos.dy + 20
                   : _me.pos.dy + 0.1;
@@ -736,7 +742,7 @@ class HouseStageState extends State<HouseStage> {
               ],
             ),
           ),
-        if (widget.showPet && cover != null) (cover.depth - 0.4, _furniture(cover, cover: true)),
+        if (widget.showPet && cover != null) (cover.depth + 0.4, _furniture(cover, cover: true)),
         if (pv != null) (pv.placement.depth + 0.5, _furniture(pv.placement, opacity: 0.85)),
       ]..sort((a, b) => a.$1.compareTo(b.$1));
 

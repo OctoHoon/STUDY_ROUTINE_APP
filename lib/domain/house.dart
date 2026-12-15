@@ -5,8 +5,8 @@ import 'furniture.dart';
 import 'models.dart';
 
 /// 여러 방 집(위에서 내려다본 네모 격자). 그림은 tools/house/compose.py 가 만든 assets/house/house.png.
-/// 숫자는 compose.py 와 맞춘다: 칸 16px, 방 3×2개, 방 안쪽 12×10칸(위 3칸 벽지 + 바닥 7칸), 벽 1칸.
-const houseTile = 16.0;
+/// 숫자는 compose.py 와 맞춘다: 칸 32px, 방 3×2개, 방 안쪽 12×10칸(위 3칸 벽지 + 바닥 7칸), 벽 1칸.
+const houseTile = 32.0;
 const houseCols = 40;
 const houseRows = 23;
 const houseW = houseCols * houseTile;
@@ -95,7 +95,7 @@ final List<HouseDoor> houseDoors = () {
 /// 집 격자에서 가구가 차지하는 칸(가로, 세로). 그림은 아래쪽을 맞춰 위로 솟는다.
 const houseFootprints = <String, (int, int)>{
   'desk_wood': (3, 1),
-  'desk_pink': (2, 1),
+  'desk_pink': (3, 1),
   'desk_log': (3, 1),
   'desk_white': (3, 1),
   'treadmill': (3, 1),
@@ -104,16 +104,16 @@ const houseFootprints = <String, (int, int)>{
   'punchbag': (2, 1),
   'bed_quilt': (4, 2),
   'bed_cloud': (4, 2),
-  'bed_basket': (2, 2),
-  'bed_canopy': (3, 2),
+  'bed_basket': (3, 2),
+  'bed_canopy': (4, 2),
   'bookshelf': (2, 1),
   'easel': (2, 1),
-  'guitar': (1, 1),
+  'guitar': (2, 1),
   'record': (2, 1),
   'plant': (2, 1),
-  'monstera': (2, 1),
+  'monstera': (3, 1),
   'rug_round': (3, 2),
-  'lamp': (2, 1),
+  'lamp': (1, 1),
 };
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
@@ -122,10 +122,10 @@ String houseFurnitureAsset(String id) => 'assets/house/furniture/$id.png';
 
 /// 잘 때 머리가 오는 곳(가구 그림 좌표)과, 이불 겹 그림이 있는 침대.
 const houseBedHeads = <String, Offset>{
-  'bed_quilt': Offset(14, 15),
-  'bed_cloud': Offset(16, 15),
-  'bed_canopy': Offset(10, 16),
-  'bed_basket': Offset(16, 14),
+  'bed_quilt': Offset(18, 42),
+  'bed_cloud': Offset(32, 40),
+  'bed_canopy': Offset(22, 46),
+  'bed_basket': Offset(48, 56),
 };
 
 /// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위).
@@ -165,8 +165,8 @@ class HousePlacement {
 /// 처음 받는 집 배치(침실 하나에 공부·운동·잠 가구).
 List<HousePlacement> starterHouse() => [
       HousePlacement(itemId: 'bookshelf', x: 14, y: 15),
+      HousePlacement(itemId: 'plant', x: 16, y: 15),
       HousePlacement(itemId: 'desk_wood', x: 21, y: 15),
-      HousePlacement(itemId: 'plant', x: 24, y: 15),
       HousePlacement(itemId: 'rug_round', x: 17, y: 17),
       HousePlacement(itemId: 'treadmill', x: 15, y: 20),
       HousePlacement(itemId: 'bed_quilt', x: 21, y: 20),

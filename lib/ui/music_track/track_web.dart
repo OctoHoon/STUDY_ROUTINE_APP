@@ -10,35 +10,42 @@ class MusicTrack {
   MusicTrack(this.asset);
 
   final String asset;
-  web.HTMLAudioElement? _el;
-  bool _want = false;
-  bool _priming = false;
 
-  web.HTMLAudioElement get _audio {
-    final old = _el;
+  /// 웹에서는 <audio> 하나만 쓴다. 곡을 바꿀 때 주소만 바꾸므로 두 곡이 절대 겹치지 않는다
+  /// (12-15 사용자: 여러 곡·백색소음이 한꺼번에 들림). 아이폰은 첫 터치 때 이 하나만 깨우면 된다.
+  static web.HTMLAudioElement? _shared;
+  static MusicTrack? _owner;
+  static bool _priming = false;
+
+  double _pos = 0;
+  bool _want = false;
+
+  static web.HTMLAudioElement get _audio {
+    final old = _shared;
     if (old != null) return old;
     final a = web.HTMLAudioElement()
-      ..src = 'assets/assets/$asset'
       ..loop = true
       ..preload = 'auto';
-    // 우리가 틀지 않았는데 재생되면(아이폰이 앱으로 돌아올 때 되살리거나, 잠금 화면 재생 버튼 등)
-    // 바로 멈춘다. 여러 곡이 겹쳐 나오던 문제(12-15 사용자) 방지.
+    // 우리가 틀지 않았는데 재생되면(아이폰이 앱으로 돌아올 때 되살리기 등) 바로 멈춘다.
     a.addEventListener(
         'play',
         ((web.Event _) {
-          if (!_want && !_priming) a.pause();
+          if (!(_owner?._want ?? false) && !_priming) a.pause();
         }).toJS);
-    return _el = a;
+    return _shared = a;
   }
 
+  /// 첫 터치 때 소리 없이 한 번 틀었다 멈춰 둔다(아이폰 잠금 풀기).
   void prime() {
     final a = _audio;
-    if (_want) return;
+    if (_owner?._want ?? false) return;
+    if (_priming) return;
     _priming = true;
+    if (a.src.isEmpty) a.src = 'assets/assets/$asset';
     a.muted = true;
     a.play().toDart.then((_) {
       _priming = false;
-      if (!_want) a.pause();
+      if (!(_owner?._want ?? false)) a.pause();
       a.muted = false;
     }, onError: (_) {
       _priming = false;
@@ -46,11 +53,8 @@ class MusicTrack {
     });
   }
 
-  /// 아이폰·아이패드 웹은 볼륨을 바꿀 수 없다(서서히 바꾸면 두 곡이 같이 크게 들림).
-  static bool get volumeLocked {
-    final ua = web.window.navigator.userAgent;
-    return ua.contains('iPhone') || ua.contains('iPad') || (ua.contains('Macintosh') && web.window.navigator.maxTouchPoints > 1);
-  }
+  /// 웹은 곡을 서서히 바꾸지 않는다(하나의 소리통이라 겹칠 수 없음).
+  static bool get volumeLocked => true;
 
   /// 페이지가 숨겨지거나(앱 전환·홈 화면) 다시 보일 때 알린다.
   static void watchVisibility(void Function(bool hidden) onChange) {
@@ -61,22 +65,45 @@ class MusicTrack {
   }
 
   void play(double volume) {
-    _want = true;
     final a = _audio;
+    final prev = _owner;
+    if (prev != this) {
+      if (prev != null) {
+        prev._pos = a.currentTime.toDouble();
+        prev._want = false;
+      }
+      _owner = this;
+      a.pause();
+      a.src = 'assets/assets/$asset';
+      final at = _pos;
+      if (at > 0) {
+        a.addEventListener(
+            'loadedmetadata',
+            ((web.Event _) {
+              if (_owner == this) a.currentTime = at;
+            }).toJS);
+      }
+    }
+    _want = true;
     a.muted = false;
-    a.volume = volume;
+    a.volume = volume.clamp(0.0, 1.0);
     if (a.paused) a.play().toDart.then((_) {}, onError: (_) {});
   }
 
   void pause() {
     _want = false;
-    _el?.pause();
+    if (_owner == this) {
+      final a = _shared;
+      if (a != null) {
+        _pos = a.currentTime.toDouble();
+        a.pause();
+      }
+    }
   }
 
   void setVolume(double v) {
-    final a = _el;
-    if (a != null) a.volume = v.clamp(0.0, 1.0);
+    if (_owner == this) _shared?.volume = v.clamp(0.0, 1.0);
   }
 
-  bool get playing => _want && _el != null && !_el!.paused;
+  bool get playing => _want && _owner == this && _shared != null && !_shared!.paused;
 }

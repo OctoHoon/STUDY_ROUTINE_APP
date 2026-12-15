@@ -99,9 +99,9 @@ class MusicPlayer {
     if (_testing) return;
     if (!_unlocked) {
       _unlocked = true;
-      for (final b in Bgm.values) {
-        if (b != _targetTrack()) _track(b).prime();
-      }
+      // 웹은 소리통이 하나라 한 번만 깨우면 된다.
+      final t = _targetTrack();
+      if (t == null) _track(Bgm.day).prime();
       _apply();
       return;
     }

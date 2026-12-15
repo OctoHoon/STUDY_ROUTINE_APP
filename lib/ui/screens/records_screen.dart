@@ -83,9 +83,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           ],
         ),
         const SizedBox(height: 20),
-        Text('최근 7일', style: t.titleMedium),
-        const SizedBox(height: 8),
-        for (var i = 6; i >= 0; i--) _weekRow(context, c, now.subtract(Duration(days: i))),
+        WeekSummaryCard(controller: c),
       ],
     );
   }
@@ -161,49 +159,177 @@ class _RecordsScreenState extends State<RecordsScreen> {
       );
     }
   }
+}
 
-  Widget _weekRow(BuildContext context, AppController c, DateTime d) {
-    final k = dayKey(d);
-    final byCat = <TaskCategory, int>{};
-    for (final s in c.sessionsOn(k)) {
-      final cat = c.taskById(s.taskId)?.category ?? TaskCategory.life;
-      byCat[cat] = (byCat[cat] ?? 0) + s.creditedMinutes;
-    }
-    final total = byCat.values.fold(0, (a, b) => a + b);
-    const maxMin = 300.0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        SizedBox(width: 60, child: Text(DateFormat('M/d E', 'ko').format(d), style: const TextStyle(fontSize: 12))),
-        Expanded(
-          child: LayoutBuilder(builder: (context, box) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(7),
-              child: Container(
-                height: 14,
-                color: const Color(0xFFF1E9DA),
-                child: Row(children: [
-                  for (final cat in TaskCategory.values)
-                    if ((byCat[cat] ?? 0) > 0)
-                      Container(
-                        width: box.maxWidth * ((byCat[cat]! / maxMin).clamp(0.0, 1.0)),
-                        color: categoryColors[cat],
-                      ),
-                ]),
-              ),
-            );
-          }),
-        ),
-        SizedBox(width: 52, child: Text('$total분', textAlign: TextAlign.right, style: const TextStyle(fontSize: 12))),
-      ]),
-    );
-  }
+String _eulReul(String w) {
+  final u = w.codeUnitAt(w.length - 1);
+  if (u < 0xAC00 || u > 0xD7A3) return '을(를)';
+  return (u - 0xAC00) % 28 == 0 ? '를' : '을';
 }
 
 String _hm(int minutes) {
   if (minutes < 60) return '$minutes분';
   final h = minutes ~/ 60, m = minutes % 60;
   return m == 0 ? '$h시간' : '$h시간 $m분';
+}
+
+/// 이번 주(오늘까지 7일) 요약: 총 시간·지난주 대비, 많이 한 활동, 목표 달성일, 연속 출석, 날마다 막대.
+class WeekSummaryCard extends StatelessWidget {
+  const WeekSummaryCard({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final today = DateTime.parse(c.todayKey);
+    final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
+    final perDay = <String, Map<TaskCategory, int>>{};
+    final byCat = <TaskCategory, int>{};
+    for (final d in days) {
+      final m = <TaskCategory, int>{};
+      for (final (cat, min) in c.segmentsOn(dayKey(d))) {
+        m[cat] = (m[cat] ?? 0) + min;
+        byCat[cat] = (byCat[cat] ?? 0) + min;
+      }
+      perDay[dayKey(d)] = m;
+    }
+    final total = byCat.values.fold(0, (a, b) => a + b);
+    var lastWeek = 0;
+    for (var i = 7; i < 14; i++) {
+      lastWeek += c.creditedOn(dayKey(today.subtract(Duration(days: i))));
+    }
+    final goal = c.todayGoalMinutes;
+    final goalDays = days.where((d) => goal > 0 && c.creditedOn(dayKey(d)) >= goal).length;
+    TaskCategory? top;
+    for (final e in byCat.entries) {
+      if (top == null || e.value > byCat[top]!) top = e.key;
+    }
+    final maxDay = perDay.values
+        .map((m) => m.values.fold(0, (a, b) => a + b))
+        .fold<int>(goal > 0 ? goal : 60, (a, b) => b > a ? b : a);
+    final diff = total - lastWeek;
+    final name = c.state.petName ?? '';
+    final line = total == 0
+        ? '이번 주는 아직 조용하네. 오늘 5분만 같이 해 볼까?'
+        : top != null
+            ? '이번 주엔 ${top.label}${_eulReul(top.label)} 제일 많이 했네! ${diff >= 0 ? '지난주보다 더 해냈어.' : '천천히 가도 괜찮아.'}'
+            : '';
+    const sub = Color(0xFF8A7A6A);
+    return Container(
+      key: const Key('weekSummary'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF2),
+        border: Border.all(color: inkColor, width: 2),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Text('이번 주', style: TextStyle(fontSize: 16, color: inkColor, fontWeight: FontWeight.bold)),
+          const SizedBox(width: 6),
+          Text('${DateFormat('M/d').format(days.first)} ~ ${DateFormat('M/d').format(days.last)}',
+              style: const TextStyle(fontSize: 12, color: sub)),
+        ]),
+        const SizedBox(height: 6),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(_hm(total), key: const Key('weekTotal'), style: const TextStyle(fontSize: 26, color: inkColor, fontWeight: FontWeight.bold)),
+          const SizedBox(width: 8),
+          if (lastWeek > 0 || total > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text(
+                diff == 0 ? '지난주와 같아요' : '지난주보다 ${diff > 0 ? '+' : '-'}${_hm(diff.abs())}',
+                style: TextStyle(fontSize: 13, color: diff >= 0 ? const Color(0xFF3E8E4A) : sub),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          _stat('많이 한 활동', top == null ? '-' : top.label, top == null ? null : categoryColors[top]),
+          _stat('목표 달성', '$goalDays일', null),
+          _stat('연속 출석', '${c.streak}일', null),
+        ]),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 96,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final d in days)
+              Expanded(child: _bar(c, d, perDay[dayKey(d)]!, maxDay, goal)),
+          ]),
+        ),
+        if (line.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            if (c.state.species != null) PixelImage(petStageAsset(c.state.species!, c.stage), size: 32),
+            const SizedBox(width: 6),
+            Expanded(child: Text(name.isEmpty ? line : '$name: $line', style: const TextStyle(fontSize: 13, color: inkColor))),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  Widget _stat(String label, String value, Color? dot) => Expanded(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(color: const Color(0xFFF6EEDD), borderRadius: BorderRadius.circular(10)),
+          child: Column(children: [
+            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+            const SizedBox(height: 2),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (dot != null)
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(color: dot, border: Border.all(color: inkColor, width: 1.5), borderRadius: BorderRadius.circular(3)),
+                ),
+              Text(value, style: const TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.bold)),
+            ]),
+          ]),
+        ),
+      );
+
+  Widget _bar(AppController c, DateTime d, Map<TaskCategory, int> m, int maxDay, int goal) {
+    final k = dayKey(d);
+    final isToday = k == c.todayKey;
+    final stamped = c.state.stamps.contains(k);
+    const h = 64.0;
+    return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+      SizedBox(
+        height: h,
+        child: Stack(alignment: Alignment.bottomCenter, children: [
+          if (goal > 0)
+            Positioned(
+              bottom: h * (goal / maxDay).clamp(0.0, 1.0),
+              left: 4,
+              right: 4,
+              child: Container(height: 1, color: const Color(0x55FFB300)),
+            ),
+          Container(
+            width: 16,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              color: const Color(0xFFF1E9DA),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              for (final cat in TaskCategory.values.reversed)
+                if ((m[cat] ?? 0) > 0)
+                  Container(height: h * (m[cat]! / maxDay).clamp(0.0, 1.0), color: categoryColors[cat]),
+            ]),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 4),
+      Text(DateFormat('E', 'ko').format(d),
+          style: TextStyle(fontSize: 12, color: isToday ? inkColor : const Color(0xFF8A7A6A), fontWeight: isToday ? FontWeight.bold : null)),
+      SizedBox(
+        height: 12,
+        child: stamped ? const Icon(Icons.circle, size: 7, color: _stampInk) : null,
+      ),
+    ]);
+  }
 }
 
 /// 그날의 하루 시계, 활동 목록, 한 줄 일기를 보여 주는 시트.

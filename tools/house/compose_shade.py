@@ -12,6 +12,8 @@ for r in L['rooms']:
 for dd in L['doors']:
     for x in range(dd['x'],dd['x']+dd['w']):
         for y in range(dd['y'],dd['y']+dd['h']): inside.add((x,y))
+if 'front' in L:
+    fx,fy=L['front']; inside.update({(fx,fy),(fx+1,fy)})
 img=Image.new('RGBA',(W,H),(0,0,0,0))
 # 1) 벽: 어둡게 + 방 쪽 가장자리 밝은 윗면 띠
 d=ImageDraw.Draw(img)

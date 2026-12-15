@@ -22,6 +22,9 @@ String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';
 
 const _wallRows = 3;
 
+/// 현관(침실 아래 바깥벽 2칸). 평소엔 못 지나가고, 처음 들어올 때만 쓴다. compose.py FRONT.
+const houseFrontDoor = (15, 24);
+
 /// 처음부터 열려 있는 방.
 const startRoomId = 4;
 

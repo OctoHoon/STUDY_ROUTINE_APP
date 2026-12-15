@@ -31,12 +31,15 @@ class AppState {
     List<HousePlacement>? house,
     Set<int>? rooms,
     Map<int, String>? roomThemes,
+    Map<String, int>? fortunes,
+    List<Map<String, String>>? goalsDone,
     this.testMode = false,
     this.soundOn = true,
     this.musicOn = true,
     this.focusMusicOn = true,
     this.focusSound = 'music',
     this.tutorialDone = true,
+    this.entered = true,
     this.room = 'basic',
     this.reminderOn = true,
     this.reminderMinutes = 21 * 60 + 30,
@@ -54,7 +57,9 @@ class AppState {
         placements = placements ?? starterLayout(),
         house = house ?? starterHouse(),
         rooms = rooms ?? {startRoomId},
-        roomThemes = roomThemes ?? {};
+        roomThemes = roomThemes ?? {},
+        fortunes = fortunes ?? {},
+        goalsDone = goalsDone ?? [];
 
   String? goal;
   Species? species;
@@ -105,6 +110,12 @@ class AppState {
   /// 방 id → 벽지·바닥 테마 id(없으면 기본). 테마는 한 번 사면 어느 방에나 쓴다.
   final Map<int, String> roomThemes;
 
+  /// 날(하루 키) → 그날 열매에서 나온 글귀 번호(fortunes.dart).
+  final Map<String, int> fortunes;
+
+  /// 이룬 목표들({goal, day}).
+  final List<Map<String, String>> goalsDone;
+
   /// 시험용 탭을 보여 줄지(?test=1 로 켠다).
   bool testMode;
 
@@ -122,6 +133,9 @@ class AppState {
 
   /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
   bool tutorialDone;
+
+  /// 처음 집에 들어오는 장면을 봤는가(예전 저장본은 true).
+  bool entered;
 
   /// 벽 장식: 자리 id(L1·R2 등) → 벽 장식 id.
   final Map<String, String> wall;
@@ -161,6 +175,8 @@ class AppState {
         'placements': placements.map((p) => p.toJson()).toList(),
         'house2': house.map((p) => p.toJson()).toList(),
         'rooms': rooms.toList(),
+        if (fortunes.isNotEmpty) 'fortunes': fortunes,
+        if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
         if (roomThemes.isNotEmpty) 'roomThemes': {for (final e in roomThemes.entries) '${e.key}': e.value},
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
@@ -168,6 +184,7 @@ class AppState {
         if (!focusMusicOn) 'focusMusic3': false,
         if (focusSound != 'music') 'focusSound': focusSound,
         if (!tutorialDone) 'tutorial': false,
+        if (!entered) 'entered': false,
         if (room != 'basic') 'room': room,
         if (!reminderOn) 'remind': false,
         if (reminderMinutes != 21 * 60 + 30) 'remindAt': reminderMinutes,
@@ -208,6 +225,7 @@ class AppState {
       focusMusicOn: (j['focusMusic3'] as bool?) ?? true,
       focusSound: (j['focusSound'] as String?) ?? 'music',
       tutorialDone: (j['tutorial'] as bool?) ?? true,
+      entered: (j['entered'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,
       reminderMinutes: (j['remindAt'] as int?) ?? 21 * 60 + 30,
@@ -225,6 +243,10 @@ class AppState {
                 if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
+      goalsDone: j['goalsDone'] == null
+          ? null
+          : [for (final e in (j['goalsDone'] as List)) (e as Map).map((k, v) => MapEntry(k as String, v as String))],
+      fortunes: j['fortunes'] == null ? null : (j['fortunes'] as Map).map((k, v) => MapEntry(k as String, v as int)),
       roomThemes: j['roomThemes'] != null
           ? {for (final e in (j['roomThemes'] as Map).entries) int.parse(e.key as String): e.value as String}
           // 예전(방 하나) 테마는 침실에 그대로.

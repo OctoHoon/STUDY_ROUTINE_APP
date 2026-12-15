@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../../domain/rules.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
+import '../widgets/fortune_fruit.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/pet_stamp.dart';
 
@@ -120,6 +121,9 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
               if (r != null && widget.parent.mounted) {
                 await showStampCelebration(widget.parent, pet, r,
                     stamps: c.state.stamps, vacations: c.state.vacations);
+                // 마감 선물: 열매 속 한 줄.
+                final f = await c.takeFortune(r.day);
+                if (widget.parent.mounted) await showFortuneFruit(widget.parent, f);
               } else {
                 SfxPlayer.play(Sfx.tap);
               }

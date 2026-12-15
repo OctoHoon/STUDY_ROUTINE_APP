@@ -83,6 +83,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
         ),
         const SizedBox(height: 20),
         WeekSummaryCard(controller: c),
+        const SizedBox(height: 12),
+        _FortuneBox(controller: c),
       ],
     );
   }
@@ -429,6 +431,18 @@ class _DaySheetState extends State<_DaySheet> {
                 ),
               ]),
             ),
+          if (c.fortuneOn(_key) case final f?) ...[
+            const SizedBox(height: 12),
+            Container(
+              key: const Key('dayFortune'),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF6D8),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text('🍑 $f', style: t.bodyMedium),
+            ),
+          ],
           const SizedBox(height: 12),
           Text('한 줄 일기', style: t.titleSmall),
           const SizedBox(height: 6),
@@ -467,6 +481,52 @@ class _DaySheetState extends State<_DaySheet> {
             ),
           ]),
         ]),
+      ),
+    );
+  }
+}
+
+/// 하루 마감 열매에서 나온 글귀 모음.
+class _FortuneBox extends StatelessWidget {
+  const _FortuneBox({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final log = controller.fortuneLog;
+    return Card(
+      key: const Key('fortuneBox'),
+      color: const Color(0xFFFFFBF2),
+      child: ListTile(
+        leading: const Text('🍑', style: TextStyle(fontSize: 24)),
+        title: const Text('모은 열매 글귀'),
+        subtitle: Text(log.isEmpty ? '하루를 마감하면 열매가 열려요' : '${log.length}개 · ${log.first.$2}',
+            maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: log.isEmpty
+            ? null
+            : () => showModalBottomSheet(
+                  context: context,
+                  showDragHandle: true,
+                  isScrollControlled: true,
+                  backgroundColor: const Color(0xFFFFFBF2),
+                  builder: (ctx) => DraggableScrollableSheet(
+                    expand: false,
+                    initialChildSize: 0.7,
+                    builder: (ctx, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+                      Text('모은 열매 글귀 ${log.length}개', style: Theme.of(ctx).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      for (final (d, f) in log)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(d.replaceAll('-', '.'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                            Text(f, style: const TextStyle(fontSize: 15, height: 1.4)),
+                          ]),
+                        ),
+                    ]),
+                  ),
+                ),
       ),
     );
   }

@@ -83,6 +83,15 @@ void main() {
       await t.pump();
       await t.tap(find.byKey(const Key('stampOk')));
       await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.byKey(const Key('fortuneFruit')));
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      expect(t.takeException(), isNull, reason: '열매 글귀');
+      await t.ensureVisible(find.byKey(const Key('fortuneKeep')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('fortuneKeep')));
+      await t.pump(const Duration(milliseconds: 600));
       // 기록 탭 날짜 시트, 도감 시트, 상점 모든 탭
       await t.tap(find.byKey(const Key('page-1')));
       for (var i = 0; i < 6; i++) {

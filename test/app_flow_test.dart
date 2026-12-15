@@ -165,7 +165,22 @@ void main() {
     expect(c.state.stamps, {'2026-12-07'});
     expect(c.noteOn('2026-12-07'), '조금이라도 했다');
     await tester.tap(find.text('좋아!'));
-    await tester.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    // 마감 선물: 열매를 톡 → 쪼개지고 한 줄이 나온다.
+    expect(find.byKey(const Key('fortuneFruit')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fortuneFruit')));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(const Key('fortuneText')), findsOneWidget);
+    expect(c.fortuneOn('2026-12-07'), isNotNull);
+    await tester.tap(find.byKey(const Key('fortuneKeep')));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.byKey(const Key('fortuneText')), findsNothing);
   });
 
   testWidgets('집에서 편집으로 들어가 할 일을 추가하면 바로 목록에 보인다', (tester) async {

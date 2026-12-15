@@ -6,6 +6,7 @@ import '../../domain/species.dart';
 import '../music.dart';
 import '../sfx.dart';
 import '../widgets/pet_sprite.dart';
+import 'goal_achieved.dart';
 
 /// 진화 장면: 어두워지고 → 펫이 빛나며 옛 모습과 새 모습이 점점 빠르게 번갈아 깜빡이고
 /// → 하얗게 번쩍 → 새 모습이 빛살과 반짝이 속에 나타난다. 알이면 흔들리다 깨어난다.
@@ -16,14 +17,18 @@ Future<void> showEvolveScene(
   required int to,
   required String name,
   String? note,
-}) {
-  return Navigator.of(context).push(PageRouteBuilder(
+}) async {
+  await Navigator.of(context).push(PageRouteBuilder(
     opaque: false,
     barrierDismissible: false,
     transitionDuration: const Duration(milliseconds: 350),
     pageBuilder: (_, _, _) => EvolveScene(species: species, from: from, to: to, name: name, note: note),
     transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
   ));
+  // 마지막 단계까지 자라면 졸업식.
+  if (to >= species.lastStage && context.mounted) {
+    await showGraduation(context, species: species, stage: to, name: name);
+  }
 }
 
 /// 받침에 맞춰 조사를 붙인다. 예: 구름이 → 구름이가, 콩 → 콩이.

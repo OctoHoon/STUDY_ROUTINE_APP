@@ -1,8 +1,10 @@
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
 import '../domain/branch.dart';
+import '../domain/fortunes.dart';
 import '../domain/furniture.dart';
 import '../domain/house.dart';
 import '../domain/models.dart';
@@ -136,13 +138,35 @@ class AppController extends ChangeNotifier {
       ..goal = goal.trim()
       ..species = species
       ..petName = petName.trim().isEmpty ? species.label : petName.trim()
-      ..tutorialDone = false;
+      ..tutorialDone = false
+      ..entered = false;
     if (state.tasks.isEmpty) {
       state.tasks.addAll([
         TaskItem(id: _newId(), title: '공부하기', category: TaskCategory.study, targetMinutes: 90),
         TaskItem(id: _newId(), title: '스트레칭', category: TaskCategory.exercise, targetMinutes: 20),
       ]);
     }
+    await _commit();
+  }
+
+  /// 시험용: 처음 들어오는 장면을 다시 보게 한다.
+  Future<void> debugReplayEntrance() async {
+    state.entered = false;
+    await _commit();
+  }
+
+  /// 처음 들어오는 장면을 다 봤다.
+  Future<void> markEntered() async {
+    if (state.entered) return;
+    state.entered = true;
+    await _commit();
+  }
+
+  /// 목표를 이뤘다: 이룬 목표 목록에 남긴다(새 목표는 [updateGoal]로).
+  Future<void> achieveGoal() async {
+    final g = state.goal?.trim() ?? '';
+    if (g.isEmpty) return;
+    state.goalsDone.add({'goal': g, 'day': todayKey});
     await _commit();
   }
 
@@ -834,6 +858,32 @@ class AppController extends ChangeNotifier {
     state.room = id;
     await _commit();
     return true;
+  }
+
+  // ---------- 열매 글귀 ----------
+  /// [day]의 글귀(아직 안 땄으면 null).
+  String? fortuneOn(String day) {
+    final i = state.fortunes[day];
+    return i == null || i >= fortunes.length ? null : fortunes[i];
+  }
+
+  /// 하루 마감 열매를 딴다: 그날 글귀가 없으면 아직 안 본 글귀 중 하나를 고른다.
+  Future<String> takeFortune(String day) async {
+    final had = fortuneOn(day);
+    if (had != null) return had;
+    final seen = state.fortunes.values.toSet();
+    final fresh = [for (var i = 0; i < fortunes.length; i++) if (!seen.contains(i)) i];
+    final pool = fresh.isEmpty ? List.generate(fortunes.length, (i) => i) : fresh;
+    final pick = pool[math.Random().nextInt(pool.length)];
+    state.fortunes[day] = pick;
+    await _commit();
+    return fortunes[pick];
+  }
+
+  /// 모은 글귀(최근 날부터).
+  List<(String, String)> get fortuneLog {
+    final days = state.fortunes.keys.toList()..sort((a, b) => b.compareTo(a));
+    return [for (final d in days) if (fortuneOn(d) case final f?) (d, f)];
   }
 
   // ---------- 여러 방 집 ----------

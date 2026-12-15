@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/fortunes.dart';
+import '../widgets/fortune_fruit.dart';
+
 import 'evolve_scene.dart';
+import 'goal_achieved.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/branch.dart';
@@ -41,6 +45,26 @@ class TestScreen extends StatelessWidget {
                         showEvolveScene(context, species: sp, from: 0, to: 1, name: st.petName ?? sp.label);
           },
           child: const Text('알 깨는 장면 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewFortune'),
+          onPressed: () => showFortuneFruit(context, fortunes[DateTime.now().second % fortunes.length]),
+          child: const Text('열매 글귀 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewGraduation'),
+          onPressed: () => showGraduation(context, species: sp, stage: sp.lastStage, name: st.petName ?? sp.label),
+          child: const Text('졸업식 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewGoal'),
+          onPressed: () => showGoalAchieved(context, st.goal ?? '매일 한 걸음'),
+          child: const Text('목표 이룸 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewEntrance'),
+          onPressed: c.debugReplayEntrance,
+          child: const Text('입장 장면 다시(집 탭)'),
         ),
       ]),
       const SizedBox(height: 4),

@@ -15,6 +15,7 @@ import '../widgets/pet_sprite.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import 'day_close_sheet.dart';
+import 'goal_achieved.dart';
 import 'records_screen.dart';
 
 /// 집 화면: 방, 하루 시계, 오늘 할 일 칩.
@@ -253,6 +254,9 @@ class _HomeScreenState extends State<HomeScreen> {
               roomThemes: st.roomThemes,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
+              doorPlate: st.goal,
+              entrance: !st.entered,
+              onEntered: c.markEntered,
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
               bubbleLines: petLines(ChatterContext(
@@ -349,6 +353,11 @@ class _HomeScreenState extends State<HomeScreen> {
         content: TextField(controller: t, maxLength: Rules.maxGoalChars, autofocus: true),
         actions: [
           TextButton(
+            key: const Key('goalDone'),
+            onPressed: () => Navigator.pop(ctx, '\u0000done'),
+            child: const Text('이뤘어요!'),
+          ),
+          TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('취소'),
           ),
@@ -359,6 +368,32 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+    if (v == '\u0000done') {
+      final goal = controller.state.goal ?? '';
+      await controller.achieveGoal();
+      if (!context.mounted) return;
+      await showGoalAchieved(context, goal);
+      if (!context.mounted) return;
+      final t2 = TextEditingController();
+      final next = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('새 목표를 걸까요?'),
+          content: TextField(
+            controller: t2,
+            maxLength: Rules.maxGoalChars,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: '다음 목표'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('나중에')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, t2.text), child: const Text('걸기')),
+          ],
+        ),
+      );
+      if (next != null && next.trim().isNotEmpty) await controller.updateGoal(next);
+      return;
+    }
     if (v != null && v.trim().isNotEmpty) await controller.updateGoal(v);
   }
 

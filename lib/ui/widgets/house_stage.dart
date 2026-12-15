@@ -125,6 +125,9 @@ class HouseStage extends StatefulWidget {
     this.roomThemes = const {},
     this.skyClock,
     this.focusTile,
+    this.entrance = false,
+    this.onEntered,
+    this.doorPlate,
   });
 
   final Species species;
@@ -162,6 +165,13 @@ class HouseStage extends StatefulWidget {
   /// 꾸미기에서 처음 보여 줄 칸.
   final (int, int)? focusTile;
 
+  /// 처음 들어오는 장면: 펫이 현관에서 걸어 들어온다(끝나면 [onEntered]).
+  final bool entrance;
+  final VoidCallback? onEntered;
+
+  /// 현관 옆 팻말 글(목표).
+  final String? doorPlate;
+
   @override
   State<HouseStage> createState() => HouseStageState();
 }
@@ -176,6 +186,7 @@ class HouseStageState extends State<HouseStage> {
 
   late _Walker _me;
   _Spot? _goal; // 걸어가는 중인 목표
+  Timer? _enterTimer;
   (int, int)? _wanderTile;
 
   /// 놀아 주기.
@@ -210,6 +221,21 @@ class HouseStageState extends State<HouseStage> {
     final t = _target;
     _me.pos = t.pos;
     _goal = t;
+    if (widget.entrance) {
+      // 현관 밖에서 시작해 집 안으로 걸어 들어온다.
+      _me.pos = tileFeet(houseFrontDoor) + const Offset(0, 24);
+      _goal = null;
+      _startGreet('두근두근… 여기가 새 집?');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // 장면은 이 화면에서 계속 이어지니 바로 봤다고 적어 둔다.
+        if (mounted) widget.onEntered?.call();
+      });
+      _enterTimer = Timer(const Duration(milliseconds: 1800), () {
+        if (!mounted) return;
+        _go();
+        _startGreet('여기가 우리 집이구나! 잘 부탁해!');
+      });
+    }
     _syncBuddies();
     if (widget.focusTile != null) _editCenter = tileFeet(widget.focusTile!);
     _frames = Timer.periodic(const Duration(milliseconds: 120), (_) {
@@ -291,7 +317,7 @@ class HouseStageState extends State<HouseStage> {
     if (widget.activity != null || widget.sleeping) _idlePlay = null;
     if (old.buddies.length != widget.buddies.length || old.rooms.length != widget.rooms.length) _syncBuddies();
     final t = _target;
-    if (t != _goal) _go();
+    if (t != _goal && !(_enterTimer?.isActive ?? false)) _go();
   }
 
   @override
@@ -299,6 +325,7 @@ class HouseStageState extends State<HouseStage> {
     _frames?.cancel();
     _move?.cancel();
     _wanderTimer?.cancel();
+    _enterTimer?.cancel();
     super.dispose();
   }
 
@@ -319,11 +346,12 @@ class HouseStageState extends State<HouseStage> {
     _goal = t;
     final map = _map;
     var from = _myTile;
-    if (!map.walkable(from.$1, from.$2)) from = map.nearestWalkable(from);
+    final outside = !map.walkable(from.$1, from.$2);
+    if (outside) from = map.nearestWalkable(from);
     final path = map.path(from, t.tile) ?? const [];
     _me.path
       ..clear()
-      ..addAll([for (final s in path) tileFeet(s)])
+      ..addAll([if (outside) tileFeet(from), for (final s in path) tileFeet(s)])
       ..add(t.pos);
   }
 
@@ -428,7 +456,7 @@ class HouseStageState extends State<HouseStage> {
       final path = map.path(map.walkable(from.$1, from.$2) ? from : map.nearestWalkable(from), to);
       if (path != null) b.walker.path.addAll([for (final s in path) tileFeet(s)]);
     }
-    if (_me.moving || _drag != null || !w.showPet || w.activity != null || w.sleeping) return;
+    if ((_enterTimer?.isActive ?? false) || _me.moving || _drag != null || !w.showPet || w.activity != null || w.sleeping) return;
     if (w.stage == 0 || !hasAnim(w.species, w.stage, 'walk_east')) return;
     if (_idlePlay != null) return;
     if (_rand.nextDouble() < 0.35) return;
@@ -844,6 +872,15 @@ class HouseStageState extends State<HouseStage> {
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
+          if (widget.doorPlate case final plate? when plate.isNotEmpty)
+            Positioned(
+              key: const Key('doorPlate'),
+              left: (houseFrontDoor.$1 + 2) * houseTile + 6,
+              top: houseFrontDoor.$2 * houseTile + 2,
+              width: houseTile * 4,
+              height: houseTile - 4,
+              child: IgnorePointer(child: _DoorPlate(text: plate)),
+            ),
           if (widget.edit || pv != null)
             Positioned.fill(
               child: IgnorePointer(
@@ -1197,4 +1234,29 @@ class _PetGrab extends OneSequenceGestureRecognizer {
 
   @override
   String get debugDescription => 'petGrab';
+}
+
+/// 현관 옆 나무 팻말(목표).
+class _DoorPlate extends StatelessWidget {
+  const _DoorPlate({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9C08A),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: const Color(0xFF5B3524), width: 1.5),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 2))],
+      ),
+      alignment: Alignment.center,
+      child: Text(text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11, height: 1.05, color: Color(0xFF3B2418), fontWeight: FontWeight.w600)),
+    );
+  }
 }

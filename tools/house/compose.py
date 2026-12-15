@@ -105,7 +105,14 @@ for a,b,dx,dy,dw,dh in DOORS:
     else:
         d.rectangle((x-6,y,x-1,y+dh*T-1),fill=WOODD); d.rectangle((x+dw*T,y,x+dw*T+5,y+dh*T-1),fill=WOODD)
     doors.append(dict(a=a,b=b,x=dx,y=dy,w=dw,h=dh))
+# 현관: 침실 아래 바깥벽에 2칸 문(평소엔 못 지나감, 처음 입장 때만) + 발판.
+FRONT=(15,24)
+fx,fy=FRONT[0]*T,FRONT[1]*T
+floor(fx,fy,2*T,T)
+d.rectangle((fx-6,fy,fx-1,fy+T-1),fill=WOODD); d.rectangle((fx+2*T,fy,fx+2*T+5,fy+T-1),fill=WOODD)
+d.rectangle((fx+6,fy+8,fx+2*T-7,fy+T-6),fill=hx('#c0583e')); d.rectangle((fx+6,fy+8,fx+2*T-7,fy+T-6),outline=OUTL)
+for xx in range(fx+10,fx+2*T-10,6): d.line((xx,fy+11,xx,fy+T-9),fill=hx('#e07a5a'))
 os.makedirs(OUT,exist_ok=True)
 img.save(os.path.join(OUT,'house.png'))
-json.dump(dict(tile=T,w=COLS_T,h=ROWS_T,rooms=rooms,doors=doors,wall=WP),open(os.path.join(HERE,'layout.json'),'w'),indent=1,ensure_ascii=False)
+json.dump(dict(tile=T,w=COLS_T,h=ROWS_T,rooms=rooms,doors=doors,wall=WP,front=FRONT),open(os.path.join(HERE,'layout.json'),'w'),indent=1,ensure_ascii=False)
 print(W,H,len(rooms),len(doors))

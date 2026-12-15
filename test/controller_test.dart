@@ -122,11 +122,12 @@ void main() {
     expect(Rules.streakBonusFor(21), 50); // 고비가 아닌 7의 배수
   });
 
-  test('휴가는 한 달 4일까지', () async {
-    for (final d in [10, 11, 12, 13]) {
+  test('휴가는 횟수 제한 없음, 출석을 끊지 않지만 더하지도 않는다', () async {
+    for (var d = 1; d <= 10; d++) {
       expect(await c.toggleVacation(DateTime(2026, 12, d)), true);
     }
-    expect(await c.toggleVacation(DateTime(2026, 12, 14)), false);
+    expect(c.vacationsUsedInMonth(DateTime(2026, 12, 1)), 10);
+    expect(c.streakEndingOn(DateTime(2026, 12, 10)), 0);
   });
 
   test('3시간 확인에 응답하지 않으면 그 시각까지만 인정', () async {

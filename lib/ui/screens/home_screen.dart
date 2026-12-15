@@ -4,6 +4,7 @@ import '../sfx.dart';
 import 'settings_sheet.dart';
 import '../../data/app_controller.dart';
 import '../../domain/mood.dart';
+import '../../domain/chatter.dart';
 import '../../domain/branch.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
@@ -66,6 +67,19 @@ class HomeScreen extends StatelessWidget {
               motto: st.goal,
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
+              bubbleLines: petLines(ChatterContext(
+                mood: c.mood,
+                hour: c.clock().hour,
+                stage: stage,
+                lastStage: species.lastStage,
+                creditedToday: c.creditedToday,
+                goalMinutes: c.todayGoalMinutes,
+                tasksLeft: c.tasksLeftToday,
+                streak: c.streak,
+                canStamp: c.canStampToday,
+                snacksLeft: c.snacksLeftToday,
+              )),
+              greetLine: c.takeGreeting(),
               interactive: true,
               mood: switch (c.mood) {
                 Mood.missedYou || Mood.sulky => 'sulk',

@@ -12,6 +12,7 @@ import 'currency.dart';
 import 'furniture_sizes.dart';
 import 'pet_sprite.dart';
 import 'sky.dart';
+import '../../domain/chatter.dart';
 import 'wall_piece.dart';
 import '../../domain/wall.dart';
 
@@ -105,7 +106,15 @@ class RoomStage extends StatefulWidget {
     this.showWallSlots = false,
     this.wallSelected,
     this.onWallSlotTap,
+    this.bubbleLines = const [],
+    this.greetLine,
   });
+
+  /// 번갈아 할 말(약 12초마다 바뀌고 잠깐씩 쉰다). 비어 있으면 [bubble]을 계속 보여 준다.
+  final List<String> bubbleLines;
+
+  /// 나타날 때(또는 바뀔 때) 한 번 기뻐하며 할 말.
+  final String? greetLine;
 
   /// 방 바탕 그림(테마).
   final String roomAsset;
@@ -171,6 +180,15 @@ class _RoomStageState extends State<RoomStage> {
   static const _pokeLimit = 5;
   final _rand = math.Random();
 
+  /// 심심하면 혼자 가구로 가서 노는 중인 활동과 끝나는 프레임.
+  TaskCategory? _idlePlay;
+  int _idlePlayUntil = -1;
+
+  /// 반기기(기뻐하며 한마디)와 잘 때 눌렀을 때 잠꼬대.
+  String? _greet;
+  int _greetUntil = -1;
+  int _sleepTalkUntil = -1;
+
   /// 돌리지 않았을 때 펫이 왼쪽을 봐야 하는 가구.
   static const _facesLeft = {'treadmill'};
 
@@ -229,15 +247,42 @@ class _RoomStageState extends State<RoomStage> {
   }
 
   _Spot get _target =>
-      _spotFor(widget.activity, widget.sleeping, widget.placements);
+      _spotFor(widget.activity ?? (widget.sleeping ? null : _idlePlay), widget.sleeping, widget.placements);
+
+  /// 목표 자리로 걸어가기 시작한다.
+  void _walkTo(_Spot from, _Spot to) {
+    if (from == to) return;
+    _walkDir = to.pos.dy > from.pos.dy ? 'walk_south' : 'walk_east';
+    _walkLeft = to.pos.dx < from.pos.dx;
+    _moving = true;
+    _arrive?.cancel();
+    _arrive = Timer(_walk, () {
+      if (mounted) setState(() => _moving = false);
+    });
+  }
+
+  void _startGreet(String? line) {
+    if (line == null) return;
+    _greet = line;
+    _greetUntil = _frame + 42;
+  }
 
   @override
   void initState() {
     super.initState();
     _frames = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (mounted) setState(() => _frame++);
+      if (!mounted) return;
+      setState(() {
+        _frame++;
+        if (_idlePlay != null && _frame >= _idlePlayUntil && !_moving) {
+          final from = _target;
+          _idlePlay = null;
+          _walkTo(from, _target);
+        }
+      });
     });
     _wanderTimer = Timer.periodic(const Duration(seconds: 5), (_) => _maybeWander());
+    _startGreet(widget.greetLine);
   }
 
   /// 쉬는 중이면 가끔 빈 칸으로 한두 칸 걸어간다. 알·잠·할 일 중에는 가만히 있는다.
@@ -245,7 +290,24 @@ class _RoomStageState extends State<RoomStage> {
     final w = widget;
     if (!mounted || _moving || _drag != null || !w.showPet || w.activity != null || w.sleeping) return;
     if (w.stage == 0 || !hasAnim(w.species, w.stage, 'walk_east')) return;
+    if (_idlePlay != null) return;
     if (_rand.nextDouble() < 0.35) return;
+    // 홈에서는 가끔(약 4번에 1번) 가구로 가서 혼자 논다.
+    if (w.interactive && _rand.nextDouble() < 0.25) {
+      final kinds = [
+        for (final k in const [TaskCategory.study, TaskCategory.exercise, TaskCategory.hobby])
+          if (_find(w.placements, roleFor(k)) != null) k,
+      ];
+      if (kinds.isNotEmpty) {
+        final from = _target;
+        setState(() {
+          _idlePlay = kinds[_rand.nextInt(kinds.length)];
+          _idlePlayUntil = _frame + 12 + 60; // 걸어가기 + 약 7초
+          _walkTo(from, _target);
+        });
+        return;
+      }
+    }
     final taken = <(int, int)>{
       for (final p in w.placements)
         if (!p.item.flat) ...p.cells,
@@ -274,7 +336,9 @@ class _RoomStageState extends State<RoomStage> {
   @override
   void didUpdateWidget(RoomStage old) {
     super.didUpdateWidget(old);
-    final from = _spotFor(old.activity, old.sleeping, old.placements);
+    if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
+    if (widget.activity != null || widget.sleeping) _idlePlay = null;
+    final from = _spotFor(old.activity ?? (old.sleeping ? null : _idlePlay), old.sleeping, old.placements);
     final to = _target;
     if (from != to) {
       _walkDir = to.pos.dy > from.pos.dy ? 'walk_south' : 'walk_east';
@@ -295,6 +359,22 @@ class _RoomStageState extends State<RoomStage> {
     super.dispose();
   }
 
+  /// 지금 말풍선에 띄울 말(없으면 말풍선을 숨긴다).
+  String? _bubbleText(_Spot t) {
+    if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
+    if (t.anim == 'sleep') return _frame < _sleepTalkUntil ? '으음… 5분만 더…' : 'Zzz…';
+    if (_frame < _sulkUntil) return '흥! 그만 찔러…';
+    if (_frame < _petUntil) return '헤헤, 좋아!';
+    if (_frame < _greetUntil && _greet != null) return _greet;
+    if (_idlePlay != null && widget.activity == null) return idlePlayLine(_idlePlay!.name);
+    final lines = widget.bubbleLines;
+    if (lines.isEmpty) return widget.bubble;
+    // 약 12초마다 다음 말, 마지막 3.6초는 쉰다.
+    final slot = _frame ~/ 100, phase = _frame % 100;
+    if (phase >= 70) return null;
+    return lines[slot % lines.length];
+  }
+
   bool get _canPlay => widget.interactive && widget.activity == null && !widget.sleeping;
 
   final _petHitKey = GlobalKey(debugLabel: 'petHit');
@@ -308,6 +388,11 @@ class _RoomStageState extends State<RoomStage> {
   }
 
   void _onPet() {
+    if (widget.interactive && widget.sleeping) {
+      SfxPlayer.play(Sfx.tap);
+      setState(() => _sleepTalkUntil = _frame + 25);
+      return;
+    }
     if (!_canPlay) return;
     if (_frame < _sulkUntil) {
       SfxPlayer.play(Sfx.sulk);
@@ -340,6 +425,7 @@ class _RoomStageState extends State<RoomStage> {
     // 돌아다니는 중이어도 잡을 수 있다: 걷기를 멈추고 손에 든다.
     _arrive?.cancel();
     _moving = false;
+    _idlePlay = null;
     SfxPlayer.play(Sfx.lift);
     setState(() => _drag = _toRoom(global, scale));
     return true;
@@ -391,9 +477,9 @@ class _RoomStageState extends State<RoomStage> {
     if (_frame < _sulkUntil && t.anim == null && hasAnim(sp, st, 'sulk')) {
       return petAnimFrame(sp, st, 'sulk', (_frame ~/ 2));
     }
-    if (_frame < _petUntil && t.anim == null) {
+    if ((_frame < _petUntil || _frame < _greetUntil) && t.anim == null) {
       final a = hasAnim(sp, st, 'cheer') ? 'cheer' : (hasAnim(sp, st, 'rest') ? 'rest' : null);
-      if (a != null) return petAnimFrame(sp, st, a, _petUntil - _frame);
+      if (a != null) return petAnimFrame(sp, st, a, _frame);
     }
     final a = _animOrFallback(t.anim);
     if (a != null) {
@@ -642,7 +728,7 @@ class _RoomStageState extends State<RoomStage> {
                       ),
                     ),
                   ),
-                if (widget.bubble != null && widget.showPet)
+                if (_bubbleText(t) != null && widget.showPet)
                   AnimatedPositioned(
                     duration: _walk,
                     curve: Curves.easeInOut,
@@ -651,15 +737,7 @@ class _RoomStageState extends State<RoomStage> {
                       box.maxWidth - 190,
                     ),
                     top: petTop - 4,
-                    child: _Bubble(
-                      text: t.anim == 'sleep'
-                          ? 'Zzz…'
-                          : _frame < _sulkUntil
-                              ? '흥! 그만 찔러…'
-                              : _frame < _petUntil
-                                  ? '헤헤, 좋아!'
-                                  : widget.bubble!,
-                    ),
+                    child: _Bubble(text: _bubbleText(t)!),
                   ),
                 // 펫 잡기 덮개: 펫 위에서 손가락이 닿으면 바로 차지한다(목록 스크롤에 뺏기지 않게).
                 // 톡 = 쓰다듬기, 0.18초 누르고 있거나 조금이라도 끌면 들어 올린다.
@@ -671,7 +749,7 @@ class _RoomStageState extends State<RoomStage> {
                         _PetGrab: GestureRecognizerFactoryWithHandlers<_PetGrab>(
                           () => _PetGrab(),
                           (g) => g
-                            ..allow = ((p) => _canPlay && _onPetArea(p))
+                            ..allow = ((p) => (_canPlay || (widget.interactive && widget.sleeping && widget.activity == null)) && _onPetArea(p))
                             ..onTap = _onPet
                             ..onLift = ((p) => _onLift(p, scale))
                             ..onMove = ((p) => _onDragMove(p, scale))

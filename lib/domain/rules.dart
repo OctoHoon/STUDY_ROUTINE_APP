@@ -43,8 +43,6 @@ class Rules {
   /// 한 번 기록이 이 시간을 넘으면 계속 하고 있는지 확인한다.
   static const int sessionCheckMinutes = 180;
 
-  /// 한 달에 쓸 수 있는 휴가 일수.
-  static const int vacationDaysPerMonth = 4;
 }
 
 /// 한 번의 기록에 대한 보상.

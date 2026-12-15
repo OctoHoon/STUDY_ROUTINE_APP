@@ -1,0 +1,82 @@
+import 'mood.dart';
+
+/// 펫이 번갈아 하는 말. 시간대·기분·목표·단계에 따라 고른다(벌칙·잔소리 없이 다정하게).
+class ChatterContext {
+  const ChatterContext({
+    required this.mood,
+    required this.hour,
+    required this.stage,
+    required this.lastStage,
+    required this.creditedToday,
+    required this.goalMinutes,
+    required this.tasksLeft,
+    required this.streak,
+    required this.canStamp,
+    required this.snacksLeft,
+  });
+  final Mood mood;
+  final int hour;
+  final int stage, lastStage;
+  final int creditedToday, goalMinutes;
+
+  /// 오늘 목표를 아직 못 채운 할 일 수.
+  final int tasksLeft;
+  final int streak;
+  final bool canStamp;
+  final int snacksLeft;
+}
+
+String _hm(int m) => m >= 60 ? '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}분'}' : '$m분';
+
+List<String> petLines(ChatterContext c) {
+  final out = <String>[c.mood.line];
+  final h = c.hour;
+  if (c.stage == 0) {
+    out.addAll(['(알 속에서 꼼지락꼼지락…)', '톡톡! 빨리 나가고 싶어!', '따뜻하게 품어 주는 거 알아. 고마워!']);
+    return out;
+  }
+  if (c.mood == Mood.resting) {
+    out.addAll(['쉬는 날엔 푹 쉬는 게 일이야.', '내일 다시 힘내자!']);
+    return out;
+  }
+  // 시간대
+  if (h >= 5 && h < 10) {
+    out.addAll(['좋은 아침! 오늘도 화이팅!', '아함… 아직 조금 졸려.', '아침 햇살 좋다~']);
+  } else if (h >= 11 && h < 14) {
+    out.addAll(['점심은 맛있게 먹었어?', '밥 먹고 조금만 쉬었다 하자!']);
+  } else if (h >= 14 && h < 17) {
+    out.add('오후엔 졸리니까 스트레칭 한 번!');
+  } else if (h >= 17 && h < 19) {
+    out.add('창밖 노을 좀 봐! 예쁘다.');
+  } else if (h >= 19 && h < 23) {
+    out.addAll(['오늘 하루 어땠어?', '밤하늘에 별이 떴어!']);
+  } else {
+    out.add('너무 늦게까지 무리하지 마…');
+  }
+  // 목표
+  if (c.goalMinutes > 0) {
+    final left = c.goalMinutes - c.creditedToday;
+    if (left <= 0) {
+      out.addAll(['오늘 목표 달성! 너 정말 최고야!', '목표 채운 날은 나도 춤추고 싶어!']);
+      if (c.tasksLeft > 0) out.add('할 일 ${c.tasksLeft}개만 더 채우면 완벽한 하루야!');
+    } else if (c.creditedToday > 0) {
+      out.add('목표까지 ${_hm(left)} 남았어. 같이 하자!');
+    } else if (h >= 9) {
+      out.add('5분만 해도 충분해. 하나 시작해 볼까?');
+    }
+  }
+  if (c.canStamp && (h >= 19 || h < 4)) out.add('자기 전에 하루 마감 도장 쾅 찍어 줘!');
+  if (c.streak >= 3) out.add('벌써 ${c.streak}일째 함께야! 고마워.');
+  if (c.snacksLeft > 0 && h >= 15 && h < 18) out.add('배고파… 간식 하나 줄래?');
+  if (c.stage == c.lastStage) out.add('다 자랐어도 너랑 노는 게 제일 좋아!');
+  // 가끔 사용 팁
+  out.addAll(['나를 톡 쓰다듬어 줘!', '꾹 누르면 나를 옮길 수 있어.']);
+  return out;
+}
+
+/// 혼자 놀 때 하는 말.
+String idlePlayLine(String kind) => switch (kind) {
+      'study' => '심심해서 책상에서 공부 놀이 중!',
+      'exercise' => '혼자 운동 중이야. 영차영차!',
+      _ => '책 좀 읽어야지~',
+    };

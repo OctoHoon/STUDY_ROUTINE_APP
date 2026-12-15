@@ -83,9 +83,19 @@ class AppController extends ChangeNotifier {
   Future<void> load() async {
     state = await storage.load();
     loaded = true;
+    final gap = daysSinceLastRecord;
     autoStamped = await stampMissedDays();
     _recordDex();
+    if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
     notifyListeners();
+  }
+
+  /// 펫이 한 번만 반겨 줄 말(오랜만에 왔을 때, 기록을 끝내고 왔을 때). 꺼내면 비워진다.
+  String? _greeting;
+  String? takeGreeting() {
+    final g = _greeting;
+    _greeting = null;
+    return g;
   }
 
   /// 앱을 열 때 대신 찍어 준 지난 날 도장(화면에 한 번 알린 뒤 비운다).
@@ -338,6 +348,9 @@ class AppController extends ChangeNotifier {
     }
 
     final allDoneBefore = _allTasksDone(today);
+    if (reward.creditedMinutes > 0) {
+      _greeting = ['수고했어! 정말 멋졌어!', '와, 해냈다! 같이 하니까 좋다!', '고생했어! 잠깐 쉬었다 해!'][rawMinutes % 3];
+    }
     state.sessions.add(SessionRecord(
       taskId: a.taskId,
       start: a.start,
@@ -375,6 +388,15 @@ class AppController extends ChangeNotifier {
       perfectDaySeeds: perfSeeds,
       perfectDaySunshine: perfSun,
     );
+  }
+
+  /// 오늘 목표를 아직 못 채운 할 일 수.
+  int get tasksLeftToday {
+    var n = 0;
+    for (final t in state.tasks) {
+      if (t.targetMinutes > 0 && taskCreditedToday(t.id) < t.targetMinutes) n++;
+    }
+    return n;
   }
 
   /// 그날 목표가 있는 할 일을 모두 채웠는가.
@@ -727,14 +749,13 @@ class AppController extends ChangeNotifier {
       .where((k) => k.startsWith('${dayKey(month).substring(0, 7)}-'))
       .length;
 
-  /// 휴가를 지정하거나 해제한다. 한 달 한도를 넘으면 false.
+  /// 휴가를 지정하거나 해제한다. 횟수 제한은 없다(12-15 사용자). 휴가일은 출석을 끊지 않지만 더하지도 않는다.
   Future<bool> toggleVacation(DateTime day) async {
     final k = dayKey(day);
     if (state.vacations.remove(k)) {
       await _commit();
       return true;
     }
-    if (vacationsUsedInMonth(day) >= Rules.vacationDaysPerMonth) return false;
     state.vacations.add(k);
     await _commit();
     return true;

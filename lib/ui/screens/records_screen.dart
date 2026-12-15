@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
-import '../../domain/rules.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/pet_sprite.dart';
@@ -55,7 +54,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             icon: const Icon(Icons.chevron_right),
           ),
         ]),
-        Text('도장 $stampCount개 · ${_hm(monthMinutes)} · 휴가 ${c.vacationsUsedInMonth(month)}/${Rules.vacationDaysPerMonth}일',
+        Text('도장 $stampCount개 · ${_hm(monthMinutes)} · 휴가 ${c.vacationsUsedInMonth(month)}일',
             textAlign: TextAlign.center, style: t.bodyMedium),
         const SizedBox(height: 2),
         Text('날짜를 누르면 그날 기록과 한 줄 일기를 볼 수 있어요',

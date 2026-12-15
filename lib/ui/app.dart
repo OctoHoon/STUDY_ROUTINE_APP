@@ -14,6 +14,8 @@ import 'dart:async';
 
 import 'music.dart';
 import 'sfx.dart';
+import 'theme.dart';
+import 'widgets/currency.dart';
 import 'widgets/pet_sprite.dart';
 
 /// 앱 이름(12-14 확정). 영문 표기는 Haru Sprout.
@@ -25,16 +27,10 @@ class HaruApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7BC47F));
     return MaterialApp(
       title: appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFFFFFAF2),
-        useMaterial3: true,
-        fontFamily: 'GowunDodum',
-      ),
+      theme: haruTheme(),
       home: MusicDirector(
         controller: controller,
         child: ListenableBuilder(
@@ -164,6 +160,7 @@ class _MainShellState extends State<MainShell> {
       body: SafeArea(child: pages[_index]),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         if (active && _index != 0) ActiveBar(controller: c, onTap: () => setState(() => _index = 0)),
+        Container(height: 2, color: inkColor),
         NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {

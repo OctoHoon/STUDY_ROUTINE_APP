@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
+import '../widgets/currency.dart';
+import '../widgets/day_clock.dart';
 
 /// 오늘 할 일: 분류별 목표 시간과 재생 버튼.
 class TasksScreen extends StatelessWidget {
@@ -143,6 +145,11 @@ class _TaskCard extends StatelessWidget {
             key: Key('play-${task.id}'),
             onPressed: onPlay,
             iconSize: 32,
+            style: IconButton.styleFrom(
+              backgroundColor: categoryColors[task.category],
+              foregroundColor: inkColor,
+              side: const BorderSide(color: inkColor, width: 2),
+            ),
             icon: const Icon(Icons.play_arrow),
           ),
         ]),

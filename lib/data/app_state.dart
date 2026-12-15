@@ -27,6 +27,8 @@ class AppState {
     List<Placement>? placements,
     this.testMode = false,
     this.soundOn = true,
+    this.musicOn = true,
+    this.focusMusicOn = true,
     this.room = 'basic',
     this.reminderOn = true,
     this.reminderMinutes = 21 * 60 + 30,
@@ -87,6 +89,12 @@ class AppState {
   /// 효과음 켜기.
   bool soundOn;
 
+  /// 배경음 켜기.
+  bool musicOn;
+
+  /// 기록하는 동안 빗소리 배경음.
+  bool focusMusicOn;
+
   /// 지금 쓰는 방 테마 id.
   String room;
 
@@ -120,6 +128,8 @@ class AppState {
         'placements': placements.map((p) => p.toJson()).toList(),
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
+        if (!musicOn) 'music': false,
+        if (!focusMusicOn) 'focusMusic': false,
         if (room != 'basic') 'room': room,
         if (!reminderOn) 'remind': false,
         if (reminderMinutes != 21 * 60 + 30) 'remindAt': reminderMinutes,
@@ -153,6 +163,8 @@ class AppState {
           .map((k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map))),
       dex: ((j['dex'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
       soundOn: (j['sound'] as bool?) ?? true,
+      musicOn: (j['music'] as bool?) ?? true,
+      focusMusicOn: (j['focusMusic'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,
       reminderMinutes: (j['remindAt'] as int?) ?? 21 * 60 + 30,

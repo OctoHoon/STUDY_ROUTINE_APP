@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'data/app_controller.dart';
 import 'data/storage.dart';
 import 'ui/app.dart';
+import 'ui/music.dart';
 import 'ui/reminder.dart';
 
 Future<void> main() async {
@@ -15,6 +16,7 @@ Future<void> main() async {
   final t = Uri.base.queryParameters['test'];
   if (t == '1') await controller.setTestMode(true);
   if (t == '0') await controller.setTestMode(false);
+  await MusicPlayer.setUp();
   runApp(HaruApp(controller: controller));
   final st = controller.state;
   if (st.onboarded) {

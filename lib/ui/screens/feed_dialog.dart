@@ -41,9 +41,9 @@ class _FeedDialogState extends State<_FeedDialog> {
     _t = Timer.periodic(const Duration(milliseconds: 130), (_) {
       if (!mounted) return;
       setState(() => _tick++);
-      if (_tick % _biteEvery == 0 && _bites <= 3) SfxPlayer.play(Sfx.tap);
+      if (_tick == _biteEvery) SfxPlayer.play(Sfx.eat);
       if (_tick == _biteEvery * 3 + 3) {
-        SfxPlayer.play(widget.r.evolved ? Sfx.evolve : Sfx.seed);
+        SfxPlayer.play(widget.r.evolved ? (widget.r.stageBefore == 0 ? Sfx.hatch : Sfx.evolve) : Sfx.seed);
       }
     });
   }

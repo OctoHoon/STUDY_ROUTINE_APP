@@ -9,6 +9,9 @@ import 'screens/records_screen.dart';
 import 'screens/tasks_screen.dart';
 import 'screens/test_screen.dart';
 import 'screens/timer_screen.dart';
+import 'dart:async';
+
+import 'music.dart';
 import 'sfx.dart';
 import 'widgets/pet_sprite.dart';
 
@@ -31,7 +34,9 @@ class HaruApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'GowunDodum',
       ),
-      home: ListenableBuilder(
+      home: MusicDirector(
+        controller: controller,
+        child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
           SfxPlayer.enabled = controller.state.soundOn;
@@ -44,8 +49,64 @@ class HaruApp extends StatelessWidget {
           return MainShell(controller: controller);
         },
       ),
+      ),
     );
   }
+}
+
+/// 상태에 맞춰 배경음을 고른다: 기록 중이면 빗소리, 펫이 자면 자장가, 아니면 낮 곡.
+/// 앱이 뒤로 가면 멈추고, 웹에서는 첫 터치 뒤에 소리를 낸다.
+class MusicDirector extends StatefulWidget {
+  const MusicDirector({super.key, required this.controller, required this.child});
+  final AppController controller;
+  final Widget child;
+
+  @override
+  State<MusicDirector> createState() => _MusicDirectorState();
+}
+
+class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserver {
+  Timer? _minute;
+
+  AppController get c => widget.controller;
+
+  void _update() {
+    final st = c.state;
+    MusicPlayer.focusOn = st.focusMusicOn;
+    MusicPlayer.setEnabled(st.musicOn);
+    MusicPlayer.want(!st.onboarded
+        ? Bgm.day
+        : pickBgm(recording: st.active != null, sleeping: c.petSleepingNow));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    c.addListener(_update);
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) => _update());
+    _update();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    MusicPlayer.pauseForBackground(s != AppLifecycleState.resumed);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    c.removeListener(_update);
+    _minute?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => MusicPlayer.unlock(),
+        child: widget.child,
+      );
 }
 
 class MainShell extends StatefulWidget {

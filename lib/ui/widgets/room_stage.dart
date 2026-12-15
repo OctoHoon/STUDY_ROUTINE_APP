@@ -278,7 +278,7 @@ class _RoomStageState extends State<RoomStage> {
   void _onPet() {
     if (!_canPlay) return;
     if (_frame < _sulkUntil) {
-      SfxPlayer.play(Sfx.tap);
+      SfxPlayer.play(Sfx.sulk);
       return;
     }
     _pokes
@@ -286,14 +286,14 @@ class _RoomStageState extends State<RoomStage> {
       ..removeWhere((f) => _frame - f > _pokeWindow);
     if (_pokes.length >= _pokeLimit) {
       _pokes.clear();
-      SfxPlayer.play(Sfx.tap);
+      SfxPlayer.play(Sfx.sulk);
       setState(() {
         _petUntil = -1;
         _sulkUntil = _frame + 42;
       });
       return;
     }
-    SfxPlayer.play(Sfx.cheer);
+    SfxPlayer.play(Sfx.poke);
     setState(() => _petUntil = _frame + 14);
   }
 
@@ -305,7 +305,7 @@ class _RoomStageState extends State<RoomStage> {
 
   void _onLift(Offset global, double scale) {
     if (!_canPlay || widget.stage == 0) return;
-    SfxPlayer.play(Sfx.tap);
+    SfxPlayer.play(Sfx.lift);
     setState(() => _drag = _toRoom(global, scale));
   }
 
@@ -330,7 +330,7 @@ class _RoomStageState extends State<RoomStage> {
         if (best == null || (o - d).distance < (best - d).distance) best = o;
       }
     }
-    SfxPlayer.play(Sfx.stamp);
+    SfxPlayer.play(Sfx.drop);
     setState(() {
       _wander = best ?? _wander;
       _drag = null;

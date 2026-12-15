@@ -428,6 +428,18 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  Future<void> setMusic({bool? on, bool? focus}) async {
+    if (on != null) state.musicOn = on;
+    if (focus != null) state.focusMusicOn = focus;
+    await _commit();
+  }
+
+  /// 펫이 자는 시간(밤 11시~아침 6시, 휴가일).
+  bool get petSleepingNow {
+    final h = clock().hour;
+    return isVacationToday || h >= 23 || h < 6;
+  }
+
   // ---------- 휴가 ----------
   Future<void> giveFeedbackToday() async {
     state.feedbackDays.add(todayKey);

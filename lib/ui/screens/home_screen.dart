@@ -67,28 +67,28 @@ class HomeScreen extends StatelessWidget {
                 Mood.happy when c.creditedToday >= c.todayGoalMinutes && c.todayGoalMinutes > 0 => 'cheer',
                 _ => null,
               },
-              sleeping:
-                  c.isVacationToday ||
-                  c.clock().hour >= 23 ||
-                  c.clock().hour < 6,
+              sleeping: c.petSleepingNow,
             ),
             Positioned(
               left: 6,
               bottom: 6,
               child: IconButton(
                 key: const Key('soundToggle'),
-                tooltip: st.soundOn ? '효과음 끄기' : '효과음 켜기',
+                tooltip: st.soundOn || st.musicOn ? '소리 모두 끄기' : '소리 켜기',
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xCCFFFBF2),
                   side: const BorderSide(color: inkColor, width: 2),
                 ),
+                // 효과음과 배경음을 한꺼번에 끄고 켠다(따로는 설정에서).
                 onPressed: () async {
-                  await c.setSound(!st.soundOn);
-                  SfxPlayer.enabled = c.state.soundOn;
+                  final on = !(st.soundOn || st.musicOn);
+                  await c.setSound(on);
+                  await c.setMusic(on: on);
+                  SfxPlayer.enabled = on;
                   SfxPlayer.play(Sfx.tap);
                 },
                 icon: Icon(
-                  st.soundOn ? Icons.volume_up : Icons.volume_off,
+                  st.soundOn || st.musicOn ? Icons.volume_up : Icons.volume_off,
                   size: 18,
                   color: inkColor,
                 ),

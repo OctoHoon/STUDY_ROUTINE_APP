@@ -4,7 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 /// 짧은 도트 게임풍 효과음. assets/sfx/*.wav (직접 합성한 소리).
-enum Sfx { tap, start, stop, seed, stamp, evolve, cheer, buy }
+enum Sfx { tap, start, stop, seed, stamp, evolve, cheer, buy, poke, sulk, lift, drop, eat, goal, hatch }
 
 class SfxPlayer {
   SfxPlayer._();

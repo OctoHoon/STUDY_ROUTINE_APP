@@ -71,6 +71,7 @@ flutter:
     - assets/rooms/
     - assets/furniture/
     - assets/sfx/
+    - assets/music/
     - assets/snacks/
     - assets/pets/cat/
     - assets/pets/cat/s1/

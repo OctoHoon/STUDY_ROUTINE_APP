@@ -61,6 +61,7 @@ class HomeScreen extends StatelessWidget {
               motto: st.goal,
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
+              interactive: true,
               mood: switch (c.mood) {
                 Mood.missedYou || Mood.sulky => 'sulk',
                 Mood.happy when c.creditedToday >= c.todayGoalMinutes && c.todayGoalMinutes > 0 => 'cheer',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../domain/furniture.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
+import '../sfx.dart';
 import 'currency.dart';
 import 'furniture_sizes.dart';
 import 'pet_sprite.dart';
@@ -84,6 +85,7 @@ class RoomStage extends StatefulWidget {
     this.activity,
     this.sleeping = false,
     this.mood,
+    this.interactive = false,
     this.motto,
     this.onMottoTap,
     this.bubble,
@@ -106,6 +108,9 @@ class RoomStage extends StatefulWidget {
 
   /// 하는 일이 없을 때 가끔 보여 줄 기분 동작('cheer' 기뻐하기, 'sulk' 시무룩).
   final String? mood;
+
+  /// 펫을 눌러 쓰다듬거나 꾹 눌러 옮길 수 있는지(홈 화면).
+  final bool interactive;
   final String? motto;
   final VoidCallback? onMottoTap;
   final String? bubble;
@@ -131,6 +136,11 @@ class _RoomStageState extends State<RoomStage> {
   /// 할 일이 없을 때 방 안을 돌아다니는 자리(방 그림 좌표, 발 위치).
   Offset? _wander;
   Timer? _wanderTimer;
+
+  /// 놀아 주기: 쓰다듬으면 이 프레임까지 기뻐하고, 들어 올리면 손가락 위치(방 좌표)를 따라간다.
+  int _petUntil = -1;
+  int _dropUntil = -1;
+  Offset? _drag;
   final _rand = math.Random();
 
   /// 돌리지 않았을 때 펫이 왼쪽을 봐야 하는 가구.
@@ -257,6 +267,55 @@ class _RoomStageState extends State<RoomStage> {
     super.dispose();
   }
 
+  bool get _canPlay => widget.interactive && widget.activity == null && !widget.sleeping && !_moving;
+
+  void _onPet() {
+    if (!_canPlay) return;
+    SfxPlayer.play(Sfx.cheer);
+    setState(() => _petUntil = _frame + 14);
+  }
+
+  Offset _toRoom(Offset global, double scale) {
+    final box = context.findRenderObject() as RenderBox;
+    final l = box.globalToLocal(global);
+    return Offset(l.dx / scale, (l.dy - 20) / scale);
+  }
+
+  void _onLift(Offset global, double scale) {
+    if (!_canPlay || widget.stage == 0) return;
+    SfxPlayer.play(Sfx.tap);
+    setState(() => _drag = _toRoom(global, scale));
+  }
+
+  void _onDragMove(Offset global, double scale) {
+    if (_drag == null) return;
+    setState(() => _drag = _toRoom(global, scale));
+  }
+
+  /// 놓으면 가장 가까운 빈 칸으로 툭 떨어진다.
+  void _onDrop() {
+    final d = _drag;
+    if (d == null) return;
+    final taken = <(int, int)>{
+      for (final p in widget.placements)
+        if (!p.item.flat) ...p.cells,
+    };
+    Offset? best;
+    for (var c = 0; c < roomCols; c++) {
+      for (var r = 0; r < roomRows; r++) {
+        if (taken.contains((c, r))) continue;
+        final o = cellCenter(c, r);
+        if (best == null || (o - d).distance < (best - d).distance) best = o;
+      }
+    }
+    SfxPlayer.play(Sfx.stamp);
+    setState(() {
+      _wander = best ?? _wander;
+      _drag = null;
+      _dropUntil = _frame + 5;
+    });
+  }
+
   /// 동작이 없는 단계는 비슷한 동작으로 대신한다(가구별 운동 → 달리기).
   String? _animOrFallback(String? anim) {
     final sp = widget.species, st = widget.stage;
@@ -269,7 +328,12 @@ class _RoomStageState extends State<RoomStage> {
   /// 서 있을 때는 가끔(약 8초마다) 기지개를 켠다. 알은 늘 흔들흔들한다.
   String _rigAsset(_Spot t) {
     final sp = widget.species, st = widget.stage;
+    if (_drag != null) return petFacingAsset(sp, st, 'south');
     if (_moving && hasAnim(sp, st, _walkDir)) return petAnimFrame(sp, st, _walkDir, _frame);
+    if (_frame < _petUntil && t.anim == null) {
+      final a = hasAnim(sp, st, 'cheer') ? 'cheer' : (hasAnim(sp, st, 'rest') ? 'rest' : null);
+      if (a != null) return petAnimFrame(sp, st, a, _petUntil - _frame);
+    }
     final a = _animOrFallback(t.anim);
     if (a != null) {
       final slow = a == 'sleep' || a == 'wobble' ? _frame ~/ 2 : _frame;
@@ -338,8 +402,13 @@ class _RoomStageState extends State<RoomStage> {
             ? 0.0
             : ((_frame ~/ 4) % 2 == 0 ? 0.0 : -2.0);
         final petSize = boxPx * scale;
-        final petLeft = (t.pos.dx - boxPx / 2) * scale;
-        final petTop = 20 + (t.pos.dy - feet + bob) * scale;
+        // 들고 있으면 손가락보다 조금 위에 매달린다.
+        final at = _drag != null ? _drag! + const Offset(0, 30) : t.pos;
+        final petLeft = (at.dx - boxPx / 2) * scale;
+        final petTop = 20 + (at.dy - feet + bob) * scale;
+        final dropping = _frame < _dropUntil;
+        final breathe = _moving || t.anim != null || _drag != null ? 1.0 : 1 + 0.03 * math.sin(_frame * math.pi / 9);
+        final squash = dropping ? 0.82 + 0.18 * (1 - (_dropUntil - _frame) / 5) : breathe;
 
         final pv = widget.preview;
         final items = [
@@ -350,23 +419,59 @@ class _RoomStageState extends State<RoomStage> {
           for (final p in items) (p.depth, _furniture(p, scale)),
           if (widget.showPet)
             (
-              t.cover != null ? t.cover!.depth + 0.5 : t.pos.dy + (t.onTop ? 40 : 16),
+              _drag != null ? 9999 : t.cover != null ? t.cover!.depth + 0.5 : t.pos.dy + (t.onTop ? 40 : 16),
               AnimatedPositioned(
                 key: const ValueKey('pet'),
-                duration: _walk,
+                duration: _drag != null || dropping ? Duration.zero : _walk,
                 curve: Curves.easeInOut,
                 left: petLeft,
                 top: petTop,
-                child: IgnorePointer(
-                  child: Transform.flip(
-                    flipX: _moving ? _walkLeft : t.mirror,
-                    // 가만히 서 있을 때는 숨 쉬듯 살짝 부풀었다 줄어든다.
-                    child: Transform.scale(
-                      scaleY: _moving || t.anim != null ? 1 : 1 + 0.03 * math.sin(_frame * math.pi / 9),
-                      alignment: Alignment.bottomCenter,
-                      child: PixelImage(asset, size: petSize),
+                child: SizedBox(
+                  width: petSize,
+                  height: petSize,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    IgnorePointer(
+                      child: Transform.rotate(
+                        // 들려 있으면 대롱대롱 흔들린다.
+                        angle: _drag != null ? 0.18 * math.sin(_frame * math.pi / 4) : 0,
+                        alignment: Alignment.topCenter,
+                        child: Transform.flip(
+                          flipX: _moving ? _walkLeft : t.mirror,
+                          // 가만히 서 있을 때는 숨 쉬듯 살짝 부풀었다 줄어들고, 떨어지면 찌그러졌다 펴진다.
+                          child: Transform.scale(
+                            scaleY: squash,
+                            scaleX: dropping ? 2 - squash : 1,
+                            alignment: Alignment.bottomCenter,
+                            child: PixelImage(asset, size: petSize),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    if (_frame < _petUntil)
+                      Positioned(
+                        left: petSize * 0.42,
+                        top: petSize * (0.22 - 0.012 * (14 - (_petUntil - _frame))),
+                        child: IgnorePointer(
+                          child: Icon(Icons.favorite, color: const Color(0xFFFF6F91), size: petSize * 0.16),
+                        ),
+                      ),
+                    if (widget.interactive)
+                      Positioned(
+                        key: const Key('petHit'),
+                        left: petSize * 0.25,
+                        top: petSize * 0.35,
+                        width: petSize * 0.5,
+                        height: petSize * 0.58,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _onPet,
+                          onLongPressStart: (d) => _onLift(d.globalPosition, scale),
+                          onLongPressMoveUpdate: (d) => _onDragMove(d.globalPosition, scale),
+                          onLongPressEnd: (_) => _onDrop(),
+                          onLongPressCancel: _onDrop,
+                        ),
+                      ),
+                  ]),
                 ),
               ),
             ),

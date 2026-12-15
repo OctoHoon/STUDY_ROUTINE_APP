@@ -106,6 +106,26 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'bed_luxury', name: '닫집 침대', role: FurnitureRole.bed, price: 1800, w: 1, h: 1, theme: 'luxury'),
   FurnitureItem(id: 'mirror_gold', name: '금빛 전신 거울', role: FurnitureRole.decor, price: 500, w: 1, h: 1, theme: 'luxury'),
   FurnitureItem(id: 'rug_red', name: '붉은 카펫', role: FurnitureRole.rug, price: 400, w: 2, h: 2, theme: 'luxury'),
+  // 해변 테마
+  FurnitureItem(id: 'desk_beach', name: '바닷가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'beach'),
+  FurnitureItem(id: 'bed_beach', name: '줄무늬 침대', role: FurnitureRole.bed, price: 800, w: 2, h: 2, theme: 'beach'),
+  FurnitureItem(id: 'beach_umbrella', name: '파라솔과 수건', role: FurnitureRole.decor, price: 350, w: 1, h: 1, theme: 'beach'),
+  FurnitureItem(id: 'palm', name: '야자수 화분', role: FurnitureRole.decor, price: 300, w: 1, h: 1, theme: 'beach'),
+  // 인어 왕국 테마
+  FurnitureItem(id: 'desk_coral', name: '산호 책상', role: FurnitureRole.study, price: 650, w: 1, h: 2, theme: 'mermaid'),
+  FurnitureItem(id: 'bed_clam', name: '진주조개 침대', role: FurnitureRole.bed, price: 1500, w: 2, h: 2, theme: 'mermaid'),
+  FurnitureItem(id: 'treasure', name: '보물 상자', role: FurnitureRole.hobby, price: 1100, w: 1, h: 1, theme: 'mermaid'),
+  FurnitureItem(id: 'rug_sea', name: '해초 조개 러그', role: FurnitureRole.rug, price: 400, w: 2, h: 2, theme: 'mermaid'),
+  // 숲속 요정 나무집 테마
+  FurnitureItem(id: 'desk_stump', name: '나무 그루터기 책상', role: FurnitureRole.study, price: 500, w: 1, h: 1, theme: 'forest'),
+  FurnitureItem(id: 'bed_log', name: '통나무 이끼 침대', role: FurnitureRole.bed, price: 900, w: 2, h: 2, theme: 'forest'),
+  FurnitureItem(id: 'mushrooms', name: '왕버섯 삼형제', role: FurnitureRole.decor, price: 500, w: 1, h: 1, theme: 'forest'),
+  FurnitureItem(id: 'rug_moss', name: '이끼 꽃 러그', role: FurnitureRole.rug, price: 350, w: 2, h: 2, theme: 'forest'),
+  // 하늘섬 테마
+  FurnitureItem(id: 'desk_star', name: '별지도 책상', role: FurnitureRole.study, price: 800, w: 1, h: 2, theme: 'sky'),
+  FurnitureItem(id: 'bed_wings', name: '날개 구름 침대', role: FurnitureRole.bed, price: 1600, w: 2, h: 2, theme: 'sky'),
+  FurnitureItem(id: 'sky_island', name: '떠 있는 작은 섬', role: FurnitureRole.decor, price: 1300, w: 1, h: 1, theme: 'sky'),
+  FurnitureItem(id: 'rug_rainbow', name: '무지개 구름 러그', role: FurnitureRole.rug, price: 450, w: 2, h: 2, theme: 'sky'),
 ];
 
 /// 방 테마(벽지·바닥 세트).
@@ -123,6 +143,10 @@ const roomThemes = <RoomTheme>[
   RoomTheme(id: 'farm', name: '농장 오두막', price: 2000, asset: 'assets/rooms/room_farm.png'),
   RoomTheme(id: 'wizard', name: '마법사의 탑', price: 3000, asset: 'assets/rooms/room_wizard.png'),
   RoomTheme(id: 'luxury', name: '럭셔리 저택', price: 4500, asset: 'assets/rooms/room_luxury.png'),
+  RoomTheme(id: 'beach', name: '바닷가 집', price: 2500, asset: 'assets/rooms/room_beach.png'),
+  RoomTheme(id: 'forest', name: '숲속 요정 나무집', price: 3000, asset: 'assets/rooms/room_forest.png'),
+  RoomTheme(id: 'mermaid', name: '인어 왕국', price: 4000, asset: 'assets/rooms/room_mermaid.png'),
+  RoomTheme(id: 'sky', name: '하늘섬', price: 5000, asset: 'assets/rooms/room_sky.png'),
 ];
 
 RoomTheme roomThemeById(String? id) =>

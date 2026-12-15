@@ -23,6 +23,10 @@ const bedHeadAnchors = <String, Offset>{
   'bed_farm': Offset(70, 54),
   'bed_wizard': Offset(72, 55),
   'bed_luxury': Offset(48, 96),
+  'bed_beach': Offset(72, 44),
+  'bed_clam': Offset(66, 58),
+  'bed_wings': Offset(70, 52),
+  'bed_log': Offset(78, 36),
 };
 
 /// 잘 때 발 위치를 머리 기준점보다 얼마나 아래에 둘지(도트 픽셀). 몸이 이불에 가려진다.

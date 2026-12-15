@@ -36,6 +36,7 @@ class PetPainter extends CustomPainter {
     Species.reindeer: Color(0xFFE0B98F),
     Species.penguin: Color(0xFFCFD8E6),
     Species.bear: Color(0xFFE2B27F),
+    Species.witch: Color(0xFFD9C6F0),
     Species.sprout: Color(0xFFB8DE8C),
   };
 

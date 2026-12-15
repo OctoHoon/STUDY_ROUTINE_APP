@@ -58,4 +58,9 @@ const petRigs = <String, Map<String, int>>{
   'tree3': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'tree4': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'tree5': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'witch1': {'wobble': 9},
+  'witch2': {'cheer': 9, 'eat': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9},
+  'witch3': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'witch4': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'witch5': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
 };

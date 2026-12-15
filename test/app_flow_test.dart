@@ -143,7 +143,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const Key('closeAsk')), findsOneWidget);
-    expect(find.textContaining('목표까지'), findsOneWidget); // 모자라도 칭찬
+    expect(find.textContaining('남았지만'), findsOneWidget); // 모자라도 칭찬
     await tester.enterText(find.byKey(const Key('closeNote')), '조금이라도 했다');
     await tester.pump(const Duration(milliseconds: 100));
     await tester.ensureVisible(find.byKey(const Key('stampButton')));

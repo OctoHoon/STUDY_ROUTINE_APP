@@ -82,7 +82,7 @@ class DexScreen extends StatelessWidget {
           Text(known ? s.label : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(
             known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : '아직 못 만났어요',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

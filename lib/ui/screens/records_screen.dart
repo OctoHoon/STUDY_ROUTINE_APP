@@ -118,7 +118,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             top: 2,
             child: Text('${d.day}',
                 style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: future ? Colors.black26 : Colors.black54,
                     fontWeight: isToday ? FontWeight.bold : null)),
           ),
@@ -143,7 +143,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             const Center(
               child: Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('휴가', style: TextStyle(fontSize: 11, color: Color(0xFF5B7FB8))),
+                child: Text('휴가', style: TextStyle(fontSize: 12, color: Color(0xFF5B7FB8))),
               ),
             ),
           if (hasNote)

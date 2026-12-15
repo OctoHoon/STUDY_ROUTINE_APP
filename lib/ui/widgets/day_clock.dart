@@ -119,7 +119,7 @@ class _DayClockState extends State<DayClock> {
             FittedBox(
               child: Text(widget.done ? '목표 달성!' : widget.sublabel,
                   style: TextStyle(
-                      fontSize: size * 0.05,
+                      fontSize: size * 0.063,
                       color: widget.done ? const Color(0xFFC98A00) : const Color(0xFF8A7A6A))),
             ),
           ]),
@@ -218,7 +218,7 @@ class _ClockPainter extends CustomPainter {
       final nearPet = nowHour != null && ((hh - nowHour! + 36) % 24 - 12).abs() < 1.6;
       if (big && !nearPet) {
         final tp = TextPainter(
-          text: TextSpan(text: '$hh', style: TextStyle(fontSize: s.width * 0.046, color: inkColor, fontWeight: FontWeight.w600)),
+          text: TextSpan(text: '$hh', style: TextStyle(fontSize: s.width * 0.056, color: inkColor, fontWeight: FontWeight.w600)),
           textDirection: TextDirection.ltr,
         )..layout();
         tp.paint(canvas, at(r * 0.89, a) - Offset(tp.width / 2, tp.height / 2));

@@ -317,12 +317,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Expanded(child: Center(child: PetSprite(species: sp, stage: stage, size: 64))),
             Text(sp.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            Text('키우기 ${sp.difficulty}', style: const TextStyle(fontSize: 10, color: Colors.black54)),
+            Text('키우기 ${sp.difficulty}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 2),
             if (current)
-              const Text('키우는 중', style: TextStyle(fontSize: 11, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              const Text('키우는 중', style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
             else if (owned)
-              const Text('데려오기', style: TextStyle(fontSize: 11, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
+              const Text('데려오기', style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
             else
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
@@ -497,7 +497,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           const SizedBox(height: 2),
           if (owned)
             Text(placed ? '방에 있음' : '가지고 있음',
-                style: TextStyle(fontSize: 11, color: placed ? const Color(0xFF3E8E4A) : Colors.black54))
+                style: TextStyle(fontSize: 12, color: placed ? const Color(0xFF3E8E4A) : Colors.black54))
           else
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),

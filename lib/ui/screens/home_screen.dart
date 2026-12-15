@@ -13,7 +13,6 @@ import '../widgets/pet_sprite.dart';
 import '../widgets/room_stage.dart';
 import '../widgets/tutorial.dart';
 import 'day_close_sheet.dart';
-import 'decorate_screen.dart';
 
 /// 집 화면: 방, 하루 시계, 오늘 할 일 칩.
 class HomeScreen extends StatelessWidget {
@@ -117,30 +116,6 @@ class HomeScreen extends StatelessWidget {
                 icon: const Icon(Icons.settings, size: 18, color: inkColor),
               ),
             ),
-            Positioned(
-              right: 10,
-              bottom: 8,
-              child: FilledButton.tonalIcon(
-                key: const Key('decorateButton'),
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: const Color(0xFFFFFBF2),
-                  foregroundColor: inkColor,
-                  side: const BorderSide(color: inkColor, width: 2),
-                ),
-                onPressed: () {
-                  SfxPlayer.play(Sfx.tap);
-                  if (onGoShop != null) return onGoShop!();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => DecorateScreen(controller: c),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.chair_outlined, size: 18),
-                label: const Text('꾸미기'),
-              ),
-            ),
           ],
         ),
         Container(height: 2, color: inkColor),
@@ -236,9 +211,12 @@ class HomeScreen extends StatelessWidget {
                         ),
                     const SizedBox(height: 4),
                     Text(
-                      '오늘 목표 ${hm(c.todayGoalMinutes)}',
+                      c.creditedToday >= c.todayGoalMinutes
+                          ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!'
+                          : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+                      key: const Key('goalLeft'),
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         color: Color(0xFF8A7A6A),
                       ),
                     ),
@@ -258,11 +236,21 @@ class HomeScreen extends StatelessWidget {
               ),
               const Spacer(),
               TextButton(onPressed: onGoTasks, child: const Text('편집')),
-              TextButton(
-                key: TutorialKeys.close,
-                onPressed: () => showDayCloseSheet(context, c),
-                child: const Text('하루 마감'),
-              ),
+              if (c.canStampToday &&
+                  (c.clock().hour >= 18 || c.clock().hour < 4 || c.creditedToday >= c.todayGoalMinutes))
+                FilledButton.icon(
+                  key: TutorialKeys.close,
+                  style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: () => showDayCloseSheet(context, c),
+                  icon: const Icon(Icons.approval, size: 16),
+                  label: const Text('하루 마감'),
+                )
+              else
+                TextButton(
+                  key: TutorialKeys.close,
+                  onPressed: () => showDayCloseSheet(context, c),
+                  child: Text(c.state.stamps.contains(c.todayKey) ? '마감 완료' : '하루 마감'),
+                ),
             ],
           ),
         ),
@@ -377,7 +365,7 @@ class _TaskChip extends StatelessWidget {
                         ? '완료 · $doneMinutes분'
                         : '$doneMinutes / ${task.targetMinutes}분',
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: Color(0xFF8A7A6A),
                     ),
                   ),
@@ -437,7 +425,7 @@ class EvolveBar extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
           ),
         ),
       ],

@@ -348,7 +348,7 @@ class _WeekStrip extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(names[d.weekday - 1],
-                  style: TextStyle(fontSize: 10, color: today ? inkColor : const Color(0xFF8A7A6A))),
+                  style: TextStyle(fontSize: 12, color: today ? inkColor : const Color(0xFF8A7A6A))),
             ]),
           );
         }),

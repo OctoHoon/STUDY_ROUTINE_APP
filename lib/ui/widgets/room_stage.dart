@@ -421,7 +421,7 @@ class _RoomStageState extends State<RoomStage> {
   }
 
   bool _onLift(Offset global, double scale) {
-    if (!_canPlay || widget.stage == 0) return false;
+    if (!_canPlay) return false;
     // 돌아다니는 중이어도 잡을 수 있다: 걷기를 멈추고 손에 든다.
     _arrive?.cancel();
     _moving = false;
@@ -830,7 +830,7 @@ class _Motto extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 260),
+        constraints: const BoxConstraints(maxWidth: 300),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFDF5),
@@ -840,7 +840,8 @@ class _Motto extends StatelessWidget {
         ),
         child: Text(
           '가훈 · $text',
-          maxLines: 1,
+          maxLines: 2,
+          textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12, color: Color(0xFF5A3412)),
         ),

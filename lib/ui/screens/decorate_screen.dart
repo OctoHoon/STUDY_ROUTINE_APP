@@ -289,6 +289,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
               : '새싹이가 꽃을 피우면 새 알을 살 수 있어요.',
           key: const Key('eggNote'),
           style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+      Text('"어른까지" 기간은 오늘 할 일 목표를 매일 다 채울 때 기준이에요.',
+          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),
       GridView.count(
         shrinkWrap: true,
@@ -334,6 +336,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Text(sp.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             Text('키우기 ${sp.difficulty}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            Text(sp == Species.sprout ? '금방 자라요' : '어른까지 ${c.growTimeLabel(sp)}',
+                key: Key('eggTime-${sp.name}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 2),
             if (current)
               const Text('키우는 중', style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
@@ -360,7 +367,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           PetSprite(species: sp, stage: 0, size: 112),
           const SizedBox(height: 8),
-          Text('키우기 ${sp.difficulty} · 다 자랄 때까지 ${sp.hoursToAdult}시간',
+          Text('키우기 ${sp.difficulty} · 어른까지 햇살 ${sp.thresholds.last}(기록 약 ${sp.hoursToAdult}시간)',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          Text('하루 목표 ${c.todayGoalMinutes ~/ 60}시간${c.todayGoalMinutes % 60 > 0 ? ' ${c.todayGoalMinutes % 60}분' : ''}을 매일 채우면 ${c.growTimeLabel(sp)}',
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 8),
           Text('씨앗 ${sp.eggPrice}개로 살까요?\n$cur은(는) 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개',

@@ -9,6 +9,11 @@ class Rules {
   /// 할 일의 목표 시간을 처음 넘길 때 주는 보너스 비율.
   static const double goalBonusRate = 0.2;
 
+  /// 글자 수 한도(가장 작은 아이폰 폭 375에서 잘리지 않게 잰 값).
+  static const int maxGoalChars = 20;
+  static const int maxPetNameChars = 8;
+  static const int maxTaskTitleChars = 12;
+
   /// 할 일 목표를 채우면 목표 길이와 상관없이 주는 고정 보너스(짧은 목표도 보람 있게, 12-15 사용자).
   static const int goalFlatSeeds = 30;
   static const int goalFlatSunshine = 30;

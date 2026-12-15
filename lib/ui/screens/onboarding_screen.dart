@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../reminder.dart';
 
 import '../../data/app_controller.dart';
+import '../../domain/rules.dart';
 import '../../domain/species.dart';
 import '../widgets/pet_sprite.dart';
 
@@ -43,7 +44,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             TextField(
               key: const Key('goalField'),
               controller: _goal,
-              maxLength: 40,
+              maxLength: Rules.maxGoalChars,
               decoration: const InputDecoration(
                 hintText: '예: 올해 임용고시 합격하기',
                 border: OutlineInputBorder(),
@@ -72,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _name,
-              maxLength: 10,
+              maxLength: Rules.maxPetNameChars,
               decoration: InputDecoration(
                 labelText: '이름 (선택)',
                 hintText: _species.label,

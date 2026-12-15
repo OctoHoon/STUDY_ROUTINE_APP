@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../sfx.dart';
 import '../../data/app_controller.dart';
+import '../../domain/rules.dart';
 import '../../domain/models.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
@@ -98,6 +99,7 @@ class TasksScreen extends StatelessWidget {
                 key: const Key('taskTitle'),
                 controller: title,
                 autofocus: true,
+                maxLength: Rules.maxTaskTitleChars,
                 decoration: const InputDecoration(labelText: '이름'),
               ),
               const SizedBox(height: 12),

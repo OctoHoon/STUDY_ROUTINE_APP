@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../sfx.dart';
 import 'settings_sheet.dart';
 import '../../data/app_controller.dart';
+import '../../domain/rules.dart';
 import '../../domain/mood.dart';
 import '../../domain/chatter.dart';
 import '../../domain/branch.dart';
@@ -48,7 +49,7 @@ class HomeScreen extends StatelessWidget {
     String hm(int m) =>
         m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : '$m분';
     final sub = [
-      species.label,
+      '${species.label} ${species.names[stage]}',
       if (st.branch != null) '${st.branch!.branchLabel} 갈래',
       '출석 ${c.streak}일째',
     ].join(' · ');
@@ -136,115 +137,113 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         Container(height: 2, color: inkColor),
+        // 펫 이름·재화 한 줄, 그 아래 진화 막대를 화면 폭 그대로.
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${st.petName} · ${species.names[stage]}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 19, color: inkColor),
-                    ),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF8A7A6A),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    EvolveBar(
-                      key: TutorialKeys.evolve,
-                      progress: species.progressFor(st.sunshine),
-                      label: next == null
-                          ? '다 자랐어요!'
-                          : '${species.names[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})',
-                    ),
-                  ],
-                ),
-              ),
-              CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
-              const SizedBox(width: 6),
-              CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-          child: Row(
-            children: [
-              DayClock(
-                key: TutorialKeys.clock,
-                size: 190,
-                parts: clockPartsOn(c, c.todayKey),
-                nowHour: hourNowOf(c.clock()),
-                done: c.creditedToday >= c.todayGoalMinutes,
-                label: hm(c.creditedToday),
-                sublabel:
-                    '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
-                species: species,
-                stage: stage,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final cat in TaskCategory.values)
-                      if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 12,
-                                height: 12,
-                                decoration: BoxDecoration(
-                                  color: categoryColors[cat],
-                                  border: Border.all(color: inkColor, width: 2),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  '${cat.label} ${byCat[cat] ?? 0} / ${goalByCat[cat] ?? 0}분'
-                                  '${(byCat[cat] ?? 0) >= (goalByCat[cat] ?? 1 << 30) ? ' ✓' : ''}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: inkColor,
-                                  ),
-                                ),
-                              ),
-                            ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          key: const Key('petNameTap'),
+                          onTap: () => _editName(context),
+                          child: Text(
+                            st.petName ?? species.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 19, color: inkColor),
                           ),
                         ),
-                    const SizedBox(height: 4),
-                    Text(
-                      c.creditedToday >= c.todayGoalMinutes
-                          ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!'
-                          : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
-                      key: const Key('goalLeft'),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF8A7A6A),
-                      ),
+                        Text(
+                          sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
+                  const SizedBox(width: 6),
+                  CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
+                ],
+              ),
+              const SizedBox(height: 8),
+              EvolveBar(
+                key: TutorialKeys.evolve,
+                progress: species.progressFor(st.sunshine),
+                label: next == null
+                    ? '다 자랐어요!'
+                    : '${species.names[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})',
               ),
             ],
           ),
         ),
+        // 오늘 기록 카드: 하루 시계 + 분류별 막대.
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: inkColor, width: 2),
+              boxShadow: const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
+            ),
+            child: Row(
+              children: [
+                DayClock(
+                  key: TutorialKeys.clock,
+                  size: 168,
+                  parts: clockPartsOn(c, c.todayKey),
+                  nowHour: hourNowOf(c.clock()),
+                  done: c.creditedToday >= c.todayGoalMinutes,
+                  label: hm(c.creditedToday),
+                  sublabel:
+                      '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                  species: species,
+                  stage: stage,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor)),
+                      const SizedBox(height: 6),
+                      for (final cat in TaskCategory.values)
+                        if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
+                          _CatBar(
+                            label: cat.label,
+                            color: categoryColors[cat]!,
+                            done: byCat[cat] ?? 0,
+                            goal: goalByCat[cat] ?? 0,
+                          ),
+                      const SizedBox(height: 4),
+                      Text(
+                        c.creditedToday >= c.todayGoalMinutes
+                            ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!'
+                            : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+                        key: const Key('goalLeft'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: c.creditedToday >= c.todayGoalMinutes ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Row(
             children: [
               const Expanded(
@@ -308,7 +307,7 @@ class HomeScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('가훈 바꾸기'),
-        content: TextField(controller: t, maxLength: 40, autofocus: true),
+        content: TextField(controller: t, maxLength: Rules.maxGoalChars, autofocus: true),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -322,6 +321,22 @@ class HomeScreen extends StatelessWidget {
       ),
     );
     if (v != null && v.trim().isNotEmpty) await controller.updateGoal(v);
+  }
+
+  Future<void> _editName(BuildContext context) async {
+    final t = TextEditingController(text: controller.state.petName);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('이름 바꾸기'),
+        content: TextField(key: const Key('petNameField'), controller: t, maxLength: Rules.maxPetNameChars, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, t.text), child: const Text('바꾸기')),
+        ],
+      ),
+    );
+    if (v != null && v.trim().isNotEmpty) await controller.renamePet(v);
   }
 }
 
@@ -449,6 +464,55 @@ class EvolveBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 분류 하나: 이름과 "N/M분", 그 아래 얇은 막대.
+class _CatBar extends StatelessWidget {
+  const _CatBar({required this.label, required this.color, required this.done, required this.goal});
+  final String label;
+  final Color color;
+  final int done;
+  final int goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = goal <= 0 ? (done > 0 ? 1.0 : 0.0) : (done / goal).clamp(0.0, 1.0);
+    final ok = goal > 0 && done >= goal;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: inkColor)),
+            ),
+            Text('$done/$goal분${ok ? ' ✓' : ''}',
+                style: TextStyle(fontSize: 12, color: ok ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A))),
+          ]),
+          const SizedBox(height: 3),
+          Container(
+            height: 9,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3ECDD),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: inkColor, width: 1.5),
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: p,
+                child: Container(
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

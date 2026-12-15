@@ -145,6 +145,14 @@ class AppController extends ChangeNotifier {
     state.goal = goal.trim();
     await _commit();
   }
+  /// 지금 펫 이름 바꾸기.
+  Future<void> renamePet(String name) async {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    state.petName = n.length > Rules.maxPetNameChars ? n.substring(0, Rules.maxPetNameChars) : n;
+    await _commit();
+  }
+
 
   // ---------- 할 일 ----------
   String _newId() => '${clock().microsecondsSinceEpoch}-${_idSeq++}';
@@ -210,6 +218,23 @@ class AppController extends ChangeNotifier {
       m[c] = (m[c] ?? 0) + s.creditedMinutes;
     }
     return m;
+  }
+
+  /// 할 일 목표를 매일 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루).
+  int get dailySunshineAtGoal {
+    final flat = state.tasks.where((t) => t.targetMinutes >= Rules.goalFlatMinTarget).length * Rules.goalFlatSunshine;
+    return todayGoalMinutes + flat + Rules.perfectDaySunshine;
+  }
+
+  /// 이 종을 알에서 어른까지 키우는 데 걸리는 날(매일 목표를 채운다고 칠 때).
+  int daysToAdult(Species sp) => (sp.thresholds.last / dailySunshineAtGoal).ceil();
+
+  /// "약 3주"·"약 4개월" 같은 짧은 말.
+  String growTimeLabel(Species sp) {
+    final d = daysToAdult(sp);
+    if (d < 14) return '약 $d일';
+    if (d < 60) return '약 ${(d / 7).round()}주';
+    return '약 ${(d / 30).round()}개월';
   }
 
   /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 홈 시계의 목표 %가 된다.

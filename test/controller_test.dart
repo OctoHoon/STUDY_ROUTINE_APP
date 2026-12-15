@@ -41,6 +41,16 @@ void main() {
     expect(c2.state.goal, '합격하기');
   });
 
+  test('알 상점 기간: 매일 목표를 채울 때 기준, 이름 바꾸기는 8자까지', () async {
+    // 기본 할 일 90분+20분 → 110분 + 목표 보너스 30×2 + 완벽한 하루 60 = 230.
+    expect(c.dailySunshineAtGoal, 230);
+    expect(c.daysToAdult(Species.rabbit), (12000 / 230).ceil());
+    expect(c.growTimeLabel(Species.rabbit), '약 8주');
+    expect(c.growTimeLabel(Species.octopus), '약 4개월');
+    await c.renamePet('아주아주아주긴이름이에요');
+    expect(c.state.petName!.length, 8);
+  });
+
   test('시작하면 기본 할 일 2개와 종 이름이 들어간다', () {
     expect(c.state.tasks.length, 2);
     expect(c.state.petName, '토끼');

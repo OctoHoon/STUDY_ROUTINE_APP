@@ -27,12 +27,15 @@ class DecorateScreen extends StatefulWidget {
 
 class _DecorateScreenState extends State<DecorateScreen> {
   /// 집으로 바뀌면서 벽지·벽 장식은 잠시 쉰다(새 집 그림으로 다시 만들 예정).
-  static final _tabs = [for (final t in ShopTab.values) if (t != ShopTab.theme && t != ShopTab.wall) t];
+  static final _tabs = [for (final t in ShopTab.values) if (t != ShopTab.wall) t];
   ShopTab _tab = ShopTab.study;
   late final PageController _pages = PageController(initialPage: _tabs.indexOf(ShopTab.study));
   final Map<ShopTab, GlobalKey> _chipKeys = {for (final t in ShopTab.values) t: GlobalKey()};
   bool _chipJump = false; // 칩을 눌러 넘기는 중엔 중간 탭으로 바뀌지 않게
   String? _selected;
+
+  /// 벽지·바닥을 바를 방.
+  int _themeRoom = startRoomId;
 
   @override
   void dispose() {
@@ -240,6 +243,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
               onTileTap: _tapCell,
               onRoomTap: _buyRoom,
               roomPrice: (id) => houseRoomById(id).price,
+              roomThemes: st.roomThemes,
+              focusTile: _tab == ShopTab.theme ? houseRoomById(_themeRoom).middle : null,
             ),
             Container(height: 2, color: inkColor),
             SizedBox(
@@ -519,9 +524,26 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   Widget _themeList() {
+    final open = [for (final r in houseRooms) if (c.roomOpen(r.id)) r];
+    if (!c.roomOpen(_themeRoom)) _themeRoom = startRoomId;
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 6),
+          child: Text('한 번 산 벽지·바닥은 열린 방 어디에나 바를 수 있어요.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+        ),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final r in open)
+            ChoiceChip(
+              key: Key('themeRoom-${r.id}'),
+              label: Text(r.name),
+              selected: _themeRoom == r.id,
+              onSelected: (_) => setState(() => _themeRoom = r.id),
+            ),
+        ]),
+        const SizedBox(height: 8),
         for (final t in roomThemes) _themeCard(t),
         const Padding(
           padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
@@ -534,7 +556,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
 
   Widget _themeCard(RoomTheme t) {
     final owned = c.ownsTheme(t);
-    final using = c.state.room == t.id;
+    final room = houseRoomById(_themeRoom);
+    final using = c.themeOfRoom(_themeRoom) == t.id;
     final items = furnitureCatalog.where((f) => f.theme == t.id).toList();
     return Container(
       key: Key('theme-${t.id}'),
@@ -548,26 +571,26 @@ class _DecorateScreenState extends State<DecorateScreen> {
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.asset(t.asset, width: 120, height: 84, fit: BoxFit.cover, filterQuality: FilterQuality.none),
+          child: Image.asset(houseThemeThumb(t.id), width: 120, height: 84, fit: BoxFit.cover, filterQuality: FilterQuality.none),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
-            Text(t.price == 0 ? '처음 방' : '벽지·바닥 세트${items.isEmpty ? '' : ' · 어울리는 가구 ${items.length}종'}',
+            Text(t.price == 0 ? '기본 벽지·바닥' : '벽지·바닥 세트${items.isEmpty ? '' : ' · 어울리는 가구 ${items.length}종'}',
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 6),
             if (using)
-              const Text('지금 쓰는 중', style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              Text('${room.name}에 바름', style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
             else if (owned)
               OutlinedButton(
                 key: Key('applyTheme-${t.id}'),
                 onPressed: () async {
-                  await c.applyTheme(t.id);
+                  await c.applyTheme(t.id, roomId: _themeRoom);
                   SfxPlayer.play(Sfx.tap);
                 },
-                child: const Text('바꾸기'),
+                child: Text('${room.name}에 바르기'),
               )
             else
               FilledButton.icon(
@@ -583,14 +606,15 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   Future<void> _buyTheme(RoomTheme t) async {
+    final room = houseRoomById(_themeRoom);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t.name),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(t.asset, width: 240, filterQuality: FilterQuality.none),
+          Image.asset(houseThemeThumb(t.id), width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text('씨앗 ${t.price}개로 벽지·바닥을 바꿀까요?\n지금 가진 씨앗 ${c.state.seeds}개'),
+          Text('씨앗 ${t.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개'),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
@@ -603,9 +627,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
       ),
     );
     if (ok != true) return;
-    if (await c.buyTheme(t.id)) {
+    if (await c.buyTheme(t.id, roomId: _themeRoom)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${t.name}(으)로 바꿨어요!');
+      _snack('${room.name}을(를) ${t.name}(으)로 꾸몄어요!');
     }
   }
 

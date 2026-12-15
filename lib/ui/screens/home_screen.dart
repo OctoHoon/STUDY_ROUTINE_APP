@@ -250,6 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
               stage: stage,
               placements: st.house,
               rooms: st.rooms,
+              roomThemes: st.roomThemes,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
               onMottoTap: () => _editGoal(context),

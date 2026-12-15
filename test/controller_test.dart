@@ -213,16 +213,16 @@ void main() {
     expect(await c.buy('bed_canopy'), isFalse); // 씨앗 부족
     expect(await c.buy('bed_cloud'), isFalse); // 이미 있음
 
-    // 기본 침대(21,20)~(24,21)와 겹치는 자리는 안 된다.
-    expect(await c.place('bed_cloud', 21, 20), isFalse);
+    // 기본 침대(17,22)~(20,23)와 겹치는 자리는 안 된다.
+    expect(await c.place('bed_cloud', 17, 22), isFalse);
     // 아직 안 연 방(공부방)도 안 된다.
     expect(await c.place('bed_cloud', 16, 6), isFalse);
-    // 문 앞(14,18)도 막지 않는다.
-    expect(await c.place('bed_cloud', 14, 18), isFalse);
+    // 문 앞(10,19)도 막지 않는다.
+    expect(await c.place('bed_cloud', 10, 19), isFalse);
     await c.putAway('bed_quilt');
-    expect(await c.place('bed_cloud', 21, 20), isTrue);
+    expect(await c.place('bed_cloud', 17, 22), isTrue);
     // 러그는 가구와 겹쳐도 된다(바닥에 깔림).
-    expect(await c.place('rug_round', 21, 20), isTrue);
+    expect(await c.place('rug_round', 17, 22), isTrue);
     expect(await c.rotate('treadmill'), isTrue);
 
     // 방 열기: 씨앗이 모자라면 안 되고, 준비 중인 방은 못 연다.
@@ -257,6 +257,18 @@ void main() {
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.room, 'farm');
     expect(again.owned, contains('theme_farm'));
+    expect(again.roomThemes, {startRoomId: 'farm'});
+
+    // 한 번 산 테마는 다른 방에도 공짜로 바른다. 안 연 방은 안 된다.
+    expect(await c.applyTheme('farm', roomId: 1), isFalse);
+    c.state.rooms.add(1);
+    expect(await c.applyTheme('farm', roomId: 1), isTrue);
+    expect(await c.applyTheme('basic', roomId: startRoomId), isTrue);
+    expect(c.state.seeds, 100);
+    expect(c.themeOfRoom(1), 'farm');
+    expect(c.themeOfRoom(startRoomId), 'basic');
+    final again2 = AppState.fromJsonString(c.state.toJsonString());
+    expect(again2.roomThemes, {1: 'farm'});
   });
 
   test('상점 이전 저장본은 기본 가구와 기본 배치를 받는다', () {

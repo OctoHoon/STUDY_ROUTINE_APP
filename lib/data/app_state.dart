@@ -30,6 +30,7 @@ class AppState {
     List<Placement>? placements,
     List<HousePlacement>? house,
     Set<int>? rooms,
+    Map<int, String>? roomThemes,
     this.testMode = false,
     this.soundOn = true,
     this.musicOn = true,
@@ -52,7 +53,8 @@ class AppState {
         parked = parked ?? {},
         placements = placements ?? starterLayout(),
         house = house ?? starterHouse(),
-        rooms = rooms ?? {startRoomId};
+        rooms = rooms ?? {startRoomId},
+        roomThemes = roomThemes ?? {};
 
   String? goal;
   Species? species;
@@ -99,6 +101,9 @@ class AppState {
   /// 여러 방 집에 놓인 가구와 연 방.
   final List<HousePlacement> house;
   final Set<int> rooms;
+
+  /// 방 id → 벽지·바닥 테마 id(없으면 기본). 테마는 한 번 사면 어느 방에나 쓴다.
+  final Map<int, String> roomThemes;
 
   /// 시험용 탭을 보여 줄지(?test=1 로 켠다).
   bool testMode;
@@ -154,8 +159,9 @@ class AppState {
         if (parked.isNotEmpty) 'parked': parked,
         if (wall.isNotEmpty) 'wall': wall,
         'placements': placements.map((p) => p.toJson()).toList(),
-        'house': house.map((p) => p.toJson()).toList(),
+        'house2': house.map((p) => p.toJson()).toList(),
         'rooms': rooms.toList(),
+        if (roomThemes.isNotEmpty) 'roomThemes': {for (final e in roomThemes.entries) '${e.key}': e.value},
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
         if (!musicOn) 'music': false,
@@ -212,13 +218,17 @@ class AppState {
               for (final e in (j['placements'] as List))
                 if (Placement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
-      house: j['house'] == null
+      house: j['house2'] == null
           ? null
           : [
-              for (final e in (j['house'] as List))
+              for (final e in (j['house2'] as List))
                 if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
+      roomThemes: j['roomThemes'] != null
+          ? {for (final e in (j['roomThemes'] as Map).entries) int.parse(e.key as String): e.value as String}
+          // 예전(방 하나) 테마는 침실에 그대로.
+          : (j['room'] is String && j['room'] != 'basic' ? {startRoomId: j['room'] as String} : null),
     );
   }
 }

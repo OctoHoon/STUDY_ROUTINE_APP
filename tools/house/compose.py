@@ -1,14 +1,16 @@
-"""여러 방 집 바탕 그림을 만든다(위에서 본 네모 격자, 칸 16px).
+"""여러 방 집 바탕 그림을 만든다(위에서 본 네모 격자, 칸 32px).
 python3 tools/house/compose.py -> assets/house/house.png, lib 쪽 배치는 lib/domain/house.dart 와 숫자를 맞춘다."""
 import random, json, os
 from PIL import Image, ImageDraw
 T=32
-COLS,ROWS=3,2
-FW,FH=12,7      # 방 바닥 칸
 WP=3            # 벽지 띠 높이(칸)
-ROOM_W,ROOM_H=FW,WP+FH
-W=(1+COLS*(ROOM_W+1))*T
-H=(1+ROWS*(ROOM_H+1))*T
+# 방: id, 이름, 안쪽 왼쪽 위 칸 x, y, 가로, 세로(벽지 포함). lib/domain/house.dart houseRooms 와 같게.
+ROOMS=[(0,'욕실',1,1,8,8),(1,'공부방',10,1,12,10),(2,'부엌',23,1,14,9),
+       (3,'온실',1,10,8,14),(4,'침실',10,12,12,12),(5,'운동방',23,11,14,13)]
+# 문: 두 방, 문 칸 왼쪽 위 x, y, 가로, 세로. 세로 벽 문은 1×2, 가로 벽 문은 2×(1+아래 방 벽지).
+DOORS=[(1,4,15,11,2,1+WP),(3,4,9,19,1,2),(4,5,22,19,1,2),(0,1,9,6,1,2),(1,2,22,6,1,2),(2,5,29,10,2,1+WP)]
+COLS_T,ROWS_T=38,25
+W=COLS_T*T; H=ROWS_T*T
 HERE=os.path.dirname(os.path.abspath(__file__))
 OUT=os.path.join(HERE,'..','..','assets','house')
 rnd=random.Random(7)
@@ -67,48 +69,43 @@ def paper(x0,y0,w,h,pal):
     # 위 몰딩·아래 걸레받이
     d.rectangle((x0,y0,x0+w-1,y0+5),fill=WOODL); d.rectangle((x0,y0+6,x0+w-1,y0+7),fill=WOODD)
     d.rectangle((x0,y0+h-8,x0+w-1,y0+h-1),fill=WOOD[0]); d.rectangle((x0,y0+h-8,x0+w-1,y0+h-7),fill=WOODL); d.rectangle((x0,y0+h-2,x0+w-1,y0+h-1),fill=WOODD)
-src=Image.open(os.path.join(HERE,'src_hb.png')).convert('RGBA')
 window=Image.open(os.path.join(HERE,'window.png')).convert('RGBA')
+# 바탕은 전부 벽, 방은 그 위에 판다.
+for yy in range(0,H,T):
+    wood(0,yy,W,T)
+PAL={0:[hx('#eef4f2'),hx('#a9d3d8'),hx('#ffffff')],1:PAPERS[1],2:[hx('#f7ecd0'),hx('#e7b878'),hx('#d98b6a')],3:[hx('#eef3df'),hx('#a9cc98'),hx('#f3d27a')],4:PAPERS[0],5:PAPERS[2]}
+def shade(x0,y0,w):
+    for xx in range(x0,x0+w):
+        for k,a in ((0,70),(1,60),(2,45),(3,30),(4,18)):
+            yy=y0+k; p=px[xx,yy]; px[xx,yy]=(p[0]*(255-a)//255,p[1]*(255-a)//255,p[2]*(255-a)//255,255)
 rooms=[]
-for r in range(ROWS):
-    for c in range(COLS):
-        x0=(1+c*(ROOM_W+1))*T; y0=(1+r*(ROOM_H+1))*T
-        pal=PAPERS[(r*COLS+c)%3]
-        paper(x0,y0,ROOM_W*T,WP*T,pal)
-        floor(x0,y0+WP*T,ROOM_W*T,FH*T)
-        # 벽지 아래 그림자
-        for xx in range(x0,x0+ROOM_W*T):
-            for k,a in ((0,70),(1,60),(2,45),(3,30),(4,18)):
-                yy=y0+WP*T+k; p=px[xx,yy]; px[xx,yy]=(p[0]*(255-a)//255,p[1]*(255-a)//255,p[2]*(255-a)//255,255)
-        for wx in (3,8):
-            img.alpha_composite(window,(x0+wx*T-window.width//2+T//2,y0+22))
-            # 창문 빛
-            for k in range(52):
-                for xx in range(x0+wx*T-16-k//2,x0+wx*T+48+k//2):
-                    yy=y0+WP*T+3+k
-                    if x0<=xx<x0+ROOM_W*T and (k+xx)%2==0:
-                        p=px[xx,yy]; px[xx,yy]=(min(255,p[0]+14),min(255,p[1]+12),min(255,p[2]+6),255)
-        rooms.append(dict(id=r*COLS+c,col=c,row=r,x=1+c*(ROOM_W+1),y=1+r*(ROOM_H+1)))
-# 벽(바깥·사이)
-for c in range(COLS+1):
-    wood(c*(ROOM_W+1)*T,0,T,H,vertical=True)
-for r in range(ROWS+1):
-    wood(0,r*(ROOM_H+1)*T,W,T)
-# 문: 옆방 사이(세로 벽에 2칸), 위아래 방 사이(가로 벽+아래 방 벽지 띠를 뚫음)
+for rid,name,rx,ry,rw,rh in ROOMS:
+    x0,y0=rx*T,ry*T
+    paper(x0,y0,rw*T,WP*T,PAL[rid])
+    floor(x0,y0+WP*T,rw*T,(rh-WP)*T)
+    shade(x0,y0+WP*T,rw*T)
+    n=1 if rw<10 else 2
+    for i in range(n):
+        wx=rw//2 if n==1 else (rw//4 if i==0 else rw-rw//4-1)
+        img.alpha_composite(window,(x0+wx*T-window.width//2+T//2,y0+22))
+        for k in range(52):
+            for xx in range(x0+wx*T-16-k//2,x0+wx*T+48+k//2):
+                yy=y0+WP*T+3+k
+                if x0<=xx<x0+rw*T and (k+xx)%2==0 and yy<y0+rh*T:
+                    p=px[xx,yy]; px[xx,yy]=(min(255,p[0]+14),min(255,p[1]+12),min(255,p[2]+6),255)
+    # 방 테두리 그림자 선
+    d.rectangle((x0-1,y0-1,x0+rw*T,y0+rh*T),outline=OUTL)
+    rooms.append(dict(id=rid,name=name,x=rx,y=ry,w=rw,h=rh))
 doors=[]
-for r in range(ROWS):
-    for c in range(COLS-1):
-        x=(c+1)*(ROOM_W+1)*T; y=(1+r*(ROOM_H+1)+WP+3)*T
-        floor(x,y,T,2*T)
+for a,b,dx,dy,dw,dh in DOORS:
+    x,y=dx*T,dy*T
+    floor(x,y,dw*T,dh*T)
+    if dw==1:
         d.rectangle((x,y-2,x+T-1,y-1),fill=OUTL)
-        doors.append(dict(x=(c+1)*(ROOM_W+1),y=1+r*(ROOM_H+1)+WP+3,w=1,h=2))
-for r in range(ROWS-1):
-    for c in range(COLS):
-        x=(1+c*(ROOM_W+1)+ROOM_W//2-1)*T; y=(r+1)*(ROOM_H+1)*T
-        floor(x,y,2*T,(1+WP)*T)
-        d.rectangle((x-6,y,x-1,y+(1+WP)*T-1),fill=WOODD); d.rectangle((x+2*T,y,x+2*T+5,y+(1+WP)*T-1),fill=WOODD)
-        doors.append(dict(x=1+c*(ROOM_W+1)+ROOM_W//2-1,y=(r+1)*(ROOM_H+1),w=2,h=1+WP))
+    else:
+        d.rectangle((x-6,y,x-1,y+dh*T-1),fill=WOODD); d.rectangle((x+dw*T,y,x+dw*T+5,y+dh*T-1),fill=WOODD)
+    doors.append(dict(a=a,b=b,x=dx,y=dy,w=dw,h=dh))
 os.makedirs(OUT,exist_ok=True)
 img.save(os.path.join(OUT,'house.png'))
-json.dump(dict(tile=T,w=W//T,h=H//T,rooms=rooms,doors=doors,floor=[FW,FH],wall=WP),open(os.path.join(HERE,'layout.json'),'w'),indent=1)
+json.dump(dict(tile=T,w=COLS_T,h=ROWS_T,rooms=rooms,doors=doors,wall=WP),open(os.path.join(HERE,'layout.json'),'w'),indent=1,ensure_ascii=False)
 print(W,H,len(rooms),len(doors))

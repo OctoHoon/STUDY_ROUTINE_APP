@@ -142,7 +142,7 @@ class RoomTheme {
 }
 
 const roomThemes = <RoomTheme>[
-  RoomTheme(id: 'basic', name: '기본 공부방', price: 0, asset: 'assets/rooms/room_base.png'),
+  RoomTheme(id: 'basic', name: '기본 집', price: 0, asset: 'assets/rooms/room_base.png'),
   RoomTheme(id: 'farm', name: '농장 오두막', price: 2000, asset: 'assets/rooms/room_farm.png'),
   RoomTheme(id: 'wizard', name: '마법사의 탑', price: 3000, asset: 'assets/rooms/room_wizard.png'),
   RoomTheme(id: 'luxury', name: '럭셔리 저택', price: 4500, asset: 'assets/rooms/room_luxury.png'),

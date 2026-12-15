@@ -807,8 +807,11 @@ class AppController extends ChangeNotifier {
   RoomTheme get roomTheme => roomThemeById(state.room);
   bool ownsTheme(RoomTheme t) => t.price == 0 || state.owned.contains(t.ownKey);
 
-  /// 씨앗으로 테마를 사고 바로 바꾼다. 씨앗이 모자라면 false.
-  Future<bool> buyTheme(String id) async {
+  /// 방의 테마(기본은 'basic').
+  String themeOfRoom(int roomId) => state.roomThemes[roomId] ?? 'basic';
+
+  /// 씨앗으로 테마를 사고 [roomId] 방에 바로 바른다. 씨앗이 모자라면 false.
+  Future<bool> buyTheme(String id, {int roomId = startRoomId}) async {
     final t = roomThemeById(id);
     if (t.id != id) return false;
     if (!ownsTheme(t)) {
@@ -816,15 +819,18 @@ class AppController extends ChangeNotifier {
       state.seeds -= t.price;
       state.owned.add(t.ownKey);
     }
-    state.room = t.id;
-    await _commit();
-    return true;
+    return applyTheme(id, roomId: roomId);
   }
 
-  /// 가진 테마로 바꾼다.
-  Future<bool> applyTheme(String id) async {
+  /// 가진 테마를 열린 방에 바른다(한 번 산 테마는 모든 방에 쓸 수 있다).
+  Future<bool> applyTheme(String id, {int roomId = startRoomId}) async {
     final t = roomThemeById(id);
-    if (t.id != id || !ownsTheme(t)) return false;
+    if (t.id != id || !ownsTheme(t) || !roomOpen(roomId)) return false;
+    if (id == 'basic') {
+      state.roomThemes.remove(roomId);
+    } else {
+      state.roomThemes[roomId] = id;
+    }
     state.room = id;
     await _commit();
     return true;
@@ -945,6 +951,7 @@ class AppController extends ChangeNotifier {
       ..clear()
       ..add(startRoomId);
     state.room = 'basic';
+    state.roomThemes.clear();
     await _commit();
   }
 

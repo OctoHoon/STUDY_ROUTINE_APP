@@ -122,6 +122,7 @@ class HouseStage extends StatefulWidget {
     this.onTileTap,
     this.onRoomTap,
     this.roomPrice,
+    this.roomThemes = const {},
     this.skyClock,
     this.focusTile,
   });
@@ -153,6 +154,9 @@ class HouseStage extends StatefulWidget {
 
   /// 잠긴 방에 보여 줄 값(없으면 숨김).
   final int Function(int roomId)? roomPrice;
+
+  /// 방 id → 테마 id(없으면 기본 벽지·바닥).
+  final Map<int, String> roomThemes;
   final DateTime Function()? skyClock;
 
   /// 꾸미기에서 처음 보여 줄 칸.
@@ -256,6 +260,14 @@ class HouseStageState extends State<HouseStage> {
       _cam = Offset.lerp(_cam, want, 0.12);
       changed = true;
     }
+    final zw = _zoomWant();
+    if (_zoomCur == null || (zw - _zoomCur!).abs() < 0.002) {
+      if (_zoomCur != zw) changed = true;
+      _zoomCur = zw;
+    } else {
+      _zoomCur = _zoomCur! + (zw - _zoomCur!) * 0.12;
+      changed = true;
+    }
     if (changed) setState(() {});
   }
 
@@ -274,6 +286,7 @@ class HouseStageState extends State<HouseStage> {
   @override
   void didUpdateWidget(HouseStage old) {
     super.didUpdateWidget(old);
+    if (widget.focusTile != null && widget.focusTile != old.focusTile) _editCenter = tileFeet(widget.focusTile!);
     if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
     if (widget.activity != null || widget.sleeping) _idlePlay = null;
     if (old.buddies.length != widget.buddies.length || old.rooms.length != widget.rooms.length) _syncBuddies();
@@ -485,11 +498,20 @@ class HouseStageState extends State<HouseStage> {
 
   // ---- 화면 ↔ 집 좌표 ----
   Size _view = Size.zero;
-  double get _zoom {
+  double? _zoomCur;
+  double get _zoom => _zoomCur ?? _zoomWant();
+
+  /// 보고 있는 방이 통째로 들어오는 확대 배율(방마다 크기가 달라 바뀐다).
+  double _zoomWant() {
     if (_view.width == 0) return 1;
     final fit = math.min(_view.width / houseW, _view.height / houseH);
     if (overview) return fit;
-    return math.max(fit, math.min(_view.width / (14 * houseTile), _view.height / (12 * houseTile)));
+    final c = _cam ?? _camWant();
+    var room = houseRoomById(startRoomId);
+    for (final r in houseRooms) {
+      if (r.rect.inflate(houseTile / 2).contains(c)) room = r;
+    }
+    return math.max(fit, math.min(_view.width / ((room.w + 2) * houseTile), _view.height / ((room.h + 2) * houseTile)));
   }
 
   Offset _camClamped() {
@@ -753,6 +775,25 @@ class HouseStageState extends State<HouseStage> {
           Positioned.fill(
             child: Image.asset(houseAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
           ),
+          for (final r in houseRooms)
+            if (widget.roomThemes[r.id] case final th? when th != 'basic')
+              Positioned.fromRect(
+                key: Key('roomTheme-${r.id}-$th'),
+                rect: r.rect,
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    minWidth: houseW,
+                    maxWidth: houseW,
+                    minHeight: houseH,
+                    maxHeight: houseH,
+                    child: Transform.translate(
+                      offset: Offset(-r.rect.left, -r.rect.top),
+                      child: Image.asset(houseThemeAsset(th), width: houseW, height: houseH, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+                    ),
+                  ),
+                ),
+              ),
           if (widget.edit || pv != null)
             Positioned.fill(
               child: IgnorePointer(

@@ -1,0 +1,152 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../domain/species.dart';
+import 'currency.dart';
+import 'pet_sprite.dart';
+
+/// 기록 중 타이머: 한 바퀴 = 이 활동의 오늘 목표 시간.
+/// 오늘 이미 한 만큼은 옅게, 이번 기록은 진하게 채우고, 가운데에 흐르는 시간을 크게.
+class FocusClock extends StatelessWidget {
+  const FocusClock({
+    super.key,
+    required this.elapsed,
+    required this.doneBefore,
+    required this.targetMinutes,
+    required this.color,
+    required this.species,
+    required this.stage,
+    this.size = 260,
+  });
+  final Duration elapsed;
+  final int doneBefore;
+  final int targetMinutes;
+  final Color color;
+  final Species species;
+  final int stage;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = math.max(1, targetMinutes);
+    final secs = elapsed.inSeconds;
+    final before = doneBefore / target;
+    final now = before + secs / 60 / target;
+    final reached = now >= 1;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = elapsed.inHours;
+    final big = h > 0
+        ? '$h:${two(elapsed.inMinutes % 60)}:${two(secs % 60)}'
+        : '${two(elapsed.inMinutes)}:${two(secs % 60)}';
+    final leftMin = (target - doneBefore - elapsed.inMinutes).clamp(0, 1 << 30);
+    // 펫은 채워진 끝에 앉아 함께 돈다.
+    final a = -math.pi / 2 + 2 * math.pi * (now % 1);
+    final r = size / 2 - size * 0.075;
+    final pet = size * 0.2;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
+          child: CustomPaint(painter: _RingPainter(before: before, now: now, color: color, target: target)),
+        ),
+        Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              big,
+              key: const Key('clockLabel'),
+              style: TextStyle(
+                fontSize: size * (h > 0 ? 0.15 : 0.18),
+                height: 1.05,
+                fontWeight: FontWeight.bold,
+                color: inkColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              reached ? '목표 $target분 달성!' : '목표 $target분 · $leftMin분 남음',
+              style: TextStyle(
+                fontSize: 14,
+                color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
+                fontWeight: reached ? FontWeight.bold : null,
+              ),
+            ),
+          ]),
+        ),
+        Positioned(
+          left: size / 2 + r * math.cos(a) - pet / 2,
+          top: size / 2 + r * math.sin(a) - pet * 0.8,
+          child: PetSprite(species: species, stage: stage, size: pet),
+        ),
+      ]),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.before, required this.now, required this.color, required this.target});
+  final double before, now;
+  final Color color;
+  final int target;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final w = size.width * 0.11;
+    final r = size.width / 2 - size.width * 0.075;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    // 바깥 테두리와 바탕
+    canvas.drawCircle(c, size.width / 2 - 2, Paint()..color = const Color(0xFFFFFBF2));
+    canvas.drawCircle(
+        c,
+        size.width / 2 - 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = inkColor);
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..color = const Color(0xFFF1E9DA);
+    canvas.drawCircle(c, r, track);
+    // 눈금: 목표가 짧으면 5분, 길면 10·15분마다
+    final step = target <= 60 ? 5 : target <= 150 ? 10 : 15;
+    for (var m = 0; m < target; m += step) {
+      final a = -math.pi / 2 + 2 * math.pi * m / target;
+      final o = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(c + o * (r - w * 0.5), c + o * (r - w * 0.5 + w * 0.3),
+          Paint()
+            ..strokeWidth = 2
+            ..color = const Color(0x552B2233));
+    }
+    const start = -math.pi / 2;
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.butt;
+    final b = before.clamp(0.0, 1.0);
+    if (b > 0) canvas.drawArc(rect, start, 2 * math.pi * b, false, arc..color = color.withValues(alpha: 0.4));
+    final n = now.clamp(0.0, 1.0);
+    if (n > b) canvas.drawArc(rect, start + 2 * math.pi * b, 2 * math.pi * (n - b), false, arc..color = color);
+    // 목표를 넘기면 금색으로 한 바퀴 더
+    if (now > 1) {
+      canvas.drawArc(rect.deflate(w * 0.25), start, 2 * math.pi * ((now - 1).clamp(0.0, 1.0)), false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w * 0.5
+            ..color = const Color(0xFFFFC83A));
+    }
+    // 고리 안팎 선
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = inkColor;
+    canvas.drawCircle(c, r + w / 2, edge);
+    canvas.drawCircle(c, r - w / 2, edge);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.before != before || o.now != now || o.color != color;
+}

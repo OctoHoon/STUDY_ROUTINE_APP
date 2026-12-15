@@ -8,6 +8,7 @@ import '../../domain/rules.dart';
 import '../../domain/models.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
+import '../widgets/focus_clock.dart';
 import '../widgets/room_stage.dart';
 import 'reward_dialog.dart';
 
@@ -80,12 +81,9 @@ class _TimerScreenState extends State<TimerScreen> {
     final task = c.taskById(a.taskId);
     final cat = task?.category ?? TaskCategory.life;
     final e = c.activeElapsed;
-    String two(int n) => n.toString().padLeft(2, '0');
-    final clock = '${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}';
     final species = c.state.species!;
     final stage = species.stageFor(c.state.sunshine);
     final doneToday = task == null ? 0 : c.taskCreditedToday(task.id);
-    final left = task == null ? 0 : task.targetMinutes - doneToday - e.inMinutes;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
@@ -97,7 +95,8 @@ class _TimerScreenState extends State<TimerScreen> {
                 placements: c.state.placements,
                 roomAsset: c.roomTheme.asset,
                 activity: cat,
-                bubble: _bubbleFor(cat)),
+                bubble: _bubbleFor(cat),
+                skyClock: c.clock),
             // 기록 중에도 음악을 바로 끌 수 있게.
             Positioned(
               left: 6,
@@ -126,7 +125,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(task?.title ?? '기록 중', style: const TextStyle(fontSize: 19, color: inkColor)),
                   Text(
-                    '${cat.label} · ${left > 0 ? '목표까지 $left분' : '오늘 목표 달성!'}',
+                    '${cat.label} · 오늘 전체 ${c.creditedToday + e.inMinutes}분',
                     style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
                   ),
                 ]),
@@ -134,19 +133,27 @@ class _TimerScreenState extends State<TimerScreen> {
               CurrencyChip(icon: seedIcon, value: e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
             ]),
           ),
-          Center(
-            child: DayClock(
-              size: 260,
-              parts: clockPartsOn(c, c.todayKey, withActive: true),
-              nowHour: hourNowOf(c.clock()),
-              species: species,
-              stage: stage,
-              label: clock,
-              sublabel: e.inMinutes < Rules.minCreditedMinutes
-                  ? '${Rules.minCreditedMinutes}분부터 보상'
-                  : '이번 기록 +${e.inMinutes}분',
+          // 기록 중엔 하루 시계 대신 이 활동 목표 한 바퀴짜리 타이머(사용자 제안).
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Center(
+              child: FocusClock(
+                elapsed: e,
+                doneBefore: doneToday,
+                targetMinutes: task?.targetMinutes ?? 60,
+                color: categoryColors[cat]!,
+                species: species,
+                stage: stage,
+                size: 260,
+              ),
             ),
           ),
+          if (e.inMinutes < Rules.minCreditedMinutes)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('${Rules.minCreditedMinutes}분부터 보상이 쌓여요',
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Row(children: [

@@ -177,10 +177,10 @@ class _ClockPainter extends CustomPainter {
     canvas.drawCircle(c, r + 12, ink..strokeWidth = 4);
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFFAF0));
 
-    // 밤 시간(19시~6시)은 연보라로 깔아 둔다.
+    // 밤 시간(18시~6시, 아래 반)은 연보라로 깔아 둔다.
     final rect = Rect.fromCircle(center: c, radius: r - 3);
     final night = Paint()..color = const Color(0xFFF0ECFA);
-    canvas.drawArc(rect, angOf(19) - math.pi / 2, spanOf(11), true, night);
+    canvas.drawArc(rect, angOf(18) - math.pi / 2, spanOf(12), true, night);
 
     // 기록한 시간대: 바깥 숫자 띠(r*0.80~r)는 비워 두고 안쪽 고리에만 칠한다.
     final band = r * 0.80;

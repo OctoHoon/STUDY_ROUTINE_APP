@@ -7,6 +7,14 @@ import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+/// 홈 '오늘' 목록에서 화면 밖에 있으면 보일 때까지 내린다.
+Future<void> reveal(WidgetTester tester, Finder f) async {
+  if (f.hitTestable().evaluate().isNotEmpty) return;
+  final list = find.descendant(of: find.byKey(const Key('todayPage')), matching: find.byType(Scrollable)).first;
+  await tester.dragUntilVisible(f, list, const Offset(0, -150));
+  await tester.pump();
+}
+
 void main() {
   testWidgets('첫 실행부터 기록·보상까지 한 바퀴', (tester) async {
     await initializeDateFormatting('ko');
@@ -33,6 +41,7 @@ void main() {
     expect(find.byKey(const Key('tutorialCard')), findsNothing);
     expect(c.state.tutorialDone, isTrue);
 
+    await reveal(tester, find.text('편집'));
     await tester.tap(find.text('편집'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -65,6 +74,7 @@ void main() {
 
     await tester.pumpWidget(HaruApp(controller: c));
     final t = c.state.tasks.first;
+    await reveal(tester, find.byKey(Key('taskChip-${t.id}')));
     await tester.tap(find.byKey(Key('taskChip-${t.id}')));
     await tester.pump();
     expect(c.state.active?.taskId, t.id);
@@ -146,6 +156,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(HaruApp(controller: c));
+    await reveal(tester, find.text('하루 마감'));
     await tester.tap(find.text('하루 마감'));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -193,6 +204,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(HaruApp(controller: c));
+    await reveal(tester, find.text('편집'));
     await tester.tap(find.text('편집'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

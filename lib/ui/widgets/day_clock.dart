@@ -155,25 +155,62 @@ class _ClockPainter extends CustomPainter {
     double angOf(double hour) => 2 * math.pi * (hour + 12) / 24;
     double spanOf(double hours) => 2 * math.pi * hours / 24;
 
-    // 종 두 개와 손잡이, 발.
+    // 종 두 개(위가 둥글고 아래가 퍼진 진짜 종 모양)와 망치, 발.
+    final gold = Paint()..color = const Color(0xFFFFC533);
+    final goldDark = Paint()..color = const Color(0xFFE0A020);
+    final bw = s.width * 0.19, bh = s.width * 0.16;
     for (final sx in [-1.0, 1.0]) {
-      final b = at(r + 10, sx * 38 * math.pi / 180);
-      canvas.drawCircle(b, s.width * 0.085, Paint()..color = const Color(0xFFFFD24A));
-      canvas.drawCircle(b, s.width * 0.085, ink);
-      canvas.drawCircle(b + const Offset(-3, -4), s.width * 0.022, Paint()..color = Colors.white70);
       final f = at(r + 4, math.pi + sx * 40 * math.pi / 180) + const Offset(0, 6);
       final foot = Rect.fromCenter(center: f, width: s.width * 0.12, height: s.width * 0.07);
       canvas.drawOval(foot, Paint()..color = const Color(0xFFE98A6A));
-      canvas.drawOval(foot, ink);
+      canvas.drawOval(foot, ink..strokeWidth = 2.5);
+
+      final b = at(r + 24, sx * 42 * math.pi / 180);
+      canvas.save();
+      canvas.translate(b.dx, b.dy);
+      canvas.rotate(sx * 42 * math.pi / 180);
+      final bell = Path()
+        ..moveTo(-bw * 0.5, bh * 0.30)
+        ..quadraticBezierTo(-bw * 0.36, bh * 0.18, -bw * 0.34, -bh * 0.10)
+        ..cubicTo(-bw * 0.32, -bh * 0.62, bw * 0.32, -bh * 0.62, bw * 0.34, -bh * 0.10)
+        ..quadraticBezierTo(bw * 0.36, bh * 0.18, bw * 0.5, bh * 0.30)
+        ..quadraticBezierTo(0, bh * 0.42, -bw * 0.5, bh * 0.30)
+        ..close();
+      // 꼭지
+      canvas.drawCircle(Offset(0, -bh * 0.56), bw * 0.09, gold);
+      canvas.drawCircle(Offset(0, -bh * 0.56), bw * 0.09, ink..strokeWidth = 2);
+      canvas.drawPath(bell, gold);
+      // 아랫단 그늘과 반짝임
+      canvas.drawPath(
+          Path()
+            ..moveTo(-bw * 0.46, bh * 0.26)
+            ..quadraticBezierTo(0, bh * 0.38, bw * 0.46, bh * 0.26)
+            ..lineTo(bw * 0.40, bh * 0.14)
+            ..quadraticBezierTo(0, bh * 0.24, -bw * 0.40, bh * 0.14)
+            ..close(),
+          goldDark);
+      canvas.drawOval(Rect.fromCenter(center: Offset(-bw * 0.13, -bh * 0.22), width: bw * 0.12, height: bh * 0.26),
+          Paint()..color = Colors.white.withValues(alpha: 0.75));
+      canvas.drawPath(bell, ink..strokeWidth = 2.5);
+      canvas.restore();
     }
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromCenter(center: c - Offset(0, r + 15), width: 12, height: 14),
-            const Radius.circular(3)),
+    // 두 종 사이 망치 손잡이
+    final top = c - Offset(0, r + 14);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: top, width: 8, height: 14), const Radius.circular(3)),
         Paint()..color = inkColor);
+    canvas.drawCircle(top - const Offset(0, 8), 5, Paint()..color = const Color(0xFFE98A6A));
+    canvas.drawCircle(top - const Offset(0, 8), 5, ink..strokeWidth = 2);
 
     // 몸통과 시계판.
     final rim = done ? const Color(0xFFFFC533) : const Color(0xFFFF9F8A);
     canvas.drawCircle(c, r + 12, Paint()..color = rim);
+    // 테두리 안쪽 밝은 띠(입체감)
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r + 7), math.pi * 1.05, math.pi * 0.55, false,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round);
     canvas.drawCircle(c, r + 12, ink..strokeWidth = 4);
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFFAF0));
 

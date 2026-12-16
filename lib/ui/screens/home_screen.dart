@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../sfx.dart';
@@ -148,58 +149,65 @@ class _HomeScreenState extends State<HomeScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: inkColor, width: 2),
               boxShadow: const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
             ),
-            child: Row(
-              children: [
-                DayClock(
-                  key: TutorialKeys.clock,
-                  size: 168,
-                  parts: clockPartsOn(c, c.todayKey),
-                  nowHour: hourNowOf(c.clock()),
-                  done: c.creditedToday >= c.todayGoalMinutes,
-                  label: hm(c.creditedToday),
-                  sublabel:
-                      '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
-                  species: species,
-                  stage: stage,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor)),
-                      const SizedBox(height: 6),
-                      for (final cat in TaskCategory.values)
-                        if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
-                          _CatBar(
-                            label: cat.label,
-                            color: categoryColors[cat]!,
-                            done: byCat[cat] ?? 0,
-                            goal: goalByCat[cat] ?? 0,
-                          ),
-                      const SizedBox(height: 4),
-                      Text(
-                        c.creditedToday >= c.todayGoalMinutes
-                            ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!'
-                            : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+            child: LayoutBuilder(builder: (context, box) {
+              // 시계를 가운데 크게, 분류별 막대는 아래로.
+              final clockSize = math.min(box.maxWidth * 0.64, 240.0);
+              final done = c.creditedToday >= c.todayGoalMinutes;
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Row(children: [
+                    const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor)),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(
+                        done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
                         key: const Key('goalLeft'),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: c.creditedToday >= c.todayGoalMinutes ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A),
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
                       ),
-                    ],
+                    ),
+                  ]),
+                ),
+                // 펫이 시계 위쪽을 걸어도 카드 테두리에 닿지 않게 위 여백.
+                SizedBox(height: clockSize * 0.12),
+                Center(
+                  child: DayClock(
+                    key: TutorialKeys.clock,
+                    size: clockSize,
+                    parts: clockPartsOn(c, c.todayKey),
+                    nowHour: hourNowOf(c.clock()),
+                    done: done,
+                    label: hm(c.creditedToday),
+                    sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                    species: species,
+                    stage: stage,
                   ),
                 ),
-              ],
-            ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (final cat in TaskCategory.values)
+                      if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
+                        _CatBar(
+                          label: cat.label,
+                          color: categoryColors[cat]!,
+                          done: byCat[cat] ?? 0,
+                          goal: goalByCat[cat] ?? 0,
+                        ),
+                  ]),
+                ),
+              ]);
+            }),
           ),
         ),
         Padding(

@@ -103,6 +103,7 @@ class HouseStage extends StatefulWidget {
   const HouseStage({
     super.key,
     required this.species,
+    this.heightFactor = 1.0,
     required this.stage,
     required this.placements,
     required this.rooms,
@@ -152,6 +153,9 @@ class HouseStage extends StatefulWidget {
 
   /// 꾸미기(상점): 손가락으로 끌어 집을 둘러보고, 칸을 눌러 가구를 놓는다.
   final bool edit;
+
+  /// 화면 높이 배율(상점은 물건이 더 보이게 조금 낮춘다).
+  final double heightFactor;
   final HousePreview? preview;
   final String? selected;
   final void Function(int x, int y)? onTileTap;
@@ -861,7 +865,7 @@ class HouseStageState extends State<HouseStage> {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
       final vw = box.maxWidth;
-      final vh = vw * (336 / 480) + 24;
+      final vh = (vw * (336 / 480) + 24) * widget.heightFactor;
       _view = Size(vw, vh);
       final z = _zoom;
       final cam = _camClamped();

@@ -27,7 +27,7 @@ class DecorateScreen extends StatefulWidget {
 
 class _DecorateScreenState extends State<DecorateScreen> {
   /// 집으로 바뀌면서 벽지·벽 장식은 잠시 쉰다(새 집 그림으로 다시 만들 예정).
-  static final _tabs = ShopTab.values;
+  static final _tabs = [for (final g in _ShopGroup.values) ...g.tabs]; // 넘기는 순서 = 묶음 순서
   ShopTab _tab = ShopTab.study;
   late final PageController _pages = PageController(initialPage: _tabs.indexOf(ShopTab.study));
   final Map<ShopTab, GlobalKey> _chipKeys = {for (final t in ShopTab.values) t: GlobalKey()};
@@ -242,6 +242,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           ),
           body: Column(children: [
             HouseStage(
+              heightFactor: 0.8,
               species: st.species!,
               stage: c.stage,
               placements: st.house,
@@ -306,26 +307,47 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       ]),
                     ),
             ),
-            SizedBox(
-              height: 40,
-              // 칩을 모두 만들어 두어야 고른 탭으로 스크롤해 보여 줄 수 있다(ListView는 화면 밖 칩을 안 만듦).
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(children: [
-                  for (final t in _tabs)
-                    Padding(
-                      key: _chipKeys[t],
+            // 큰 묶음 탭 4개 + 그 묶음의 작은 칩.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
+              child: Row(children: [
+                for (final g in _ShopGroup.values)
+                  Expanded(
+                    child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: ChoiceChip(
-                        label: Text(t.label),
-                        selected: _tab == t,
-                        onSelected: (_) => _goTab(t),
+                      child: _GroupTab(
+                        key: Key('shopGroup-${g.name}'),
+                        group: g,
+                        selected: _ShopGroup.of(_tab) == g,
+                        onTap: () {
+                          if (_ShopGroup.of(_tab) != g) _goTab(g.tabs.first);
+                        },
                       ),
                     ),
-                ]),
-              ),
+                  ),
+              ]),
             ),
+            if (_ShopGroup.of(_tab).tabs.length > 1)
+              SizedBox(
+                height: 40,
+                // 칩을 모두 만들어 두어야 고른 탭으로 스크롤해 보여 줄 수 있다(ListView는 화면 밖 칩을 안 만듦).
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(children: [
+                    for (final t in _ShopGroup.of(_tab).tabs)
+                      Padding(
+                        key: _chipKeys[t],
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ChoiceChip(
+                          label: Text(t.label),
+                          selected: _tab == t,
+                          onSelected: (_) => _goTab(t),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
             Expanded(
               child: PageView(
                 key: const ValueKey('shopPager'),
@@ -787,6 +809,54 @@ class _DecorateScreenState extends State<DecorateScreen> {
               const SizedBox(width: 3),
               Text('${f.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             ]),
+        ]),
+      ),
+    );
+  }
+}
+
+
+/// 상점 큰 묶음: 가구 / 집 꾸미기 / 간식 / 알.
+enum _ShopGroup {
+  furniture('가구', Icons.chair_alt, [ShopTab.study, ShopTab.exercise, ShopTab.bed, ShopTab.hobby, ShopTab.decor, ShopTab.living]),
+  house('집 꾸미기', Icons.home_work_outlined, [ShopTab.rooms, ShopTab.theme, ShopTab.wall]),
+  snack('간식', Icons.cookie_outlined, [ShopTab.snack]),
+  egg('알', Icons.egg_outlined, [ShopTab.egg]);
+
+  const _ShopGroup(this.label, this.icon, this.tabs);
+  final String label;
+  final IconData icon;
+  final List<ShopTab> tabs;
+
+  static _ShopGroup of(ShopTab t) => values.firstWhere((g) => g.tabs.contains(t));
+}
+
+class _GroupTab extends StatelessWidget {
+  const _GroupTab({super.key, required this.group, required this.selected, required this.onTap});
+  final _ShopGroup group;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 46,
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFD24A) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: inkColor, width: 2),
+          boxShadow: selected ? null : const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
+        ),
+        transform: selected ? Matrix4.translationValues(0, 3, 0) : null,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(group.icon, size: 18, color: inkColor),
+          FittedBox(
+            child: Text(group.label,
+                style: TextStyle(fontSize: 12, color: inkColor, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+          ),
         ]),
       ),
     );

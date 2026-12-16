@@ -113,15 +113,27 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
       await t.tap(find.text('상점').last);
       await t.pump(const Duration(milliseconds: 500));
-      final chips = find.ancestor(of: find.text('방 늘리기'), matching: find.byType(Scrollable)).first;
-      for (final tab in ['방 늘리기', '벽지·바닥', '간식', '알', '책상', '운동', '침대', '취미', '꾸미기']) {
-        final f = find.text(tab);
-        if (f.evaluate().isEmpty) {
-          await t.dragUntilVisible(f, chips, const Offset(-120, 0));
-        }
-        await t.tap(f.first);
+      // 큰 묶음 탭 → 그 안의 작은 칩.
+      const groups = {
+        'furniture': ['책상', '운동', '침대', '취미', '꾸미기', '생활'],
+        'house': ['방 늘리기', '벽지·바닥', '벽 장식'],
+        'snack': <String>[],
+        'egg': <String>[],
+      };
+      for (final g in groups.entries) {
+        await t.tap(find.byKey(Key('shopGroup-${g.key}')));
         await t.pump(const Duration(milliseconds: 400));
-        expect(t.takeException(), isNull, reason: '상점 $tab');
+        expect(t.takeException(), isNull, reason: '상점 ${g.key}');
+        for (final tab in g.value) {
+          final f = find.widgetWithText(ChoiceChip, tab);
+          if (f.hitTestable().evaluate().isEmpty) {
+            final chips = find.ancestor(of: f, matching: find.byType(Scrollable)).first;
+            await t.dragUntilVisible(f, chips, const Offset(-120, 0));
+          }
+          await t.tap(f.first);
+          await t.pump(const Duration(milliseconds: 400));
+          expect(t.takeException(), isNull, reason: '상점 $tab');
+        }
       }
       await t.tap(find.text('집').last);
       await t.pump(const Duration(milliseconds: 500));

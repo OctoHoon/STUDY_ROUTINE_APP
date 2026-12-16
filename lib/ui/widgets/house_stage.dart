@@ -660,6 +660,54 @@ class HouseStageState extends State<HouseStage> {
   }
 
   /// 전체 보기 ↔ 펫 보기.
+  // ---- 두 손가락 확대·축소(제스처 경쟁 없이 손가락 위치를 직접 읽음) ----
+  final _pts = <int, Offset>{};
+  double? _pinchDist0;
+
+  void _onPinchDown(PointerDownEvent e) {
+    _pts[e.pointer] = e.localPosition;
+    if (_pts.length == 2 && !widget.edit) _beginPinch();
+  }
+
+  void _beginPinch() {
+    final v = _pts.values.toList();
+    _pinchDist0 = (v[0] - v[1]).distance;
+    _pinchStart = overview ? _minUserZoom : _userZoom;
+    _pinching = true;
+  }
+
+  void _onPinchMove(PointerMoveEvent e) {
+    if (!_pts.containsKey(e.pointer)) return;
+    _pts[e.pointer] = e.localPosition;
+    if (_pts.length != 2 || _pinchDist0 == null || widget.edit) return;
+    final v = _pts.values.toList();
+    final d = (v[0] - v[1]).distance;
+    if (_pinchDist0! < 8) return;
+    final want = _pinchStart * d / _pinchDist0!;
+    final min = _minUserZoom;
+    setState(() {
+      // 벌리면 크게, 오므리면 작게. 끝까지 오므리면 집 전체 보기.
+      if (want <= min * 0.97) {
+        overview = true;
+        _userZoom = 1.0;
+      } else {
+        overview = false;
+        _userZoom = want.clamp(math.min(min, 1.0), _userZoomMax);
+      }
+      _zoomCur = _zoomWant(); // 손가락을 그대로 따라오게 바로 적용
+    });
+  }
+
+  void _onPinchUp(PointerEvent e) {
+    _pts.remove(e.pointer);
+    if (_pts.length == 2) {
+      _beginPinch();
+    } else {
+      _pinchDist0 = null;
+      _pinching = false;
+    }
+  }
+
   void toggleOverview() => setState(() {
         overview = !overview;
         _userZoom = 1.0; // 버튼은 늘 '방 하나 ↔ 집 전체'로 돌아간다
@@ -1011,26 +1059,9 @@ class HouseStageState extends State<HouseStage> {
                   final w = _toWorld(d.localPosition);
                   widget.onTileTap!(w.dx ~/ houseTile, w.dy ~/ houseTile);
                 },
-          onScaleStart: (d) {
-            _pinchStart = overview ? _minUserZoom : _userZoom;
-          },
-          onScaleEnd: (d) => _pinching = false,
           onScaleUpdate: (d) {
             if (d.pointerCount >= 2 && !widget.edit) {
-              // 두 손가락: 벌리면 크게, 오므리면 작게. 끝까지 오므리면 집 전체 보기.
-              final want = _pinchStart * d.scale;
-              final min = _minUserZoom;
-              setState(() {
-                _pinching = true;
-                if (want <= min * 0.97) {
-                  overview = true;
-                  _userZoom = 1.0;
-                } else {
-                  overview = false;
-                  _userZoom = want.clamp(math.min(min, 1.0), _userZoomMax);
-                }
-                _zoomCur = _zoomWant(); // 손가락을 그대로 따라오게 바로 적용
-              });
+              // 확대·축소는 아래 Listener(_onPinch*)가 맡는다.
             } else if (d.pointerCount >= 2) {
               if (d.scale < 0.8 && !overview) {
                 setState(() => overview = true);
@@ -1045,7 +1076,13 @@ class HouseStageState extends State<HouseStage> {
               });
             }
           },
-          child: ClipRect(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _onPinchDown,
+            onPointerMove: _onPinchMove,
+            onPointerUp: _onPinchUp,
+            onPointerCancel: _onPinchUp,
+            child: ClipRect(
             child: Stack(clipBehavior: Clip.hardEdge, children: [
               Positioned.fill(child: Container(color: const Color(0xFF2A1E1C))),
               Positioned(
@@ -1109,6 +1146,7 @@ class HouseStageState extends State<HouseStage> {
                   ),
                 ),
             ]),
+          ),
           ),
         ),
       );

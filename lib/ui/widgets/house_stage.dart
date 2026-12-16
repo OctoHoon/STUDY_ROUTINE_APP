@@ -298,7 +298,7 @@ class HouseStageState extends State<HouseStage> {
       changed = true;
     }
     final zw = _zoomWant();
-    if (_zoomCur == null || (zw - _zoomCur!).abs() < 0.002) {
+    if (_zoomCur == null || _pinching || (zw - _zoomCur!).abs() < 0.002) {
       if (_zoomCur != zw) changed = true;
       _zoomCur = zw;
     } else {
@@ -312,6 +312,8 @@ class HouseStageState extends State<HouseStage> {
     if (overview) return const Offset(houseW / 2, houseH / 2);
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
     if (_drag != null) return _drag!;
+    // 손가락으로 크게 확대했으면 방 가운데 대신 펫을 따라간다.
+    if (_userZoom > 1.05) return _me.pos;
     // 펫이 있는 방이 통째로 보이게 방 가운데를 본다.
     final tile = _myTile;
     for (final r in houseRooms) {
@@ -562,6 +564,12 @@ class HouseStageState extends State<HouseStage> {
   double? _zoomCur;
   double get _zoom => _zoomCur ?? _zoomWant();
 
+  /// 두 손가락으로 벌리고 오므려 고른 배율(방 맞춤 배율에 곱함). 탭을 옮겨도 유지.
+  static double _userZoom = 1.0;
+  static const _userZoomMax = 2.6;
+  double _pinchStart = 1.0;
+  bool _pinching = false;
+
   /// 보고 있는 방이 통째로 들어오는 확대 배율(방마다 크기가 달라 바뀐다).
   double _zoomWant() {
     if (_view.width == 0) return 1;
@@ -576,8 +584,21 @@ class HouseStageState extends State<HouseStage> {
         break;
       }
     }
+    return math.max(fit, _roomFit(room) * (widget.edit ? 1.0 : _userZoom));
+  }
+
+  double _roomFit(HouseRoom room) {
     final rw = math.min(room.w, _wideRoom);
-    return math.max(fit, math.min(_view.width / ((rw + 2) * houseTile), _view.height / ((room.h + 2) * houseTile)));
+    return math.min(_view.width / ((rw + 2) * houseTile), _view.height / ((room.h + 2) * houseTile));
+  }
+
+  /// 펫이 있는 방 기준, 이 배율 아래로 내리면 집 전체 보기가 된다.
+  double get _minUserZoom {
+    if (_view.width == 0) return 0.5;
+    final fit = math.min(_view.width / houseW, _view.height / houseH);
+    final tile = _myTile;
+    final room = houseRooms.firstWhere((r) => r.hasFloor(tile.$1, tile.$2), orElse: () => houseRoomById(startRoomId));
+    return fit / _roomFit(room);
   }
 
   Offset _camClamped() {
@@ -639,7 +660,10 @@ class HouseStageState extends State<HouseStage> {
   }
 
   /// 전체 보기 ↔ 펫 보기.
-  void toggleOverview() => setState(() => overview = !overview);
+  void toggleOverview() => setState(() {
+        overview = !overview;
+        _userZoom = 1.0; // 버튼은 늘 '방 하나 ↔ 집 전체'로 돌아간다
+      });
 
   String? _animOrFallback(String? anim) {
     final sp = widget.species, st = widget.stage;
@@ -987,8 +1011,27 @@ class HouseStageState extends State<HouseStage> {
                   final w = _toWorld(d.localPosition);
                   widget.onTileTap!(w.dx ~/ houseTile, w.dy ~/ houseTile);
                 },
+          onScaleStart: (d) {
+            _pinchStart = overview ? _minUserZoom : _userZoom;
+          },
+          onScaleEnd: (d) => _pinching = false,
           onScaleUpdate: (d) {
-            if (d.pointerCount >= 2) {
+            if (d.pointerCount >= 2 && !widget.edit) {
+              // 두 손가락: 벌리면 크게, 오므리면 작게. 끝까지 오므리면 집 전체 보기.
+              final want = _pinchStart * d.scale;
+              final min = _minUserZoom;
+              setState(() {
+                _pinching = true;
+                if (want <= min * 0.97) {
+                  overview = true;
+                  _userZoom = 1.0;
+                } else {
+                  overview = false;
+                  _userZoom = want.clamp(math.min(min, 1.0), _userZoomMax);
+                }
+                _zoomCur = _zoomWant(); // 손가락을 그대로 따라오게 바로 적용
+              });
+            } else if (d.pointerCount >= 2) {
               if (d.scale < 0.8 && !overview) {
                 setState(() => overview = true);
               } else if (d.scale > 1.25 && overview) {

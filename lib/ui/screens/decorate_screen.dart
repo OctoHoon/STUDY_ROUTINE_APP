@@ -38,6 +38,16 @@ class _DecorateScreenState extends State<DecorateScreen> {
   int _themeRoom = startRoomId;
 
   @override
+  void initState() {
+    super.initState();
+    // 처음 열 때도 고른 탭(책상) 칩이 보이게.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _chipKeys[_tab]?.currentContext;
+      if (ctx != null && mounted) Scrollable.ensureVisible(ctx, alignment: 0.5);
+    });
+  }
+
+  @override
   void dispose() {
     _pages.dispose();
     super.dispose();
@@ -298,10 +308,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
             ),
             SizedBox(
               height: 40,
-              child: ListView(
+              // 칩을 모두 만들어 두어야 고른 탭으로 스크롤해 보여 줄 수 있다(ListView는 화면 밖 칩을 안 만듦).
+              child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                children: [
+                child: Row(children: [
                   for (final t in _tabs)
                     Padding(
                       key: _chipKeys[t],
@@ -312,7 +323,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         onSelected: (_) => _goTab(t),
                       ),
                     ),
-                ],
+                ]),
               ),
             ),
             Expanded(

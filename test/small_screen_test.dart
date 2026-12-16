@@ -125,7 +125,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 400));
         expect(t.takeException(), isNull, reason: '상점 ${g.key}');
         for (final tab in g.value) {
-          final f = find.widgetWithText(ChoiceChip, tab);
+          final f = find.text(tab);
           if (f.hitTestable().evaluate().isEmpty) {
             final chips = find.ancestor(of: f, matching: find.byType(Scrollable)).first;
             await t.dragUntilVisible(f, chips, const Offset(-120, 0));

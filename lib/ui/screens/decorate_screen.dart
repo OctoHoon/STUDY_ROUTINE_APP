@@ -307,43 +307,46 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       ]),
                     ),
             ),
-            // 큰 묶음 탭 4개 + 그 묶음의 작은 칩.
+            // 큰 묶음 탭 4개(서랍 탭) + 그 묶음의 작은 탭.
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
-              child: Row(children: [
-                for (final g in _ShopGroup.values)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: _GroupTab(
-                        key: Key('shopGroup-${g.name}'),
-                        group: g,
-                        selected: _ShopGroup.of(_tab) == g,
-                        onTap: () {
-                          if (_ShopGroup.of(_tab) != g) _goTab(g.tabs.first);
-                        },
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+              child: SizedBox(
+                height: 58,
+                child: Stack(children: [
+                  // 탭 아래 선반 윗선
+                  const Positioned(left: -10, right: -10, bottom: 0, child: SizedBox(height: 2, child: ColoredBox(color: inkColor))),
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    for (final g in _ShopGroup.values)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                          child: _GroupTab(
+                            key: Key('shopGroup-${g.name}'),
+                            group: g,
+                            selected: _ShopGroup.of(_tab) == g,
+                            onTap: () {
+                              if (_ShopGroup.of(_tab) != g) _goTab(g.tabs.first);
+                            },
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ]),
+                  ]),
+                ]),
+              ),
             ),
             if (_ShopGroup.of(_tab).tabs.length > 1)
               SizedBox(
                 height: 40,
-                // 칩을 모두 만들어 두어야 고른 탭으로 스크롤해 보여 줄 수 있다(ListView는 화면 밖 칩을 안 만듦).
+                // 탭을 모두 만들어 두어야 고른 탭으로 스크롤해 보여 줄 수 있다(ListView는 화면 밖 탭을 안 만듦).
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
                   child: Row(children: [
                     for (final t in _ShopGroup.of(_tab).tabs)
                       Padding(
                         key: _chipKeys[t],
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: ChoiceChip(
-                          label: Text(t.label),
-                          selected: _tab == t,
-                          onSelected: (_) => _goTab(t),
-                        ),
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _SubTab(label: t.label, selected: _tab == t, onTap: () => _goTab(t)),
                       ),
                   ]),
                 ),
@@ -816,21 +819,22 @@ class _DecorateScreenState extends State<DecorateScreen> {
 }
 
 
-/// 상점 큰 묶음: 가구 / 집 꾸미기 / 간식 / 알.
+/// 상점 큰 묶음: 가구 / 집 꾸미기 / 간식 / 알. 아이콘은 앱 안의 도트 그림.
 enum _ShopGroup {
-  furniture('가구', Icons.chair_alt, [ShopTab.study, ShopTab.exercise, ShopTab.bed, ShopTab.hobby, ShopTab.decor, ShopTab.living]),
-  house('집 꾸미기', Icons.home_work_outlined, [ShopTab.rooms, ShopTab.theme, ShopTab.wall]),
-  snack('간식', Icons.cookie_outlined, [ShopTab.snack]),
-  egg('알', Icons.egg_outlined, [ShopTab.egg]);
+  furniture('가구', 'assets/furniture/desk_wood.png', [ShopTab.study, ShopTab.exercise, ShopTab.bed, ShopTab.hobby, ShopTab.decor, ShopTab.living]),
+  house('집 꾸미기', 'assets/house/wall/win_basic.png', [ShopTab.rooms, ShopTab.theme, ShopTab.wall]),
+  snack('간식', 'assets/snacks/cookie.png', [ShopTab.snack]),
+  egg('알', 'assets/pets/cat/stage1.png', [ShopTab.egg]);
 
   const _ShopGroup(this.label, this.icon, this.tabs);
   final String label;
-  final IconData icon;
+  final String icon;
   final List<ShopTab> tabs;
 
   static _ShopGroup of(ShopTab t) => values.firstWhere((g) => g.tabs.contains(t));
 }
 
+/// 서랍 탭: 고른 탭은 아래 선반과 이어지고(바닥선 없음) 조금 솟아 있다.
 class _GroupTab extends StatelessWidget {
   const _GroupTab({super.key, required this.group, required this.selected, required this.onTap});
   final _ShopGroup group;
@@ -839,25 +843,66 @@ class _GroupTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const side = BorderSide(color: inkColor, width: 2);
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        height: 46,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        height: selected ? 58 : 50,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFFD24A) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: inkColor, width: 2),
-          boxShadow: selected ? null : const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
+          color: selected ? const Color(0xFFFFFAF2) : const Color(0xFFF1E1BD),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+          border: Border(top: side, left: side, right: side, bottom: selected ? BorderSide.none : side),
         ),
-        transform: selected ? Matrix4.translationValues(0, 3, 0) : null,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(group.icon, size: 18, color: inkColor),
-          FittedBox(
-            child: Text(group.label,
-                style: TextStyle(fontSize: 12, color: inkColor, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Opacity(
+            opacity: selected ? 1 : 0.75,
+            child: Image.asset(group.icon, width: 24, height: 24, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+          ),
+          const SizedBox(width: 3),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(group.label,
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: selected ? inkColor : const Color(0xFF8A7A6A),
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+            ),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// 묶음 안의 작은 탭: 테두리 없이 글자만, 고른 것은 노란 바탕.
+class _SubTab extends StatelessWidget {
+  const _SubTab({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFF1B8) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: selected ? inkColor : Colors.transparent, width: 1.5),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 14,
+                color: selected ? inkColor : const Color(0xFF9A8A78),
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
       ),
     );
   }

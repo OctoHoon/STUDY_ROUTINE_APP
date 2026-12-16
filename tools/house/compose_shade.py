@@ -41,7 +41,7 @@ for r in ROOMS:
     fy=y0+WP*T
     sd.rectangle((x0,fy,x0+16,y0+h),fill=(30,10,0,80))
     sd.rectangle((x0,fy,x0+w,fy+10),fill=(30,10,0,60))
-    n=0 if r.get('kind')=='green' else (1 if r['w']<10 else 2)
+    n=(1 if r['w']<10 else 2) if r.get('window') else 0
     for i in range(n):
         wx=r['w']//2 if n==1 else (r['w']//4 if i==0 else r['w']-r['w']//4-1)
         cx=x0+wx*T+T//2

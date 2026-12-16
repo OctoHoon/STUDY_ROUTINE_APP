@@ -144,7 +144,10 @@ for rid,name,kind,rx,ry,rw,rh in ROOMS:
     else: paper(x0,y0,rw*T,WP*T,PAL[kind])
     FLOORS.get(kind,floor)(x0,y0+WP*T,rw*T,(rh-WP)*T)
     shade(x0,y0+WP*T,rw*T)
-    if kind!='green':
+    # 위쪽 벽 너머가 다른 방이면 안쪽 벽이라 창문·햇빛이 없다.
+    outer=not any(k2 not in ('yard',) and ry2<=ry-2<ry2+rh2 and not (rx+rw<=rx2 or rx2+rw2<=rx) for _,_,k2,rx2,ry2,rw2,rh2 in ROOMS if (rx2,ry2)!=(rx,ry))
+    r['window']=outer and kind!='green'
+    if r['window']:
         n=1 if rw<10 else 2
         for i in range(n):
             wx=rw//2 if n==1 else (rw//4 if i==0 else rw-rw//4-1)

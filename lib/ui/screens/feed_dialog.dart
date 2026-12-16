@@ -13,6 +13,16 @@ import '../widgets/pet_sprite.dart';
 /// 간식 먹는 연출: 펫 앞의 간식이 세 입에 걸쳐 줄어들고 사라진 뒤 햇살을 보여 준다.
 /// 다 먹고 자랐으면 창을 닫은 뒤 진화 장면을 보여 준다.
 Future<void> showFeedDialog(BuildContext context, AppController c, FeedResult r) async {
+  // 먹는 동작 그림을 미리 불러 둔다(웹에서 첫 장면에 펫이 늦게 뜨지 않게).
+  final s = c.state.species!, st = r.stageBefore;
+  await Future.wait([
+    precacheImage(AssetImage(r.snack.asset), context),
+    for (final a in const ['eat', 'cheer', 'rest'])
+      if (hasAnim(s, st, a))
+        for (var i = 0; i < animFrames(s, st, a); i++) precacheImage(AssetImage(petAnimFrame(s, st, a, i)), context),
+    if (!hasRigFor(s, st)) precacheImage(AssetImage(petStageAsset(s, st)), context),
+  ]).timeout(const Duration(seconds: 2), onTimeout: () => const []);
+  if (!context.mounted) return;
   await showDialog(
     context: context,
     barrierDismissible: false,

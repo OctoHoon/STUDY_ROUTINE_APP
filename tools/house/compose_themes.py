@@ -51,7 +51,7 @@ for th,(fl,wl,trim,mode) in THEMES.items():
                     img.alpha_composite(rnd.choice(Wt) if len(Wt)>1 and tx%3==0 else Wt[0],((x+tx)*T,(y+k)*T))
         floor(x,y+WP,w,h-WP)
         dark(img,x*T,(y+WP)*T,w*T,(70,60,45,30,18))
-        n=1 if w<10 else 2
+        n=(1 if w<10 else 2) if r.get('window') else 0
         for i in range(n):
             wx=w//2 if n==1 else (w//4 if i==0 else w-w//4-1)
             img.alpha_composite(win,(x*T+wx*T-win.width//2+T//2,y*T+22))

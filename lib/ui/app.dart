@@ -62,8 +62,30 @@ class MusicDirector extends StatefulWidget {
 
 class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserver {
   Timer? _minute;
+  Timer? _bellTick;
+  String? _bellRung; // 다 채움 종을 이미 울린(또는 울릴 필요 없는) 기록
 
   AppController get c => widget.controller;
+
+  /// 기록 중인 활동이 오늘 목표 시간을 다 채우는 순간 학교 종을 한 번 울린다.
+  /// 시작할 때 이미 채워져 있던 활동은 울리지 않는다.
+  void _checkGoalBell({bool silent = false}) {
+    final a = c.state.active;
+    if (a == null) return;
+    final key = '${a.taskId}@${a.start.millisecondsSinceEpoch}';
+    if (_bellRung == key) return;
+    final task = c.taskById(a.taskId);
+    if (task == null || task.targetMinutes <= 0) return;
+    final before = c.taskCreditedToday(task.id);
+    if (before >= task.targetMinutes) {
+      _bellRung = key;
+      return;
+    }
+    if (before + c.activeElapsed.inMinutes >= task.targetMinutes) {
+      _bellRung = key;
+      if (!silent) SfxPlayer.play(Sfx.bellDone);
+    }
+  }
 
   void _update() {
     final st = c.state;
@@ -90,6 +112,8 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     c.addListener(_update);
     _minute = Timer.periodic(const Duration(minutes: 1), (_) => _update());
+    _checkGoalBell(silent: true); // 앱을 다시 켰을 때 이미 지난 순간은 조용히 넘긴다
+    _bellTick = Timer.periodic(const Duration(seconds: 2), (_) => _checkGoalBell());
     _update();
   }
 
@@ -103,6 +127,7 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     c.removeListener(_update);
     _minute?.cancel();
+    _bellTick?.cancel();
     super.dispose();
   }
 

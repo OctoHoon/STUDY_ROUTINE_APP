@@ -248,7 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     task: t,
                     doneMinutes: c.taskCreditedToday(t.id),
                     onPlay: () {
-                      SfxPlayer.play(Sfx.start);
+                      SfxPlayer.play(Sfx.bellStart); // 학교 종 딩동댕동
                       c.start(t.id);
                     },
                   ),

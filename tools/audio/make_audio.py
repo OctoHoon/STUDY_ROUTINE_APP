@@ -221,6 +221,31 @@ def make_sfx():
         place(x, note('bell', n, 0.15, 0.35, d=0.2, s=0.1, r=0.2), 0.38 + k * 0.07)
     sfx('hatch', x)
 
+def chime(n, dur, vol):
+    # 학교 종(실로폰·차임) 울림: 기본음 + 빨리 사라지는 배음들
+    f = hz(n); L = int(dur * SR); t = np.arange(L) / SR
+    x = (np.sin(2*np.pi*f*t) * np.exp(-t*1.6)
+         + 0.45*np.sin(2*np.pi*2.0*f*t) * np.exp(-t*3.5)
+         + 0.22*np.sin(2*np.pi*3.0*f*t) * np.exp(-t*6)
+         + 0.12*np.sin(2*np.pi*4.16*f*t) * np.exp(-t*10))
+    att = np.minimum(1, t / 0.004)
+    return vol * att * x
+
+def make_bell():
+    # 딩동댕동(웨스트민스터 차임, 오래된 공용 선율). 시작 = 앞 네 음, 다 채움 = 여덟 음
+    first = ['E5', 'C5', 'D5', 'G4']; second = ['G4', 'D5', 'E5', 'C5']
+    gap = 0.46
+    def play(seq):
+        x = np.zeros(int((len(seq) * gap + 2.4) * SR))
+        for k, n in enumerate(seq):
+            last = k == len(seq) - 1
+            place(x, chime(n, 2.6 if last else 1.6, 0.55), k * gap + (0.12 if last and len(seq) > 4 else 0))
+        x = lp_fast(x, 7000)
+        fade = int(0.3 * SR); x[-fade:] *= np.linspace(1, 0, fade)
+        return x
+    sfx('bellStart', play(first))
+    sfx('bellDone', play(first + second))
+
 def make_rise():
     # 진화 직전 3.6초: 빨라지는 반짝 아르페지오 + 올라가는 울림
     dur = 3.6; x = np.zeros(int((dur + 0.5) * SR))
@@ -586,4 +611,5 @@ if __name__ == '__main__':
     if 'focus' in which: focus_track()
     if 'ambient' in which: make_ambient()
     if 'sfx' in which: make_sfx()
+    if 'sfx' in which or 'bell' in which: make_bell()
     if 'sfx' in which or 'rise' in which: make_rise()

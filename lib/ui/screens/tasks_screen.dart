@@ -71,7 +71,7 @@ class TasksScreen extends StatelessWidget {
                       );
                     return;
                   }
-                  SfxPlayer.play(Sfx.start);
+                  SfxPlayer.play(Sfx.bellStart); // 학교 종 딩동댕동
                   c.start(t.id);
                   if (pushed) Navigator.of(context).pop(); // 기록 화면(집 탭)으로
                 },

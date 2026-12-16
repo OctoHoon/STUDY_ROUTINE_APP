@@ -91,7 +91,12 @@ class _TimerScreenState extends State<TimerScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
-        child: ListView(padding: EdgeInsets.zero, children: [
+        child: LayoutBuilder(builder: (context, box) {
+        // 작은 폰에서도 끝내기 버튼이 화면 안에 보이게 시계 크기를 남은 높이에 맞춘다.
+        final houseH = box.maxWidth * (336 / 480) + 24;
+        final pomoH = (cat == TaskCategory.study || a.pomodoro) ? 64.0 : 0.0;
+        final ring = (box.maxHeight - houseH - 72 - pomoH - 96).clamp(150.0, 260.0);
+        return ListView(padding: EdgeInsets.zero, children: [
           Stack(children: [
             HouseStage(
                 species: species,
@@ -156,7 +161,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 color: categoryColors[cat]!,
                 species: species,
                 stage: stage,
-                size: 260,
+                size: ring,
               ),
             ),
           ),
@@ -191,7 +196,8 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
             ]),
           ),
-        ]),
+        ]);
+        }),
       ),
     );
   }

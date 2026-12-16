@@ -88,7 +88,8 @@ class _HomeScreenState extends State<HomeScreen> {
     String hm(int m) =>
         m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : '$m분';
     final sub = [
-      '${species.label} ${species.names[stage]}',
+      // 단계는 이름 대신 점으로(사용자: '고양이 청소년' 같은 말은 딱딱함).
+      '${species.label} ${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
       if (st.branch != null) '${st.branch!.branchLabel} 갈래',
       '출석 ${c.streak}일째',
     ].join(' · ');
@@ -139,75 +140,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 progress: species.progressFor(st.sunshine),
                 label: next == null
                     ? '다 자랐어요!'
-                    : '${species.names[stage + 1]}까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})'
+                    : '다음 모습까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})'
                         '${species.hasLongSteps ? ' · 작은 변화 ${c.longStep}/${Species.longSteps}' : ''}',
               ),
             ],
-          ),
-        ),
-        // 오늘 기록 카드: 하루 시계 + 분류별 막대.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: inkColor, width: 2),
-              boxShadow: const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
-            ),
-            child: LayoutBuilder(builder: (context, box) {
-              // 시계를 가운데 크게, 분류별 막대는 아래로.
-              final clockSize = math.min(box.maxWidth * 0.64, 240.0);
-              final done = c.creditedToday >= c.todayGoalMinutes;
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Row(children: [
-                    const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor)),
-                    const Spacer(),
-                    Flexible(
-                      child: Text(
-                        done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
-                        key: const Key('goalLeft'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
-                      ),
-                    ),
-                  ]),
-                ),
-                // 펫이 시계 위쪽을 걸어도 카드 테두리에 닿지 않게 위 여백.
-                SizedBox(height: clockSize * 0.12),
-                Center(
-                  child: DayClock(
-                    key: TutorialKeys.clock,
-                    size: clockSize,
-                    parts: clockPartsOn(c, c.todayKey),
-                    nowHour: hourNowOf(c.clock()),
-                    done: done,
-                    label: hm(c.creditedToday),
-                    sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
-                    species: species,
-                    stage: stage,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final cat in TaskCategory.values)
-                      if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
-                        _CatBar(
-                          label: cat.label,
-                          color: categoryColors[cat]!,
-                          done: byCat[cat] ?? 0,
-                          goal: goalByCat[cat] ?? 0,
-                        ),
-                  ]),
-                ),
-              ]);
-            }),
           ),
         ),
         Padding(
@@ -263,6 +199,62 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
             ]);
           }),
+        ),
+        // 오늘 기록 카드: 하루 시계 + 분류별 막대.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: inkColor, width: 2),
+              boxShadow: const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
+            ),
+            child: LayoutBuilder(builder: (context, box) {
+              // 할 일보다 아래에 두는 요약 카드: 왼쪽 시계, 오른쪽 분류별 막대.
+              final clockSize = math.min(box.maxWidth * 0.46, 190.0);
+              final done = c.creditedToday >= c.todayGoalMinutes;
+              return Row(children: [
+                Padding(
+                  padding: EdgeInsets.only(top: clockSize * 0.10),
+                  child: DayClock(
+                    key: TutorialKeys.clock,
+                    size: clockSize,
+                    parts: clockPartsOn(c, c.todayKey),
+                    nowHour: hourNowOf(c.clock()),
+                    done: done,
+                    progress: c.todayGoalMinutes == 0 ? null : c.creditedToday / c.todayGoalMinutes,
+                    label: hm(c.creditedToday),
+                    sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                    species: species,
+                    stage: stage,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    for (final cat in TaskCategory.values)
+                      if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
+                        _CatBar(
+                          label: cat.label,
+                          color: categoryColors[cat]!,
+                          done: byCat[cat] ?? 0,
+                          goal: goalByCat[cat] ?? 0,
+                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+                      key: const Key('goalLeft'),
+                      style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
+                    ),
+                  ]),
+                ),
+              ]);
+            }),
+          ),
         ),
         const SizedBox(height: 16),
       ],

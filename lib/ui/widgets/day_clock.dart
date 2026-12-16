@@ -41,6 +41,7 @@ class DayClock extends StatefulWidget {
     required this.stage,
     this.nowHour,
     this.done = false,
+    this.progress,
     this.size = 210,
   });
 
@@ -51,6 +52,9 @@ class DayClock extends StatefulWidget {
   final int stage;
   final double? nowHour;
   final bool done;
+
+  /// 오늘 목표 대비 비율(0~1 넘을 수 있음). 있으면 안쪽에 금색 고리로 보여 준다.
+  final double? progress;
   final double size;
 
   @override
@@ -85,7 +89,7 @@ class _DayClockState extends State<DayClock> {
     final h = widget.nowHour ?? 0;
     // 낮 12시가 위, 밤 0시가 아래(좌우가 6시·18시).
     final ang = 2 * math.pi * (h + 12) / 24;
-    final petR = r + 13;
+    final petR = r + 3; // 발이 고리 테두리에 닿게
     final petSize = size * 0.32;
     final px = c + petR * math.sin(ang);
     final py = c - petR * math.cos(ang);
@@ -105,22 +109,24 @@ class _DayClockState extends State<DayClock> {
       height: size + 10,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
-          child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done)),
+          child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done, widget.progress)),
         ),
         Positioned(
-          left: c - r * 0.27,
-          top: c - r * 0.26,
-          width: r * 0.54,
-          height: r * 0.52,
+          left: c - r * 0.48,
+          top: c - r * 0.34,
+          width: r * 0.96,
+          height: r * 0.68,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FittedBox(
               child: Text(widget.label,
-                  key: const Key('clockLabel'), style: TextStyle(fontSize: size * 0.075, color: inkColor)),
+                  key: const Key('clockLabel'),
+                  style: TextStyle(fontSize: size * 0.11, color: inkColor, fontWeight: FontWeight.w800, height: 1.1)),
             ),
             FittedBox(
               child: Text(widget.done ? '목표 달성!' : widget.sublabel,
                   style: TextStyle(
-                      fontSize: size * 0.063,
+                      fontSize: size * 0.062,
+                      fontWeight: FontWeight.w600,
                       color: widget.done ? const Color(0xFFC98A00) : const Color(0xFF8A7A6A))),
             ),
           ]),
@@ -137,170 +143,91 @@ class _DayClockState extends State<DayClock> {
 }
 
 class _ClockPainter extends CustomPainter {
-  _ClockPainter(this.parts, this.nowHour, this.done);
+  _ClockPainter(this.parts, this.nowHour, this.done, this.progress);
   final List<ClockPart> parts;
   final double? nowHour;
   final bool done;
+  final double? progress;
 
+  /// 단순한 24시간 고리: 바깥 띠에 기록한 시간대를 칠하고, 안쪽엔 오늘 목표 고리와 시간.
   @override
   void paint(Canvas canvas, Size s) {
     final c = Offset(s.width / 2, s.width / 2);
     final r = s.width * 0.40;
-    final ink = Paint()
-      ..color = inkColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+    final inner = r * 0.70; // 띠 안쪽 반지름
+    final mid = (r + inner) / 2, bandW = r - inner;
     Offset at(double rad, double a) => c + Offset(rad * math.sin(a), -rad * math.cos(a));
     // 낮 12시가 위(밤은 아래 반).
     double angOf(double hour) => 2 * math.pi * (hour + 12) / 24;
     double spanOf(double hours) => 2 * math.pi * hours / 24;
-
-    // 종 두 개(위가 둥글고 아래가 퍼진 진짜 종 모양)와 망치, 발.
-    final gold = Paint()..color = const Color(0xFFFFC533);
-    final goldDark = Paint()..color = const Color(0xFFE0A020);
-    final bw = s.width * 0.19, bh = s.width * 0.16;
-    for (final sx in [-1.0, 1.0]) {
-      final f = at(r + 4, math.pi + sx * 40 * math.pi / 180) + const Offset(0, 6);
-      final foot = Rect.fromCenter(center: f, width: s.width * 0.12, height: s.width * 0.07);
-      canvas.drawOval(foot, Paint()..color = const Color(0xFFE98A6A));
-      canvas.drawOval(foot, ink..strokeWidth = 2.5);
-
-      final b = at(r + 24, sx * 42 * math.pi / 180);
-      canvas.save();
-      canvas.translate(b.dx, b.dy);
-      canvas.rotate(sx * 42 * math.pi / 180);
-      final bell = Path()
-        ..moveTo(-bw * 0.5, bh * 0.30)
-        ..quadraticBezierTo(-bw * 0.36, bh * 0.18, -bw * 0.34, -bh * 0.10)
-        ..cubicTo(-bw * 0.32, -bh * 0.62, bw * 0.32, -bh * 0.62, bw * 0.34, -bh * 0.10)
-        ..quadraticBezierTo(bw * 0.36, bh * 0.18, bw * 0.5, bh * 0.30)
-        ..quadraticBezierTo(0, bh * 0.42, -bw * 0.5, bh * 0.30)
-        ..close();
-      // 꼭지
-      canvas.drawCircle(Offset(0, -bh * 0.56), bw * 0.09, gold);
-      canvas.drawCircle(Offset(0, -bh * 0.56), bw * 0.09, ink..strokeWidth = 2);
-      canvas.drawPath(bell, gold);
-      // 아랫단 그늘과 반짝임
-      canvas.drawPath(
-          Path()
-            ..moveTo(-bw * 0.46, bh * 0.26)
-            ..quadraticBezierTo(0, bh * 0.38, bw * 0.46, bh * 0.26)
-            ..lineTo(bw * 0.40, bh * 0.14)
-            ..quadraticBezierTo(0, bh * 0.24, -bw * 0.40, bh * 0.14)
-            ..close(),
-          goldDark);
-      canvas.drawOval(Rect.fromCenter(center: Offset(-bw * 0.13, -bh * 0.22), width: bw * 0.12, height: bh * 0.26),
-          Paint()..color = Colors.white.withValues(alpha: 0.75));
-      canvas.drawPath(bell, ink..strokeWidth = 2.5);
-      canvas.restore();
-    }
-    // 두 종 사이 망치 손잡이
-    final top = c - Offset(0, r + 14);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: top, width: 8, height: 14), const Radius.circular(3)),
-        Paint()..color = inkColor);
-    canvas.drawCircle(top - const Offset(0, 8), 5, Paint()..color = const Color(0xFFE98A6A));
-    canvas.drawCircle(top - const Offset(0, 8), 5, ink..strokeWidth = 2);
-
-    // 몸통과 시계판.
-    final rim = done ? const Color(0xFFFFC533) : const Color(0xFFFF9F8A);
-    canvas.drawCircle(c, r + 12, Paint()..color = rim);
-    // 테두리 안쪽 밝은 띠(입체감)
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r + 7), math.pi * 1.05, math.pi * 0.55, false,
-        Paint()
-          ..color = Colors.white.withValues(alpha: 0.55)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round);
-    canvas.drawCircle(c, r + 12, ink..strokeWidth = 4);
-    canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFFAF0));
-
-    // 밤 시간(18시~6시, 아래 반)은 연보라로 깔아 둔다.
-    final rect = Rect.fromCircle(center: c, radius: r - 3);
-    final night = Paint()..color = const Color(0xFFF0ECFA);
-    canvas.drawArc(rect, angOf(18) - math.pi / 2, spanOf(12), true, night);
-
-    // 기록한 시간대: 바깥 숫자 띠(r*0.80~r)는 비워 두고 안쪽 고리에만 칠한다.
-    final band = r * 0.80;
-    final rect2 = Rect.fromCircle(center: c, radius: band);
-    canvas.drawCircle(c, band, Paint()
-      ..color = const Color(0x55B9A88F)
+    Paint stroke(Color col, double w) => Paint()
+      ..color = col
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1);
+      ..strokeWidth = w;
+
+    // 그림자 + 바깥 띠 바탕(낮은 크림, 밤은 연보라).
+    canvas.drawCircle(c + const Offset(0, 4), r + 2, Paint()..color = inkColor);
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFF6DA));
+    final bandRect = Rect.fromCircle(center: c, radius: mid);
+    canvas.drawArc(bandRect, angOf(18) - math.pi / 2, spanOf(12), false, stroke(const Color(0xFFE6DEF8), bandW));
+
+    // 기록한 시간대(띠 위에 둥근 끝 막대).
     for (final p in parts) {
-      final sweep = spanOf(p.endHour - p.startHour);
-      if (sweep <= 0) continue;
-      final a0 = angOf(p.startHour) - math.pi / 2;
+      final h = p.endHour - p.startHour;
+      if (h <= 0) continue;
       final col = categoryColors[p.category]!;
-      canvas.drawArc(rect2, a0, sweep, true, Paint()..color = p.running ? Color.lerp(col, Colors.white, 0.35)! : col);
-      canvas.drawArc(
-          rect2,
-          a0,
-          sweep,
-          true,
-          Paint()
-            ..color = inkColor
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = p.running ? 1.2 : 1.8);
+      final paint = stroke(p.running ? Color.lerp(col, Colors.white, 0.35)! : col, bandW - 6)..strokeCap = StrokeCap.butt;
+      canvas.drawArc(bandRect, angOf(p.startHour) - math.pi / 2, math.max(spanOf(h), 0.02), false, paint);
     }
-    canvas.drawCircle(c, r, ink..strokeWidth = 3);
 
-    // 1시간 눈금, 3시간마다 숫자.
-    for (var hh = 0; hh < 24; hh++) {
-      final a = angOf(hh.toDouble());
-      final big = hh % 3 == 0;
-      // 숫자 자리에는 눈금 대신 숫자만 둔다(겹쳐 보이지 않게).
-      if (!big) {
-        canvas.drawLine(at(r - 2, a), at(r - 5, a), Paint()
-          ..color = inkColor
-          ..strokeWidth = 1.5);
-      }
-      // 펫이 서 있는 자리 근처 숫자는 가려지므로 그리지 않는다.
-      final nearPet = nowHour != null && ((hh - nowHour! + 36) % 24 - 12).abs() < 1.6;
-      if (big && !nearPet) {
-        final tp = TextPainter(
-          text: TextSpan(text: '$hh', style: TextStyle(fontSize: s.width * 0.056, color: inkColor, fontWeight: FontWeight.w600)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, at(r * 0.89, a) - Offset(tp.width / 2, tp.height / 2));
+    // 3시간마다 작은 점, 0·6·12·18은 큰 점.
+    for (var hh = 0; hh < 24; hh += 3) {
+      final big = hh % 6 == 0;
+      canvas.drawCircle(at(mid, angOf(hh.toDouble())), big ? bandW * 0.13 : bandW * 0.08,
+          Paint()..color = inkColor.withValues(alpha: big ? 0.55 : 0.3));
+    }
+
+    // 안쪽 판.
+    canvas.drawCircle(c, inner, Paint()..color = Colors.white);
+    canvas.drawCircle(c, inner, stroke(inkColor, 2.5));
+    canvas.drawCircle(c, r, stroke(inkColor, 3));
+
+    // 오늘 목표 고리(안쪽 판 가장자리, 12시부터 시계 방향).
+    if (progress != null) {
+      final gr = inner - bandW * 0.32;
+      final gRect = Rect.fromCircle(center: c, radius: gr);
+      canvas.drawCircle(c, gr, stroke(const Color(0xFFF3EBD8), bandW * 0.26));
+      final f = progress!.clamp(0.0, 1.0);
+      if (f > 0) {
+        canvas.drawArc(gRect, -math.pi / 2, 2 * math.pi * f, false,
+            stroke(done ? const Color(0xFFFFC533) : const Color(0xFFFFD24A), bandW * 0.26)..strokeCap = StrokeCap.round);
       }
     }
 
-    // 지금 시각 바늘.
+    // 0·6·12·18 숫자(띠 바깥 아님, 띠 안쪽 판 가장자리 바로 안).
+    for (final hh in [0, 6, 12, 18]) {
+      final nearPet = nowHour != null && ((hh - nowHour! + 36) % 24 - 12).abs() < 1.2;
+      if (nearPet) continue;
+      final tp = TextPainter(
+        text: TextSpan(
+            text: hh == 12 ? '☀' : (hh == 0 ? '☾' : '$hh'),
+            style: TextStyle(
+                fontSize: s.width * (hh % 12 == 0 ? 0.06 : 0.05),
+                color: hh == 12 ? const Color(0xFFF0A020) : (hh == 0 ? const Color(0xFF8C7BD0) : const Color(0xFF8A7A6A)),
+                fontWeight: FontWeight.w700)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final rr = progress != null ? inner - bandW * 0.85 : inner - bandW * 0.45;
+      tp.paint(canvas, at(rr, angOf(hh.toDouble())) - Offset(tp.width / 2, tp.height / 2));
+    }
+
+    // 지금 시각: 띠 위 작은 노란 표시.
     if (nowHour != null) {
       final a = angOf(nowHour!);
-      final hand0 = at(r * 0.36, a), hand1 = at(r - 4, a);
-      canvas.drawLine(hand0, hand1, Paint()
-        ..color = inkColor
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round);
-      canvas.drawLine(hand0, hand1, Paint()
-        ..color = const Color(0xFFFFD24A)
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round);
+      final m = at(mid, a);
+      canvas.drawCircle(m, bandW * 0.30, Paint()..color = const Color(0xFFFFD24A));
+      canvas.drawCircle(m, bandW * 0.30, stroke(inkColor, 2));
     }
-
-    // 위는 해, 아래는 달(작게).
-    final sunC = at(r * 0.60, angOf(12));
-    final sunR = s.width * 0.028;
-    for (var k = 0; k < 8; k++) {
-      final a = k * math.pi / 4;
-      canvas.drawLine(sunC + Offset(math.cos(a), math.sin(a)) * sunR * 1.4, sunC + Offset(math.cos(a), math.sin(a)) * sunR * 2.0,
-          Paint()
-            ..color = const Color(0xFFF0A020)
-            ..strokeWidth = 1.6
-            ..strokeCap = StrokeCap.round);
-    }
-    canvas.drawCircle(sunC, sunR, Paint()..color = const Color(0xFFFFC533));
-    final moonC = at(r * 0.60, angOf(0));
-    final moonR = s.width * 0.034;
-    canvas.saveLayer(Rect.fromCircle(center: moonC, radius: moonR * 2), Paint());
-    canvas.drawCircle(moonC, moonR, Paint()..color = const Color(0xFF8C7BD0));
-    canvas.drawCircle(moonC + Offset(moonR * 0.55, -moonR * 0.35), moonR * 0.85, Paint()..blendMode = BlendMode.clear);
-    canvas.restore();
-
-    // 가운데 판.
-    canvas.drawCircle(c, r * 0.36, Paint()..color = const Color(0xFFFFFAF0));
-    canvas.drawCircle(c, r * 0.36, ink..strokeWidth = 3);
   }
 
   @override

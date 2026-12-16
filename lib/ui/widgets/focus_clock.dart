@@ -68,10 +68,13 @@ class FocusClock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
+            // 고리 안에 들어가게 두 줄로(한 줄이면 고리 위 펫과 겹침).
             Text(
-              reached ? '목표 달성! 더 하는 중' : '남은 시간 · 이번 기록 ${fmt(elapsed)}',
+              reached ? '목표 달성!\n더 하는 중' : '남은 시간\n이번 기록 ${fmt(elapsed)}',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: (size * 0.055).clamp(11.0, 14.0),
+                height: 1.3,
                 color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
                 fontWeight: reached ? FontWeight.bold : null,
               ),

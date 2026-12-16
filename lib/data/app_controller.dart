@@ -707,25 +707,46 @@ class AppController extends ChangeNotifier {
   }
 
   // ---------- 벽 장식 ----------
-  bool ownsWall(WallItem w) => state.owned.contains(w.ownKey);
+  /// 가진 개수(예전 저장본은 산 장식을 1개로 본다).
+  int wallCount(String id) {
+    final n = state.wallOwned[id];
+    if (n != null) return n;
+    final w = wallItemById(id);
+    return w != null && state.owned.contains(w.ownKey) ? 1 : 0;
+  }
 
+  /// 벽에 걸린 개수.
+  int wallHungCount(String id) => state.wall.values.where((v) => v == id).length;
+
+  bool ownsWall(WallItem w) => wallCount(w.id) > 0;
+
+  /// 하나 더 산다(여러 개 가질 수 있다).
   Future<bool> buyWall(String id) async {
     final w = wallItemById(id);
-    if (w == null || ownsWall(w) || state.seeds < w.price) return false;
+    if (w == null || state.seeds < w.price) return false;
     state.seeds -= w.price;
+    state.wallOwned[id] = wallCount(id) + 1;
     state.owned.add(w.ownKey);
     await _commit();
     return true;
   }
 
-  /// [slot] 자리에 건다. 같은 장식이 다른 자리에 걸려 있으면 옮긴다.
+  /// [slot] 자리에 건다. 같은 장식이 이미 거기 있으면 뗀다.
+  /// 가진 개수만큼 다 걸려 있으면 처음 건 것을 옮겨 온다.
   Future<void> hangWall(String id, String slot) async {
     final w = wallItemById(id);
     if (w == null || !ownsWall(w)) return;
     final s = houseWallSlotById(slot);
     if (s == null || !roomOpen(s.room)) return;
-    state.wall.removeWhere((_, v) => v == id);
-    state.wall[slot] = id;
+    if (state.wall[slot] == id) {
+      state.wall.remove(slot);
+    } else {
+      if (wallHungCount(id) >= wallCount(id)) {
+        final first = state.wall.entries.firstWhere((e) => e.value == id).key;
+        state.wall.remove(first);
+      }
+      state.wall[slot] = id;
+    }
     await _commit();
   }
 

@@ -14,7 +14,6 @@ void main() {
     c.state.seeds = 1000;
     expect(await c.buyWall('win_farm'), isTrue);
     expect(c.state.seeds, 500);
-    expect(await c.buyWall('win_farm'), isFalse); // 두 번 못 산다
     final mine = houseWallSlots.where((s) => s.room == startRoomId).toList();
     expect(mine.length, greaterThanOrEqualTo(3));
     await c.hangWall('win_farm', mine[0].id);
@@ -27,6 +26,18 @@ void main() {
     expect(c.state.wall, {mine[1].id: 'win_farm'});
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.wall, {mine[1].id: 'win_farm'});
+    // 하나 더 사면 두 자리에 함께 건다. 같은 자리를 다시 누르면 뗀다.
+    c.state.seeds = 1000;
+    expect(await c.buyWall('win_farm'), isTrue);
+    expect(c.wallCount('win_farm'), 2);
+    await c.hangWall('win_farm', mine[0].id);
+    expect(c.state.wall, {mine[0].id: 'win_farm', mine[1].id: 'win_farm'});
+    await c.hangWall('win_farm', mine[2].id); // 둘 다 걸려 있으면 처음 것을 옮긴다
+    expect(c.wallHungCount('win_farm'), 2);
+    expect(c.state.wall.containsKey(mine[2].id), isTrue);
+    await c.hangWall('win_farm', mine[2].id);
+    expect(c.wallHungCount('win_farm'), 1);
+    expect(AppState.fromJsonString(c.state.toJsonString()).wallOwned['win_farm'], 2);
     await c.takeDownWall('win_farm');
     expect(c.state.wall, isEmpty);
     await c.hangWall('dec_clock', mine[0].id); // 안 산 건 못 건다

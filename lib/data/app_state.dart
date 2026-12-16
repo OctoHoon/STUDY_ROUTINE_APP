@@ -27,6 +27,7 @@ class AppState {
     this.freeSnackDay,
     Map<String, Map<String, dynamic>>? parked,
     Map<String, String>? wall,
+    Map<String, int>? wallOwned,
     List<Placement>? placements,
     List<HousePlacement>? house,
     Set<int>? rooms,
@@ -53,6 +54,7 @@ class AppState {
         feedbackDays = feedbackDays ?? {},
         notes = notes ?? {},
         wall = wall ?? {},
+        wallOwned = wallOwned ?? {},
         owned = owned ?? starterOwned(),
         dex = dex ?? {},
         snackLog = snackLog ?? {},
@@ -153,6 +155,9 @@ class AppState {
   /// 벽 장식: 자리 id(L1·R2 등) → 벽 장식 id.
   final Map<String, String> wall;
 
+  /// 벽 장식 id → 가진 개수(여러 개 사서 여러 방에 걸 수 있다).
+  final Map<String, int> wallOwned;
+
   /// 지금 쓰는 방 테마 id.
   String room;
 
@@ -185,6 +190,7 @@ class AppState {
         if (freeSnackDay != null) 'freeSnack': freeSnackDay,
         if (parked.isNotEmpty) 'parked': parked,
         if (wall.isNotEmpty) 'wall': wall,
+        if (wallOwned.isNotEmpty) 'wallN': wallOwned,
         'placements': placements.map((p) => p.toJson()).toList(),
         'house3': house.map((p) => p.toJson()).toList(),
         'rooms': rooms.toList(),
@@ -235,6 +241,7 @@ class AppState {
           .map((k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map))),
       dex: ((j['dex'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
       wall: ((j['wall'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as String)),
+      wallOwned: ((j['wallN'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, v as int)),
       soundOn: (j['sound'] as bool?) ?? true,
       musicOn: (j['music'] as bool?) ?? true,
       // 12-15 사용자: 활동 중에도 음악은 나오되 끌 수 있게 → 기본 켜짐(예전 키는 버림).

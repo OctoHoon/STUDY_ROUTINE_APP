@@ -645,23 +645,34 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final w = _wallSel == null ? null : wallItemById(_wallSel!);
     if (w == null) {
       return const Center(
-          child: Text('창문·액자를 골라 벽의 노란 자리를 눌러 걸어요',
+          child: Text('장식을 골라 노란 자리를 눌러 걸어요(다시 누르면 떼요)',
               style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))));
     }
-    final hung = c.wallSlotOf(w.id) != null;
+    final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(children: [
         Expanded(
-          child: Text(hung ? '${w.name}: 다른 자리를 누르면 옮겨요' : '${w.name}: 걸 자리를 누르세요',
-              maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text('${w.name} $hung/$n개 걸림',
+              key: const Key('wallCount'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
         ),
-        if (hung)
-          TextButton.icon(
+        TextButton(
+          key: const Key('wallBuyMore'),
+          onPressed: c.state.seeds >= w.price
+              ? () async {
+                  if (await c.buyWall(w.id)) {
+                    SfxPlayer.play(Sfx.buy);
+                    _snack('${w.name} 하나 더! 다른 벽에도 걸어 보세요.');
+                  }
+                }
+              : null,
+          child: Text('더 사기 ${w.price}'),
+        ),
+        if (hung > 0)
+          TextButton(
             key: const Key('wallTakeDown'),
             onPressed: () => c.takeDownWall(w.id),
-            icon: const Icon(Icons.inventory_2_outlined, size: 18),
-            label: const Text('떼기'),
+            child: const Text('모두 떼기'),
           ),
         IconButton(onPressed: () => setState(() => _wallSel = null), icon: const Icon(Icons.close)),
       ]),
@@ -678,7 +689,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           for (final w in wallCatalog)
             Builder(builder: (context) {
               final owned = c.ownsWall(w);
-              final hung = c.wallSlotOf(w.id) != null;
+              final hung = c.wallHungCount(w.id);
               final selected = _wallSel == w.id;
               return GestureDetector(
                 key: Key('wallItem-${w.id}'),
@@ -723,8 +734,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
                     const SizedBox(height: 2),
                     if (owned)
-                      Text(hung ? '벽에 있음' : '가지고 있음',
-                          style: TextStyle(fontSize: 12, color: hung ? const Color(0xFF3E8E4A) : Colors.black54))
+                      Text('${c.wallCount(w.id)}개 · 벽에 $hung',
+                          style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
                     else
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),

@@ -508,15 +508,15 @@ def level(x, rms=0.16, peak=0.85):
 
 def rain_sound(secs=60):
     rng = np.random.default_rng(11); n = int((secs + 3) * SR)
-    bed = flp(noise(n, rng), 3000) * 0.5 + hp(flp(noise(n, rng), 9000), 1200) * 0.35
+    bed = flp(noise(n, rng), 1600) * 0.6 + hp(flp(noise(n, rng), 4000), 1200) * 0.12
     drops = np.zeros(n)
-    for _ in range(int(secs * 90)):
-        L = int(SR * rng.uniform(0.004, 0.02)); t = rng.integers(0, n - L)
-        d = hp(noise(L, rng), 2500) * np.exp(-np.linspace(0, 7, L)) * rng.uniform(0.1, 0.5)
+    for _ in range(int(secs * 35)):
+        L = int(SR * rng.uniform(0.006, 0.02)); t = rng.integers(0, n - L)
+        d = flp(hp(noise(L, rng), 1500), 4500) * np.exp(-np.linspace(0, 7, L)) * rng.uniform(0.05, 0.22)
         drops[t:t + L] += d
-    swell = 0.85 + 0.15 * np.sin(np.linspace(0, 2 * np.pi * 3, n))
-    x = (bed * swell + drops) + flp(noise(n, rng), 120) * 0.6
-    return level(loopify(x, int(secs * SR)))
+    swell = 0.9 + 0.1 * np.sin(np.linspace(0, 2 * np.pi * 3, n))
+    x = (bed * swell + drops) + flp(noise(n, rng), 120) * 0.7
+    return level(flp(loopify(x, int(secs * SR)), 3500), 0.07, 0.5)
 
 def fire_sound(secs=60):
     rng = np.random.default_rng(23); n = int((secs + 3) * SR)
@@ -525,14 +525,12 @@ def fire_sound(secs=60):
     x = roar * np.clip(flick, 0.3, 1.3)
     t = 0.0
     while t < secs + 2:
-        t += rng.exponential(0.12)
-        L = int(SR * rng.uniform(0.003, 0.03)); i = int(t * SR)
+        t += rng.exponential(0.35)
+        L = int(SR * rng.uniform(0.003, 0.02)); i = int(t * SR)
         if i + L >= n: break
-        c = hp(noise(L, rng), rng.uniform(1500, 4000)) * np.exp(-np.linspace(0, 9, L)) * rng.uniform(0.15, 0.9) ** 2
-        x[i:i + L] += c * 2.5
-        if rng.random() < 0.04:  # 가끔 탁 튀는 소리
-            L2 = int(SR * 0.05); x[i:i + L2] += hp(noise(L2, rng), 800) * np.exp(-np.linspace(0, 6, L2)) * 0.9
-    return level(loopify(x, int(secs * SR)))
+        c = hp(noise(L, rng), rng.uniform(1200, 2500)) * np.exp(-np.linspace(0, 9, L)) * rng.uniform(0.1, 0.6) ** 2
+        x[i:i + L] += c * 1.2
+    return level(flp(loopify(x, int(secs * SR)), 3000), 0.07, 0.5)
 
 def chirp(f0, f1, dur, rng, vol):
     n = int(dur * SR); f = np.geomspace(f0, f1, n)
@@ -546,7 +544,7 @@ def birds_sound(secs=60):
     birds = np.zeros(n)
     t = 0.5
     while t < secs:
-        kind = rng.integers(0, 3); vol = rng.uniform(0.15, 0.4); base = rng.uniform(2200, 4200)
+        kind = rng.integers(0, 3); vol = rng.uniform(0.06, 0.16); base = rng.uniform(2000, 3400)
         if kind == 0:  # 짹짹 두세 번
             for k in range(rng.integers(2, 5)):
                 place(birds, chirp(base * 1.3, base, 0.07, rng, vol), t + k * 0.13)
@@ -556,9 +554,9 @@ def birds_sound(secs=60):
         else:  # 또르르 떨리는 소리
             for k in range(8):
                 place(birds, chirp(base * 1.1, base * 0.95, 0.04, rng, vol * 0.6), t + k * 0.05)
-        t += rng.exponential(1.1) + 0.3
-    x = x + reverb(birds, 1.2, 0.3, seed=9)[:n]
-    return level(loopify(x, int(secs * SR)), 0.12)
+        t += rng.exponential(3.0) + 1.0
+    x = x + reverb(birds, 1.6, 0.45, seed=9)[:n]
+    return level(flp(loopify(x, int(secs * SR)), 5000), 0.06, 0.5)
 
 def waves_sound(secs=64):
     rng = np.random.default_rng(51); n = int((secs + 3) * SR)
@@ -572,7 +570,7 @@ def waves_sound(secs=64):
         x[i:i + L] += w
         t += dur * rng.uniform(0.55, 0.75)
     x += flp(noise(n, rng), 150) * 0.5
-    return level(loopify(x, int(secs * SR)))
+    return level(flp(loopify(x, int(secs * SR)), 2500), 0.07, 0.5)
 
 def make_ambient():
     write_m4a('rain', rain_sound()); write_m4a('fire', fire_sound())

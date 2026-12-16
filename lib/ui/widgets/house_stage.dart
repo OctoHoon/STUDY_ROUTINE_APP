@@ -1025,9 +1025,12 @@ class HouseStageState extends State<HouseStage> {
                 ),
               if (bubble != null)
                 Positioned(
-                  left: (petScreen.dx + petBox * 0.15).clamp(4, math.max(4.0, vw - 190)),
-                  top: math.max(4, petScreen.dy - petBox * 1.05),
-                  child: _Bubble(text: bubble),
+                  left: (petScreen.dx - 16).clamp(4, math.max(4.0, vw - 180)),
+                  top: math.max(4, petScreen.dy - petBox * 0.62),
+                  child: FractionalTranslation(
+                    translation: const Offset(0, -1),
+                    child: _Bubble(text: bubble, tailX: (petScreen.dx - (petScreen.dx - 16).clamp(4, math.max(4.0, vw - 180))).clamp(10.0, 150.0)),
+                  ),
                 ),
               if (_frame < _sulkUntil && widget.bubble == null)
                 Positioned(
@@ -1192,24 +1195,66 @@ class _Motto extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text});
+  const _Bubble({required this.text, this.tailX = 16});
   final String text;
+
+  /// 꼬리 끝의 가로 위치(말풍선 왼쪽에서). 펫 머리를 가리킨다.
+  final double tailX;
+
+  static const _fill = Color(0xFFFFFBEF);
+  static const _line = Color(0xFF5A3A2A);
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 186),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: inkColor, width: 2),
-          borderRadius: BorderRadius.circular(12),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          constraints: const BoxConstraints(maxWidth: 176),
+          padding: const EdgeInsets.fromLTRB(10, 5, 10, 6),
+          decoration: BoxDecoration(
+            color: _fill,
+            border: Border.all(color: _line, width: 2),
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 0)],
+          ),
+          child: Text(text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, height: 1.25, color: _line, fontWeight: FontWeight.w600)),
         ),
-        child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: inkColor)),
-      ),
+        Transform.translate(
+          offset: Offset(tailX - 7, -2),
+          child: const CustomPaint(size: Size(14, 8), painter: _TailPainter(_fill, _line)),
+        ),
+      ]),
     );
   }
+}
+
+class _TailPainter extends CustomPainter {
+  const _TailPainter(this.fill, this.line);
+  final Color fill, line;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width * 0.35, size.height)
+      ..lineTo(size.width, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = fill);
+    final edge = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width * 0.35, size.height)
+      ..lineTo(size.width, 0);
+    canvas.drawPath(edge, Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_TailPainter old) => false;
 }
 
 class _SulkBubble extends StatelessWidget {

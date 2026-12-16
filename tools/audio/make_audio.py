@@ -232,19 +232,25 @@ def chime(n, dur, vol):
     return vol * att * x
 
 def make_bell():
-    # 딩동댕동(웨스트민스터 차임, 오래된 공용 선율). 시작 = 앞 네 음, 다 채움 = 여덟 음
-    first = ['E5', 'C5', 'D5', 'G4']; second = ['G4', 'D5', 'E5', 'C5']
-    gap = 0.46
-    def play(seq):
-        x = np.zeros(int((len(seq) * gap + 2.4) * SR))
-        for k, n in enumerate(seq):
-            last = k == len(seq) - 1
-            place(x, chime(n, 2.6 if last else 1.6, 0.55), k * gap + (0.12 if last and len(seq) > 4 else 0))
+    # 학교 종 딩동댕동(웨스트민스터 차임, 오래된 공용 선율) 네 소절을 천천히.
+    # 시작 = 앞 두 소절, 다 채움(하교 종) = 네 소절 전체.
+    p1 = ['E5', 'C5', 'D5', 'G4']; p2 = ['G4', 'D5', 'E5', 'C5']
+    p3 = ['E5', 'D5', 'C5', 'G4']; p4 = ['G4', 'D5', 'E5', 'C5']
+    gap = 0.62; bar_rest = 0.5
+    def play(phrases):
+        total = sum(len(ph) * gap + bar_rest for ph in phrases) + 3.5
+        x = np.zeros(int(total * SR)); t = 0.0
+        for pi, ph in enumerate(phrases):
+            for k, n in enumerate(ph):
+                last = k == len(ph) - 1
+                place(x, chime(n, 3.4 if last else 2.2, 0.55), t)
+                t += gap
+            t += bar_rest
         x = lp_fast(x, 7000)
-        fade = int(0.3 * SR); x[-fade:] *= np.linspace(1, 0, fade)
+        fade = int(0.6 * SR); x[-fade:] *= np.linspace(1, 0, fade)
         return x
-    sfx('bellStart', play(first))
-    sfx('bellDone', play(first + second))
+    sfx('bellStart', play([p1, p2]))
+    sfx('bellDone', play([p1, p2, p3, p4]))
 
 def make_rise():
     # 진화 직전 3.6초: 빨라지는 반짝 아르페지오 + 올라가는 울림

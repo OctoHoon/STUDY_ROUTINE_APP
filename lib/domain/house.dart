@@ -7,8 +7,8 @@ import 'models.dart';
 /// 여러 방 집(위에서 내려다본 네모 격자). 그림은 tools/house/compose.py 가 만든 assets/house/house.png.
 /// 숫자는 compose.py 의 ROOMS·DOORS 와 맞춘다: 칸 32px, 방마다 크기가 다르고 위 3칸은 벽지, 벽 1칸.
 const houseTile = 32.0;
-const houseCols = 38;
-const houseRows = 25;
+const houseCols = 42;
+const houseRows = 38;
 const houseW = houseCols * houseTile;
 const houseH = houseRows * houseTile;
 const houseAsset = 'assets/house/house.png';
@@ -22,11 +22,21 @@ String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';
 
 const _wallRows = 3;
 
-/// 현관(침실 아래 바깥벽 2칸). 평소엔 못 지나가고, 처음 들어올 때만 쓴다. compose.py FRONT.
-const houseFrontDoor = (15, 24);
+/// 현관(거실 아래 벽 2칸, 앞마당으로 나가는 문). 처음 들어올 때 여기로 들어온다. compose.py FRONT.
+const houseFrontDoor = (18, 25);
 
-/// 처음부터 열려 있는 방.
-const startRoomId = 4;
+/// 처음부터 열려 있는 방(거실).
+const startRoomId = 6;
+
+/// 앞마당(벽지 없는 바깥).
+const yardRoomId = 7;
+
+/// 마당의 텃밭(못 지나가고 가구도 못 놓음). compose.py GARDEN.
+final Set<(int, int)> houseGardenTiles = {
+  for (final (gx, gy) in const [(4, 28), (7, 28), (10, 28)])
+    for (var i = 0; i < 2; i++)
+      for (var j = 0; j < 5; j++) (gx + i, gy + j),
+};
 
 class HouseRoom {
   const HouseRoom({
@@ -38,6 +48,8 @@ class HouseRoom {
     required this.w,
     required this.h,
     this.soon = false,
+    this.wall = _wallRows,
+    this.cut,
   });
   final int id;
   final String name;
@@ -48,31 +60,50 @@ class HouseRoom {
   /// 방 안쪽 왼쪽 위 칸(벽지 띠 포함)과 크기(칸).
   final int x, y, w, h;
 
+  /// 벽지 띠 높이(칸). 앞마당은 0.
+  final int wall;
+
+  /// 바닥에서 빠지는 자리(앞마당 안 온실): x, y, 가로, 세로.
+  final (int, int, int, int)? cut;
+
+  bool get outdoor => wall == 0;
+
+  /// 벽지·바닥 테마를 바를 수 있는 방(앞마당·온실 제외).
+  bool get themeable => !outdoor && id != 3;
+
   /// 바닥 칸 범위.
-  int get floorTop => y + _wallRows;
+  int get floorTop => y + wall;
   int get floorBottom => y + h - 1;
   int get left => x;
   int get right => x + w - 1;
 
-  bool hasFloor(int tx, int ty) => tx >= left && tx <= right && ty >= floorTop && ty <= floorBottom;
+  bool hasFloor(int tx, int ty) {
+    if (tx < left || tx > right || ty < floorTop || ty > floorBottom) return false;
+    if (cut case (final cx, final cy, final cw, final ch)) {
+      if (tx >= cx && tx < cx + cw && ty >= cy && ty < cy + ch) return false;
+    }
+    return true;
+  }
 
   /// 방 전체(벽지 포함) 영역, 집 그림 좌표.
   Rect get rect => Rect.fromLTWH(x * houseTile, y * houseTile, w * houseTile, h * houseTile);
 
   /// 바닥 가운데 칸.
-  (int, int) get middle => (x + w ~/ 2, floorTop + (h - _wallRows) ~/ 2);
+  (int, int) get middle => (x + w ~/ 2, floorTop + (h - wall) ~/ 2);
 
   /// 바닥 칸 수.
-  int get floorTiles => w * (h - _wallRows);
+  int get floorTiles => w * (h - wall);
 }
 
 const houseRooms = <HouseRoom>[
-  HouseRoom(id: 0, name: '욕실', price: 0, x: 1, y: 1, w: 8, h: 8, soon: true),
-  HouseRoom(id: 1, name: '공부방', price: 1500, x: 10, y: 1, w: 12, h: 10),
-  HouseRoom(id: 2, name: '부엌', price: 0, x: 23, y: 1, w: 14, h: 9, soon: true),
-  HouseRoom(id: 3, name: '온실', price: 0, x: 1, y: 10, w: 8, h: 14, soon: true),
-  HouseRoom(id: startRoomId, name: '침실', price: 0, x: 10, y: 12, w: 12, h: 12),
-  HouseRoom(id: 5, name: '운동방', price: 2500, x: 23, y: 11, w: 14, h: 13),
+  HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 14, w: 12, h: 11),
+  HouseRoom(id: 4, name: '침실', price: 1000, x: 3, y: 15, w: 9, h: 10),
+  HouseRoom(id: 2, name: '부엌', price: 0, x: 26, y: 14, w: 9, h: 11, soon: true),
+  HouseRoom(id: 1, name: '공부방', price: 1500, x: 13, y: 2, w: 12, h: 11),
+  HouseRoom(id: 5, name: '운동방', price: 2500, x: 2, y: 3, w: 10, h: 11),
+  HouseRoom(id: 0, name: '욕실', price: 0, x: 26, y: 6, w: 9, h: 7, soon: true),
+  HouseRoom(id: 3, name: '온실', price: 0, x: 29, y: 28, w: 9, h: 7, soon: true),
+  HouseRoom(id: yardRoomId, name: '앞마당', price: 800, x: 2, y: 26, w: 38, h: 10, wall: 0, cut: (28, 27, 11, 9)),
 ];
 
 HouseRoom houseRoomById(int id) => houseRooms.firstWhere((r) => r.id == id);
@@ -100,12 +131,13 @@ HouseDoor _door(int a, int b, int x, int y, int w, int h) {
 
 /// compose.py DOORS 와 같게.
 final List<HouseDoor> houseDoors = [
-  _door(1, 4, 15, 11, 2, 1 + _wallRows),
-  _door(3, 4, 9, 19, 1, 2),
-  _door(4, 5, 22, 19, 1, 2),
-  _door(0, 1, 9, 6, 1, 2),
-  _door(1, 2, 22, 6, 1, 2),
-  _door(2, 5, 29, 10, 2, 1 + _wallRows),
+  _door(4, startRoomId, 12, 21, 1, 2),
+  _door(startRoomId, 2, 25, 20, 1, 2),
+  _door(1, startRoomId, 23, 13, 2, 1 + _wallRows),
+  _door(5, 1, 12, 10, 1, 2),
+  _door(1, 0, 25, 10, 1, 2),
+  _door(startRoomId, yardRoomId, 18, 25, 2, 1),
+  _door(yardRoomId, 3, 29, 27, 2, 1 + _wallRows),
 ];
 
 /// 집 격자에서 가구가 차지하는 칸(가로, 세로). 그림은 아래쪽을 맞춰 위로 솟는다.
@@ -264,14 +296,14 @@ class HousePlacement {
   }
 }
 
-/// 처음 받는 집 배치(침실 하나에 공부·운동·잠 가구).
+/// 처음 받는 집 배치(거실 하나에 공부·운동·잠 가구).
 List<HousePlacement> starterHouse() => [
-      HousePlacement(itemId: 'bookshelf', x: 10, y: 15),
-      HousePlacement(itemId: 'plant', x: 12, y: 15),
-      HousePlacement(itemId: 'desk_wood', x: 18, y: 15),
-      HousePlacement(itemId: 'rug_round', x: 13, y: 18),
-      HousePlacement(itemId: 'treadmill', x: 11, y: 22),
-      HousePlacement(itemId: 'bed_quilt', x: 17, y: 22),
+      HousePlacement(itemId: 'bookshelf', x: 13, y: 17),
+      HousePlacement(itemId: 'plant', x: 15, y: 17),
+      HousePlacement(itemId: 'desk_wood', x: 19, y: 17),
+      HousePlacement(itemId: 'rug_round', x: 17, y: 20),
+      HousePlacement(itemId: 'treadmill', x: 14, y: 23),
+      HousePlacement(itemId: 'bed_quilt', x: 20, y: 23),
     ];
 
 /// 집의 걸을 수 있는 칸과 가구 놓기 규칙.
@@ -302,6 +334,7 @@ class HouseMap {
   };
 
   late final Set<(int, int)> blocked = {
+    ...houseGardenTiles,
     for (final p in placements)
       if (!p.item.flat) ...p.tiles,
   };
@@ -312,7 +345,7 @@ class HouseMap {
   /// 놓을 수 있는가: 열린 방 바닥, 문 앞이 아님, 같은 층(러그끼리·가구끼리) 겹치지 않음.
   bool canPlace(HousePlacement p, {HousePlacement? ignore}) {
     for (final (tx, ty) in p.tiles) {
-      if (!isOpenFloor(tx, ty)) return false;
+      if (!isOpenFloor(tx, ty) || houseGardenTiles.contains((tx, ty))) return false;
       if (!p.item.flat && doorFront.contains((tx, ty))) return false;
     }
     final mine = p.tiles.toSet();

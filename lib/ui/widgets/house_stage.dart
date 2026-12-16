@@ -304,7 +304,10 @@ class HouseStageState extends State<HouseStage> {
     // 펫이 있는 방이 통째로 보이게 방 가운데를 본다.
     final tile = _myTile;
     for (final r in houseRooms) {
-      if (r.hasFloor(tile.$1, tile.$2)) return r.rect.center;
+      if (!r.hasFloor(tile.$1, tile.$2)) continue;
+      // 넓은 앞마당은 펫을 따라 옆으로 움직인다.
+      if (r.w > _wideRoom) return Offset(_me.pos.dx, r.rect.center.dy);
+      return r.rect.center;
     }
     return _me.pos;
   }
@@ -555,10 +558,15 @@ class HouseStageState extends State<HouseStage> {
     if (overview) return fit;
     final c = _cam ?? _camWant();
     var room = houseRoomById(startRoomId);
+    final ct = ((c.dx / houseTile).floor(), (c.dy / houseTile).floor());
     for (final r in houseRooms) {
-      if (r.rect.inflate(houseTile / 2).contains(c)) room = r;
+      if (r.hasFloor(ct.$1, ct.$2) || (r.rect.inflate(houseTile / 2).contains(c) && !r.outdoor)) {
+        room = r;
+        break;
+      }
     }
-    return math.max(fit, math.min(_view.width / ((room.w + 2) * houseTile), _view.height / ((room.h + 2) * houseTile)));
+    final rw = math.min(room.w, _wideRoom);
+    return math.max(fit, math.min(_view.width / ((rw + 2) * houseTile), _view.height / ((room.h + 2) * houseTile)));
   }
 
   Offset _camClamped() {
@@ -851,7 +859,7 @@ class HouseStageState extends State<HouseStage> {
             child: Image.asset(houseAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
           ),
           for (final r in houseRooms)
-            if (widget.roomThemes[r.id] case final th? when th != 'basic')
+            if (widget.roomThemes[r.id] case final th? when th != 'basic' && r.themeable)
               Positioned.fromRect(
                 key: Key('roomTheme-${r.id}-$th'),
                 rect: r.rect,
@@ -1042,6 +1050,9 @@ class _LockedRoom extends StatelessWidget {
   }
 }
 
+/// 이보다 넓은 방(앞마당)은 다 맞추지 않고 펫을 따라간다.
+const _wideRoom = 16;
+
 class _GridPainter extends CustomPainter {
   _GridPainter({required this.open, required this.mark, required this.ok});
   final Set<int> open;
@@ -1058,6 +1069,7 @@ class _GridPainter extends CustomPainter {
       if (!open.contains(r.id)) continue;
       for (var x = r.left; x <= r.right; x++) {
         for (var y = r.floorTop; y <= r.floorBottom; y++) {
+          if (!r.hasFloor(x, y) || houseGardenTiles.contains((x, y))) continue;
           canvas.drawRect(Rect.fromLTWH(x * houseTile, y * houseTile, houseTile, houseTile), line);
         }
       }

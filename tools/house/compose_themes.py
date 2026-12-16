@@ -35,6 +35,7 @@ for th,(fl,wl,trim,mode) in THEMES.items():
                 im=F[(tx+ty)%2] if mode=='check' else (F[0] if rnd.random()<0.7 else rnd.choice(F[1:] or F))
                 img.alpha_composite(im,((x0+tx)*T,(y0+ty)*T))
     for r in L['rooms']:
+        if r.get('kind') in ('yard','green'): continue
         x,y,w,h=r['x'],r['y'],r['w'],r['h']
         for tx in range(w):
             img.alpha_composite(Tr,((x+tx)*T,y*T))
@@ -51,12 +52,13 @@ for th,(fl,wl,trim,mode) in THEMES.items():
             wx=w//2 if n==1 else (w//4 if i==0 else w-w//4-1)
             img.alpha_composite(win,(x*T+wx*T-win.width//2+T//2,y*T+22))
     for dd in L['doors']:
+        if 7 in (dd['a'],dd['b']) or 3 in (dd['a'],dd['b']): continue
         floor(dd['x'],dd['y'],dd['w'],dd['h'])
     img.save(os.path.join(OUT,f'{th}.png'),optimize=True)
     print(th,os.path.getsize(os.path.join(OUT,f'{th}.png'))//1024,'KB')
 
 # 상점 카드 그림: 침실 벽지+바닥 일부(6×4칸).
-r=[x for x in L['rooms'] if x['id']==4][0]
+r=[x for x in L['rooms'] if x['id']==6][0]
 box=(r['x']*T+2*T,r['y']*T,(r['x']+8)*T,(r['y']+4)*T)
 for th in ['basic',*THEMES]:
     src=os.path.join(HERE,'..','..','assets','house','house.png') if th=='basic' else os.path.join(OUT,f'{th}.png')

@@ -213,16 +213,18 @@ void main() {
     expect(await c.buy('bed_canopy'), isFalse); // 씨앗 부족
     expect(await c.buy('bed_cloud'), isFalse); // 이미 있음
 
-    // 기본 침대(17,22)~(20,23)와 겹치는 자리는 안 된다.
-    expect(await c.place('bed_cloud', 17, 22), isFalse);
+    // 기본 침대(20,23)~(23,24)와 겹치는 자리는 안 된다.
+    expect(await c.place('bed_cloud', 20, 23), isFalse);
     // 아직 안 연 방(공부방)도 안 된다.
     expect(await c.place('bed_cloud', 16, 6), isFalse);
-    // 문 앞(10,19)도 막지 않는다.
-    expect(await c.place('bed_cloud', 10, 19), isFalse);
+    // 문 앞(13,21)도 막지 않는다.
+    expect(await c.place('bed_cloud', 13, 21), isFalse);
+    // 텃밭이 있는 앞마당은 아직 안 열렸다.
+    expect(await c.place('bed_cloud', 20, 29), isFalse);
     await c.putAway('bed_quilt');
-    expect(await c.place('bed_cloud', 17, 22), isTrue);
+    expect(await c.place('bed_cloud', 20, 23), isTrue);
     // 러그는 가구와 겹쳐도 된다(바닥에 깔림).
-    expect(await c.place('rug_round', 17, 22), isTrue);
+    expect(await c.place('rug_round', 20, 23), isTrue);
     expect(await c.rotate('treadmill'), isTrue);
 
     // 방 열기: 씨앗이 모자라면 안 되고, 준비 중인 방은 못 연다.
@@ -233,14 +235,20 @@ void main() {
     expect(c.state.seeds, 1500);
     expect(await c.place('bed_cloud', 16, 6), isTrue);
     // 열린 두 방 사이 문으로 걸어갈 수 있다.
-    final path = c.houseMap.path((19, 16), (16, 8));
+    final path = c.houseMap.path((19, 18), (16, 8));
     expect(path, isNotNull);
+    // 앞마당을 열면 현관으로 나가 마당에서 놀 수 있고, 텃밭에는 못 놓는다.
+    c.state.seeds = 1000;
+    expect(await c.buyRoom(yardRoomId), isTrue);
+    expect(c.houseMap.path((19, 18), (25, 30)), isNotNull);
+    expect(await c.place('plant', 4, 28), isFalse);
+    expect(await c.place('plant', 20, 30), isTrue);
 
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.owned, contains('bed_cloud'));
     expect(again.house.map((p) => p.itemId), contains('bed_cloud'));
     expect(again.house.firstWhere((p) => p.itemId == 'treadmill').flipped, isTrue);
-    expect(again.rooms, {startRoomId, 1});
+    expect(again.rooms, {startRoomId, 1, yardRoomId});
   });
 
   test('집 가구 돌리기: 책상은 앞·옆·뒤·옆(거울), 침대는 세로로도 놓인다', () async {
@@ -264,7 +272,7 @@ void main() {
 
     // 침대를 세로로: 4×2 → 2×4.
     await c.putAway('treadmill');
-    expect(await c.place('bed_quilt', 12, 18), isTrue);
+    expect(await c.place('bed_quilt', 14, 19), isTrue);
     expect(await c.rotate('bed_quilt'), isTrue);
     final bed = c.placementOf('bed_quilt')!;
     expect(bed.quarterTurns, 1);

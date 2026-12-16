@@ -524,7 +524,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   Widget _themeList() {
-    final open = [for (final r in houseRooms) if (c.roomOpen(r.id)) r];
+    final open = [for (final r in houseRooms) if (c.roomOpen(r.id) && r.themeable) r];
     if (!c.roomOpen(_themeRoom)) _themeRoom = startRoomId;
     return ListView(
       padding: const EdgeInsets.all(10),

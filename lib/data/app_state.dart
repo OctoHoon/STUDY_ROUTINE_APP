@@ -186,7 +186,7 @@ class AppState {
         if (parked.isNotEmpty) 'parked': parked,
         if (wall.isNotEmpty) 'wall': wall,
         'placements': placements.map((p) => p.toJson()).toList(),
-        'house2': house.map((p) => p.toJson()).toList(),
+        'house3': house.map((p) => p.toJson()).toList(),
         'rooms': rooms.toList(),
         if (fortunes.isNotEmpty) 'fortunes': fortunes,
         if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
@@ -252,10 +252,10 @@ class AppState {
               for (final e in (j['placements'] as List))
                 if (Placement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
-      house: j['house2'] == null
+      house: j['house3'] == null
           ? null
           : [
-              for (final e in (j['house2'] as List))
+              for (final e in (j['house3'] as List))
                 if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},

@@ -9,6 +9,7 @@ import '../../domain/furniture.dart';
 import '../../domain/house.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
+import '../../domain/wall.dart';
 import '../sfx.dart';
 import 'currency.dart';
 import 'house_sizes.dart';
@@ -128,6 +129,9 @@ class HouseStage extends StatefulWidget {
     this.entrance = false,
     this.onEntered,
     this.doorPlate,
+    this.wall = const {},
+    this.wallPick = false,
+    this.onWallSlotTap,
   });
 
   final Species species;
@@ -171,6 +175,13 @@ class HouseStage extends StatefulWidget {
 
   /// 현관 옆 팻말 글(목표).
   final String? doorPlate;
+
+  /// 벽 자리 id → 벽 장식 id.
+  final Map<String, String> wall;
+
+  /// 벽 장식을 걸 자리를 보여 주고 누르게 한다.
+  final bool wallPick;
+  final void Function(String slotId)? onWallSlotTap;
 
   @override
   State<HouseStage> createState() => HouseStageState();
@@ -880,6 +891,19 @@ class HouseStageState extends State<HouseStage> {
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
+          for (final e in widget.wall.entries)
+            if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
+                when widget.rooms.contains(slot.room))
+              Positioned(
+                key: Key('wallHung-${e.key}'),
+                left: slot.cx - houseWallArt / 2,
+                top: slot.top,
+                width: houseWallArt,
+                height: houseWallArt,
+                child: IgnorePointer(
+                  child: Image.asset(item.asset, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+                ),
+              ),
           if (widget.doorPlate case final plate? when plate.isNotEmpty)
             Positioned(
               key: const Key('doorPlate'),
@@ -902,6 +926,27 @@ class HouseStageState extends State<HouseStage> {
               ),
             ),
           for (final l in layers) l.$2,
+          if (widget.wallPick)
+            for (final slot in houseWallSlots)
+              if (widget.rooms.contains(slot.room))
+                Positioned(
+                  key: Key('wallSlot-${slot.id}'),
+                  left: slot.cx - houseWallArt / 2,
+                  top: slot.top,
+                  width: houseWallArt,
+                  height: houseWallArt,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => widget.onWallSlotTap?.call(slot.id),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0x33FFD54F),
+                        border: Border.all(color: const Color(0xFFFFC21A), width: 3),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
           for (final r in houseRooms)
             if (!widget.rooms.contains(r.id))
               Positioned.fromRect(

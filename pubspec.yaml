@@ -74,6 +74,7 @@ flutter:
     - assets/house/
     - assets/house/furniture/
     - assets/house/themes/
+    - assets/house/wall/
     - assets/furniture/
     - assets/wall/
     - assets/sfx/

@@ -722,6 +722,8 @@ class AppController extends ChangeNotifier {
   Future<void> hangWall(String id, String slot) async {
     final w = wallItemById(id);
     if (w == null || !ownsWall(w)) return;
+    final s = houseWallSlotById(slot);
+    if (s == null || !roomOpen(s.room)) return;
     state.wall.removeWhere((_, v) => v == id);
     state.wall[slot] = id;
     await _commit();

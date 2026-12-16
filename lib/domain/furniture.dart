@@ -24,7 +24,8 @@ enum ShopTab {
   exercise('운동'),
   bed('침대'),
   hobby('취미'),
-  decor('꾸미기');
+  decor('꾸미기'),
+  living('생활');
 
   const ShopTab(this.label);
   final String label;
@@ -40,7 +41,11 @@ class FurnitureItem {
     required this.h,
     this.lift = 0,
     this.theme,
+    this.living = false,
   });
+
+  /// 욕실·부엌·온실 살림(상점 '생활' 칸).
+  final bool living;
 
   /// 테마 가구면 테마 id(상점에서 묶어 보여 줌).
   final String? theme;
@@ -59,7 +64,9 @@ class FurnitureItem {
   String get asset => 'assets/furniture/$id.png';
   bool get flat => role == FurnitureRole.rug;
 
-  ShopTab get tab => switch (role) {
+  ShopTab get tab => living
+      ? ShopTab.living
+      : switch (role) {
         FurnitureRole.study => ShopTab.study,
         FurnitureRole.exercise => ShopTab.exercise,
         FurnitureRole.bed => ShopTab.bed,
@@ -94,6 +101,19 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'monstera', name: '몬스테라', role: FurnitureRole.decor, price: 220, w: 1, h: 1),
   FurnitureItem(id: 'rug_round', name: '동그란 러그', role: FurnitureRole.rug, price: 0, w: 2, h: 2),
   FurnitureItem(id: 'lamp', name: '스탠드 조명', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
+  // 생활(욕실·부엌·온실)
+  FurnitureItem(id: 'bathtub', name: '거품 욕조', role: FurnitureRole.decor, price: 600, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'sink', name: '민트 세면대', role: FurnitureRole.decor, price: 350, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'towel_shelf', name: '알록달록 수건걸이', role: FurnitureRole.decor, price: 250, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'stove', name: '민트 레트로 오븐', role: FurnitureRole.decor, price: 500, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'fridge', name: '분홍 냉장고', role: FurnitureRole.decor, price: 550, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'counter', name: '주방 조리대', role: FurnitureRole.decor, price: 450, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'dining_table', name: '동그란 식탁', role: FurnitureRole.decor, price: 400, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'flower_shelf', name: '꽃 화분 선반', role: FurnitureRole.decor, price: 350, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'sunflower', name: '해바라기 화분', role: FurnitureRole.decor, price: 200, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'tomato', name: '토마토 화분', role: FurnitureRole.decor, price: 200, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'watering', name: '물뿌리개와 새싹', role: FurnitureRole.decor, price: 120, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'garden_bench', name: '정원 벤치', role: FurnitureRole.decor, price: 300, w: 1, h: 1, living: true),
   // 농장 테마
   FurnitureItem(id: 'desk_farm', name: '농가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'farm'),
   FurnitureItem(id: 'bed_farm', name: '농가 퀼트 침대', role: FurnitureRole.bed, price: 900, w: 2, h: 2, theme: 'farm'),
@@ -150,6 +170,11 @@ const roomThemes = <RoomTheme>[
   RoomTheme(id: 'forest', name: '숲속 요정 나무집', price: 3000, asset: 'assets/rooms/room_forest.png'),
   RoomTheme(id: 'mermaid', name: '인어 왕국', price: 4000, asset: 'assets/rooms/room_mermaid.png'),
   RoomTheme(id: 'sky', name: '하늘섬', price: 5000, asset: 'assets/rooms/room_sky.png'),
+  // 새 집(위에서 본 집) 전용 테마: 벽지·바닥만 있음.
+  RoomTheme(id: 'candy', name: '달콤 과자집', price: 3500, asset: 'assets/house/themes/candy.png'),
+  RoomTheme(id: 'snow', name: '눈꽃 오두막', price: 3000, asset: 'assets/house/themes/snow.png'),
+  RoomTheme(id: 'blossom', name: '벚꽃 정원', price: 3500, asset: 'assets/house/themes/blossom.png'),
+  RoomTheme(id: 'arcade', name: '반짝 오락실', price: 4000, asset: 'assets/house/themes/arcade.png'),
 ];
 
 RoomTheme roomThemeById(String? id) =>

@@ -230,7 +230,6 @@ void main() {
     // 방 열기: 씨앗이 모자라면 안 되고, 준비 중인 방은 못 연다.
     expect(await c.buyRoom(1), isFalse);
     c.state.seeds = 3000;
-    expect(await c.buyRoom(0), isFalse);
     expect(await c.buyRoom(1), isTrue);
     expect(c.state.seeds, 1500);
     expect(await c.place('bed_cloud', 16, 6), isTrue);

@@ -53,7 +53,7 @@ class _WallPieceState extends State<WallPiece> {
 
   @override
   Widget build(BuildContext context) {
-    final img = Image.asset(widget.item.asset, fit: BoxFit.fill, filterQuality: FilterQuality.none);
+    final img = Image.asset(widget.item.isoAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none);
     return Transform.flip(
       flipX: widget.flip,
       child: Stack(fit: StackFit.expand, children: [

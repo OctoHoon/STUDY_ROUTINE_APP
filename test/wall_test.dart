@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
+import 'package:haru_sprout/domain/house.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/domain/wall.dart';
 
@@ -14,15 +15,21 @@ void main() {
     expect(await c.buyWall('win_farm'), isTrue);
     expect(c.state.seeds, 500);
     expect(await c.buyWall('win_farm'), isFalse); // 두 번 못 산다
-    await c.hangWall('win_farm', 'L1');
-    expect(c.wallSlotOf('win_farm'), 'L1');
-    await c.hangWall('win_farm', 'R2');
-    expect(c.state.wall, {'R2': 'win_farm'});
+    final mine = houseWallSlots.where((s) => s.room == startRoomId).toList();
+    expect(mine.length, greaterThanOrEqualTo(3));
+    await c.hangWall('win_farm', mine[0].id);
+    expect(c.wallSlotOf('win_farm'), mine[0].id);
+    await c.hangWall('win_farm', mine[1].id);
+    expect(c.state.wall, {mine[1].id: 'win_farm'});
+    // 아직 안 연 방의 벽에는 못 건다.
+    final locked = houseWallSlots.firstWhere((s) => s.room == 1);
+    await c.hangWall('win_farm', locked.id);
+    expect(c.state.wall, {mine[1].id: 'win_farm'});
     final again = AppState.fromJsonString(c.state.toJsonString());
-    expect(again.wall, {'R2': 'win_farm'});
+    expect(again.wall, {mine[1].id: 'win_farm'});
     await c.takeDownWall('win_farm');
     expect(c.state.wall, isEmpty);
-    await c.hangWall('dec_clock', 'L1'); // 안 산 건 못 건다
+    await c.hangWall('dec_clock', mine[0].id); // 안 산 건 못 건다
     expect(c.state.wall, isEmpty);
   });
 

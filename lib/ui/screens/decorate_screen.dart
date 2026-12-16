@@ -27,7 +27,7 @@ class DecorateScreen extends StatefulWidget {
 
 class _DecorateScreenState extends State<DecorateScreen> {
   /// 집으로 바뀌면서 벽지·벽 장식은 잠시 쉰다(새 집 그림으로 다시 만들 예정).
-  static final _tabs = [for (final t in ShopTab.values) if (t != ShopTab.wall) t];
+  static final _tabs = ShopTab.values;
   ShopTab _tab = ShopTab.study;
   late final PageController _pages = PageController(initialPage: _tabs.indexOf(ShopTab.study));
   final Map<ShopTab, GlobalKey> _chipKeys = {for (final t in ShopTab.values) t: GlobalKey()};
@@ -245,6 +245,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
               roomPrice: (id) => houseRoomById(id).price,
               roomThemes: st.roomThemes,
               focusTile: _tab == ShopTab.theme ? houseRoomById(_themeRoom).middle : null,
+              wall: st.wall,
+              wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!),
+              onWallSlotTap: (slot) async {
+                final id = _wallSel;
+                if (id == null) return;
+                await c.hangWall(id, slot);
+                SfxPlayer.play(Sfx.tap);
+              },
             ),
             Container(height: 2, color: inkColor),
             SizedBox(

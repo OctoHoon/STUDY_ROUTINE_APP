@@ -98,11 +98,11 @@ class HouseRoom {
 const houseRooms = <HouseRoom>[
   HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 14, w: 12, h: 11),
   HouseRoom(id: 4, name: '침실', price: 1000, x: 3, y: 15, w: 9, h: 10),
-  HouseRoom(id: 2, name: '부엌', price: 0, x: 26, y: 14, w: 9, h: 11, soon: true),
+  HouseRoom(id: 2, name: '부엌', price: 2000, x: 26, y: 14, w: 9, h: 11),
   HouseRoom(id: 1, name: '공부방', price: 1500, x: 13, y: 2, w: 12, h: 11),
   HouseRoom(id: 5, name: '운동방', price: 2500, x: 2, y: 3, w: 10, h: 11),
-  HouseRoom(id: 0, name: '욕실', price: 0, x: 26, y: 6, w: 9, h: 7, soon: true),
-  HouseRoom(id: 3, name: '온실', price: 0, x: 29, y: 28, w: 9, h: 7, soon: true),
+  HouseRoom(id: 0, name: '욕실', price: 1200, x: 26, y: 6, w: 9, h: 7),
+  HouseRoom(id: 3, name: '온실', price: 1800, x: 29, y: 28, w: 9, h: 7),
   HouseRoom(id: yardRoomId, name: '앞마당', price: 800, x: 2, y: 26, w: 38, h: 10, wall: 0, cut: (28, 27, 11, 9)),
 ];
 
@@ -162,6 +162,46 @@ const houseFootprints = <String, (int, int)>{
   'monstera': (3, 1),
   'rug_round': (3, 2),
   'lamp': (1, 1),
+  'desk_farm': (3, 1),
+  'desk_wizard': (3, 1),
+  'desk_luxury': (3, 1),
+  'desk_beach': (3, 1),
+  'desk_coral': (3, 1),
+  'desk_stump': (3, 1),
+  'desk_star': (3, 1),
+  'bed_farm': (3, 2),
+  'bed_wizard': (4, 2),
+  'bed_luxury': (4, 2),
+  'bed_beach': (4, 2),
+  'bed_clam': (4, 2),
+  'bed_log': (4, 2),
+  'bed_wings': (4, 2),
+  'hay': (2, 1),
+  'veg_basket': (2, 1),
+  'cauldron': (2, 1),
+  'mirror_gold': (1, 1),
+  'beach_umbrella': (2, 1),
+  'palm': (2, 1),
+  'treasure': (2, 1),
+  'mushrooms': (2, 1),
+  'sky_island': (2, 1),
+  'rug_stars': (3, 2),
+  'rug_red': (3, 2),
+  'rug_sea': (3, 2),
+  'rug_moss': (3, 2),
+  'rug_rainbow': (3, 2),
+  'bathtub': (4, 2),
+  'sink': (2, 1),
+  'towel_shelf': (2, 1),
+  'stove': (2, 1),
+  'fridge': (2, 1),
+  'counter': (3, 1),
+  'dining_table': (3, 2),
+  'flower_shelf': (2, 1),
+  'sunflower': (2, 1),
+  'tomato': (2, 1),
+  'watering': (2, 1),
+  'garden_bench': (3, 1),
 };
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
@@ -174,6 +214,13 @@ const houseBedHeads = <String, Offset>{
   'bed_cloud': Offset(32, 40),
   'bed_canopy': Offset(22, 46),
   'bed_basket': Offset(48, 56),
+  'bed_farm': Offset(15, 38),
+  'bed_wizard': Offset(17, 44),
+  'bed_luxury': Offset(18, 44),
+  'bed_beach': Offset(17, 40),
+  'bed_clam': Offset(16, 44),
+  'bed_log': Offset(18, 39),
+  'bed_wings': Offset(18, 44),
 };
 
 /// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위).
@@ -427,3 +474,46 @@ Offset tileFeet((int, int) t) => Offset((t.$1 + 0.5) * houseTile, (t.$2 + 0.8) *
 
 /// 활동별로 펫이 찾아갈 가구 쓰임(방 하나일 때와 같음).
 FurnitureRole houseRoleFor(TaskCategory c) => roleFor(c);
+
+
+/// 벽에 거는 자리(방 벽지 띠 위, 그림 가운데 x와 위쪽 y). 원래 창문 자리와 그 사이 빈 벽.
+class HouseWallSlot {
+  const HouseWallSlot(this.id, this.room, this.cx, this.top);
+  final String id;
+  final int room;
+  final double cx, top;
+}
+
+/// 벽 장식 그림 한 변(집 그림 좌표).
+const houseWallArt = 56.0;
+
+final List<HouseWallSlot> houseWallSlots = () {
+  final out = <HouseWallSlot>[];
+  for (final r in houseRooms) {
+    if (!r.themeable) continue;
+    final doorCols = {
+      for (final d in houseDoors)
+        for (final t in d.tiles)
+          if (t.$2 >= r.y && t.$2 < r.floorTop && t.$1 >= r.left && t.$1 <= r.right) t.$1,
+    };
+    final wins = r.w < 10 ? [r.w ~/ 2] : [r.w ~/ 4, r.w - r.w ~/ 4 - 1];
+    final cols = <int>[for (final wx in wins) r.x + wx];
+    for (var k = r.left + 1; k <= r.right - 1; k++) {
+      if (cols.any((c) => (c - k).abs() < 2)) continue;
+      if (doorCols.any((c) => (c - k).abs() < 2)) continue;
+      cols.add(k);
+    }
+    cols.sort();
+    for (final k in cols) {
+      out.add(HouseWallSlot('h${r.id}-$k', r.id, k * houseTile + houseTile / 2, r.y * houseTile + 12));
+    }
+  }
+  return out;
+}();
+
+HouseWallSlot? houseWallSlotById(String id) {
+  for (final s in houseWallSlots) {
+    if (s.id == id) return s;
+  }
+  return null;
+}

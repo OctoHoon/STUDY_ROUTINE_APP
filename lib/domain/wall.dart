@@ -9,7 +9,11 @@ class WallItem {
   /// 창문이면 유리로 바깥 하늘이 보인다(assets/wall/<id>_glass.png).
   final bool window;
 
-  String get asset => 'assets/wall/$id.png';
+  /// 옛 기울어진 방 그림(테스트용 RoomStage).
+  String get isoAsset => 'assets/wall/$id.png';
+
+  /// 위에서 본 집 벽에 거는 정면 그림.
+  String get asset => 'assets/house/wall/$id.png';
   String get glassAsset => 'assets/wall/${id}_glass.png';
   String get ownKey => 'wall_$id';
 }

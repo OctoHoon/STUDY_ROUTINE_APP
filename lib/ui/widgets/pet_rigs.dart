@@ -9,7 +9,7 @@ const petRigs = <String, Map<String, int>>{
   'cat2': {'cheer': 9, 'eat': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9},
   'cat3': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'cat4': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
-  'cat5': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 5, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
+  'cat5': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},
   'frog1': {'wobble': 9},
   'frog2': {'cheer': 9, 'eat': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9},
   'frog3': {'cheer': 9, 'eat': 9, 'pedal': 9, 'punch': 9, 'read': 9, 'rest': 9, 'run': 9, 'sleep': 9, 'study': 9, 'sulk': 9, 'walk_east': 9, 'walk_south': 9, 'yoga': 9},

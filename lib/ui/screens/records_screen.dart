@@ -504,7 +504,8 @@ class _FortuneBox extends StatelessWidget {
             maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: const Icon(Icons.chevron_right),
         onTap: log.isEmpty
-            ? null
+            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('아직 모은 글귀가 없어요. 오늘 하루를 마감하면 첫 열매가 열려요!')))
             : () => showModalBottomSheet(
                   context: context,
                   showDragHandle: true,

@@ -403,7 +403,7 @@ class HouseStageState extends State<HouseStage> {
               final side = p.flipped ? (p.x + p.w, p.y) : (p.x - 1, p.y);
               final st = _map.walkable(side.$1, side.$2) ? side : _front(p);
               final pos = Offset(b.dx + (p.flipped ? 30 : -30), b.dy - 4);
-              return _Spot(st, pos, special, 'east', mirror: p.flipped);
+              return _Spot(st, pos, special, 'east', onTop: true, mirror: p.flipped);
             }
             final pos = Offset(b.dx, b.dy - (special == 'yoga' ? 8 : 14));
             return _Spot(_front(p), pos, special, special == 'yoga' ? 'south' : 'east', onTop: true, mirror: p.flipped);
@@ -417,7 +417,7 @@ class HouseStageState extends State<HouseStage> {
             if (p.back) {
               // 뒤돌린 책상: 책상 너머(위 칸)에서 이쪽을 보고 앉는다.
               final t = (p.x + p.w ~/ 2, p.y - 1);
-              if (_map.walkable(t.$1, t.$2)) return _Spot(t, Offset(b.dx, p.y * houseTile + 4), 'read', 'south');
+              if (_map.walkable(t.$1, t.$2)) return _Spot(t, Offset(b.dx, p.y * houseTile - 12), 'read', 'south');
             }
             final f = _front(p);
             return _Spot(f, Offset(b.dx, b.dy + 18), anim, 'north');
@@ -695,6 +695,18 @@ class HouseStageState extends State<HouseStage> {
       );
 
   /// 화면에 그려지는 가구 그림 크기(돌린 것 반영).
+  /// 펫이 가구 뒤를 지나가며 가려지면 가구를 반쯤 비친다(활동 중·잠잘 때는 그대로).
+  bool _hidesPet(HousePlacement p, Offset feet, double petDepth, {required bool busy}) {
+    if (!widget.showPet || p.item.flat || p.depth <= petDepth) return false;
+    if (_drag == null && busy) return false;
+    final (iw, ih) = _drawSize(p);
+    final b = p.base;
+    final art = Rect.fromLTWH(b.dx - iw / 2, b.dy - ih, iw.toDouble(), ih.toDouble());
+    final body = Rect.fromLTRB(feet.dx - 18, feet.dy - 44, feet.dx + 18, feet.dy - 4);
+    final hit = art.intersect(body);
+    return hit.width > 0 && hit.height > 0 && hit.width * hit.height > body.width * body.height * 0.35;
+  }
+
   (int, int) _drawSize(HousePlacement p) {
     final (w, h) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (16, 16);
     return p.quarterTurns.isOdd ? (h, w) : (w, h);
@@ -811,7 +823,7 @@ class HouseStageState extends State<HouseStage> {
           if (!p.item.flat) (-1e7, _floorShadow(p.base, _drawSize(p).$1 * 0.86)),
         for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
         if (widget.showPet && cover == null && _drag == null) (-1e7, _floorShadow(_me.pos, 48)),
-        for (final p in items) (p.depth, _furniture(p)),
+        for (final p in items) (p.depth, _furniture(p, opacity: _hidesPet(p, feet, petDepth, busy: arrivedSpot?.anim != null) ? 0.45 : 1)),
         for (final b in _buddies)
           (
             b.walker.pos.dy,

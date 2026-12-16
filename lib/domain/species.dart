@@ -17,7 +17,17 @@ enum Species {
   witch('흑마녀', '어려움', 2.5, starter: false),
   // 12-15 장기 알(약 1년): 매일 목표를 채워도 1년쯤 걸린다. 큰 단계 사이에 작은 변화 12번.
   turtle('거북이', '장기', 1.0, starter: false, ownThresholds: longThresholds),
-  seasons('나무 정령', '장기', 1.0, starter: false, ownThresholds: longThresholds),
+  seasons('나무 정령', '장기', 1.0, starter: false, ownThresholds: [600, 13000, 26000, 39000, 52000, 64000, 77000, 90000], ownNames: [
+    '도토리 알',
+    '도토리',
+    '벚꽃 아기',
+    '꽃구름',
+    '해바라기',
+    '한여름 나무',
+    '단풍',
+    '겨울 나무',
+    '사계절 정령',
+  ]),
   star('아기별', '장기', 1.0, starter: false, ownThresholds: longThresholds),
   dragon('진주 용', '장기', 1.0, starter: false, ownThresholds: longThresholds),
   // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
@@ -61,7 +71,10 @@ enum Species {
 
   /// 지금까지 지난 작은 변화 수(0~12). 장기 알이 아니면 0.
   int longStepFor(int sunshine) =>
-      isLong ? (sunshine * longSteps ~/ thresholds.last).clamp(0, longSteps) : 0;
+      hasLongSteps ? (sunshine * longSteps ~/ thresholds.last).clamp(0, longSteps) : 0;
+
+  /// 큰 단계 사이에 작은 변화가 있는 장기 알(9단계로 자라는 나무 정령은 단계가 많아 작은 변화가 없다).
+  bool get hasLongSteps => isLong && thresholds.length <= 4;
 
   /// 이 단계에 처음 오를 때 진화 갈래가 정해진다(어린이 → 청소년).
   static const int branchStage = 3;

@@ -41,7 +41,7 @@ void main() {
       for (var i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      for (final tab in ['상점', '도감', '집']) {
+      for (final tab in ['상점', '앨범', '집']) {
         await t.tap(find.text(tab).last);
         await t.pump(const Duration(milliseconds: 500));
         expect(t.takeException(), isNull, reason: '$tab 탭');
@@ -104,7 +104,7 @@ void main() {
       expect(t.takeException(), isNull, reason: '날짜 시트');
       await t.tapAt(const Offset(10, 10));
       await t.pump(const Duration(milliseconds: 600));
-      await t.tap(find.text('도감').last);
+      await t.tap(find.text('앨범').last);
       await t.pump(const Duration(milliseconds: 500));
       await t.tap(find.byKey(const Key('dex-cat')));
       await t.pump(const Duration(milliseconds: 600));

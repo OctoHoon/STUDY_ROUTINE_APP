@@ -85,11 +85,23 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(HaruApp(controller: c));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('도감'));
+    await tester.tap(find.text('앨범'));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.byKey(const Key('album-1')));
-    await tester.pump(const Duration(milliseconds: 500));
+    // 옆으로 밀어서 넘긴다.
+    await tester.drag(find.byKey(const Key('albumPager')), const Offset(-500, 0));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byKey(const Key('doneCard-0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('album-0')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('dexCount')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('album-1')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('콩이'), findsWidgets);
   });
 }

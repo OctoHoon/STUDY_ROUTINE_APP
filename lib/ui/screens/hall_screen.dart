@@ -12,7 +12,7 @@ const _sub = Color(0xFF8A7A6A);
 const _gold = Color(0xFFE0A800);
 const _red = Color(0xFFD94A3A);
 
-/// 도감 탭: 위에서 [도감 | 명예의 전당]을 고른다.
+/// 앨범 탭: 위에서 [도감 | 명예의 전당]을 고른다.
 class AlbumScreen extends StatefulWidget {
   const AlbumScreen({super.key, required this.controller});
   final AppController controller;
@@ -23,6 +23,13 @@ class AlbumScreen extends StatefulWidget {
 
 class _AlbumScreenState extends State<AlbumScreen> {
   int _tab = 0;
+  final _pages = PageController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +42,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
           onTap: () {
             SfxPlayer.play(Sfx.tap);
             setState(() => _tab = i);
+            _pages.animateToPage(i, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
@@ -64,7 +72,15 @@ class _AlbumScreenState extends State<AlbumScreen> {
           seg(1, '명예의 전당', Icons.emoji_events_outlined),
         ]),
       ),
-      Expanded(child: _tab == 0 ? DexScreen(controller: widget.controller) : HallScreen(controller: widget.controller)),
+      // 옆으로 밀어서도 넘긴다(홈 오늘·기록과 같게).
+      Expanded(
+        child: PageView(
+          key: const Key('albumPager'),
+          controller: _pages,
+          onPageChanged: (i) => setState(() => _tab = i),
+          children: [DexScreen(controller: widget.controller), HallScreen(controller: widget.controller)],
+        ),
+      ),
     ]);
   }
 }
@@ -122,10 +138,10 @@ class HallScreen extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(st.goal!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: inkColor)),
                       const SizedBox(height: 4),
-                      Text(
-                        '${dotDate(since)}부터 · 함께하는 친구 ${st.petName ?? ''} · 기록 ${_hours(c.minutesBetween(since, c.todayKey))}',
-                        style: const TextStyle(fontSize: 12, color: _sub),
-                      ),
+                      Text('${dotDate(since)}부터 · 함께하는 친구 ${st.petName ?? ''}',
+                          style: const TextStyle(fontSize: 12, color: _sub)),
+                      Text('지금까지 기록 ${_hours(c.minutesBetween(since, c.todayKey))}',
+                          style: const TextStyle(fontSize: 12, color: _sub)),
                     ]),
                   ),
                 ]),

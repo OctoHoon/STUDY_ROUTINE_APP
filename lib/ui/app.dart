@@ -208,7 +208,7 @@ class _MainShellState extends State<MainShell> {
               selectedIcon: Icon(active ? Icons.timer : Icons.home),
               label: active ? '기록 중' : '집'),
           NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: '상점'),
-          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '도감'),
+          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '앨범'),
           if (c.state.testMode)
             NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: '테스트'),
         ],

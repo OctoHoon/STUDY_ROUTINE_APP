@@ -54,7 +54,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             icon: const Icon(Icons.chevron_right),
           ),
         ]),
-        Text('도장 $stampCount개 · ${_hm(monthMinutes)} · 휴가 ${c.vacationsUsedInMonth(month)}일',
+        Text('도장 $stampCount개 · ${_hm(monthMinutes)}${c.vacationsUsedInMonth(month) > 0 ? ' · 휴가 ${c.vacationsUsedInMonth(month)}일' : ''}',
             textAlign: TextAlign.center, style: t.bodyMedium),
         const SizedBox(height: 2),
         Text('날짜를 누르면 그날 기록과 한 줄 일기를 볼 수 있어요',
@@ -132,10 +132,24 @@ class _RecordsScreenState extends State<RecordsScreen> {
               child: Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: PetStamp(
-                  asset: petStageAsset(species, c.stage),
+                  // 그날 함께한 펫으로 찍는다(펫을 바꿔도 지난 도장은 그대로).
+                  asset: switch (c.petsBetween(k, k)) {
+                    [final p, ...] when p.species != species => petStageAsset(p.species, p.stage.clamp(0, p.species.lastStage)),
+                    _ => petStageAsset(species, c.stage),
+                  },
                   // 날짜마다 조금씩 다르게 기울여 손으로 찍은 느낌.
                   turn: ((d.day * 37) % 21 - 10) / 100,
                 ),
+              ),
+            )
+          else if (!future && c.creditedOn(k) > 0)
+            // 기록은 했지만 아직 도장 전(오늘 마감 전 등): 한 시간을 작게.
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(_short(c.creditedOn(k)),
+                    key: Key('dayMinutes-$k'),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A), fontWeight: FontWeight.bold)),
               ),
             )
           else if (vacation)
@@ -532,3 +546,6 @@ class _FortuneBox extends StatelessWidget {
     );
   }
 }
+
+/// 달력 칸용 짧은 시간(40분, 3:10).
+String _short(int m) => m < 60 ? '$m분' : '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';

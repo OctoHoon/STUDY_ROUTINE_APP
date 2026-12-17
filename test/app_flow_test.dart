@@ -85,7 +85,7 @@ void main() {
     expect(find.byKey(const Key('clockLabel')), findsOneWidget);
 
     // 기록 중에도 다른 탭으로 갈 수 있고, 아래 막대를 누르면 기록 화면으로 돌아온다.
-    await tester.tap(find.text('도감'));
+    await tester.tap(find.text('앨범'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('stopButton')), findsNothing);
     expect(find.byKey(const Key('activeBar')), findsOneWidget);

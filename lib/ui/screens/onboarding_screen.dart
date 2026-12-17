@@ -62,9 +62,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '30분 기록하면 싹이 트고, 5시간이면 꽃이 펴요.\n꽃이 피면 상점에서 씨앗으로 새 알을 살 수 있어요.',
+                      '30분 기록하면 싹이 트고\n5시간이면 꽃이 펴요.\n꽃이 피면 새 알을 살 수 있어요.',
                       key: const Key('sproutIntro'),
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: const TextStyle(fontSize: 14, height: 1.45),
                     ),
                   ),
                 ]),

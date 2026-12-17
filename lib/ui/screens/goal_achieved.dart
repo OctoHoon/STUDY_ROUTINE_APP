@@ -65,7 +65,7 @@ Future<void> showGoalAchieved(BuildContext context, String goal) {
               ),
           ]),
           const SizedBox(height: 34),
-          Text('정말 대단해요. 그동안 쌓은 하루하루가 해냈어요!\n도감 탭 명예의 전당에 남았어요.',
+          Text('정말 대단해요. 그동안 쌓은 하루하루가 해냈어요!\n앨범의 명예의 전당에 남았어요.',
               textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14)),
         ]);
       },

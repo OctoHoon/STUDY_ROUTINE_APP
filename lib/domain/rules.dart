@@ -18,16 +18,17 @@ class Rules {
   static const int maxPetNameChars = 8;
   static const int maxTaskTitleChars = 12;
 
-  /// 할 일 목표를 채우면 목표 길이와 상관없이 주는 고정 보너스(짧은 목표도 보람 있게, 12-15 사용자).
-  static const int goalFlatSeeds = 30;
-  static const int goalFlatSunshine = 30;
+  /// 할 일 목표를 채우면 주는 보너스(씨앗·햇살 같음). 목표 길이의 절반, 10~30.
+  /// 12-17: 고정 30이면 아주 작은 목표 여러 개가 유리해서 목표 크기에 맞춤(Claude 제안, 사용자 승인).
+  static int goalBonusFor(int targetMinutes) =>
+      targetMinutes < goalFlatMinTarget ? 0 : (targetMinutes / 2).round().clamp(10, 30);
 
-  /// 고정 보너스를 받으려면 할 일 목표가 이 분 이상이어야 한다(아주 짧은 목표로 쪼개기 방지).
+  /// 보너스를 받으려면 할 일 목표가 이 분 이상이어야 한다(아주 짧은 목표로 쪼개기 방지).
   static const int goalFlatMinTarget = 20;
 
-  /// 오늘 할 일 목표를 모두 채운 날 한 번 주는 '완벽한 하루' 보너스.
-  static const int perfectDaySeeds = 100;
-  static const int perfectDaySunshine = 60;
+  /// 오늘 할 일 목표를 모두 채운 날 한 번 주는 '완벽한 하루' 보너스(오늘 목표 합에 맞춤).
+  static int perfectDaySeedsFor(int goalMinutes) => goalMinutes.clamp(20, 100);
+  static int perfectDaySunshineFor(int goalMinutes) => (goalMinutes / 2).round().clamp(10, 60);
 
   /// 장기 알이 작은 변화를 한 번 지날 때마다 주는 씨앗.
   static const int longStepSeeds = 200;
@@ -98,10 +99,9 @@ SessionReward computeSessionReward({
       taskCreditedBefore < taskTargetMinutes &&
       after >= taskTargetMinutes) {
     bonus = (after * Rules.goalBonusRate).round();
-    if (taskTargetMinutes >= Rules.goalFlatMinTarget) {
-      bonus += Rules.goalFlatSeeds;
-      bonusSun = Rules.goalFlatSunshine;
-    }
+    final flat = Rules.goalBonusFor(taskTargetMinutes);
+    bonus += flat;
+    bonusSun = flat;
   }
   return SessionReward(
     creditedMinutes: credited,

@@ -43,11 +43,11 @@ void main() {
   });
 
   test('알 상점 기간: 매일 목표를 채울 때 기준, 이름 바꾸기는 8자까지', () async {
-    // 기본 할 일 90분+20분 → 110분 + 목표 보너스 30×2 + 완벽한 하루 60 = 230.
-    expect(c.dailySunshineAtGoal, 230);
-    expect(c.daysToAdult(Species.rabbit), (12000 / 230).ceil());
-    expect(c.growTimeLabel(Species.rabbit), '약 8주');
-    expect(c.growTimeLabel(Species.octopus), '약 4개월');
+    // 기본 할 일 90분+20분 → 110분 + 목표 보너스(목표의 절반, 10~30) 30+10 + 완벽한 하루(합의 절반) 55 = 205.
+    expect(c.dailySunshineAtGoal, 205);
+    expect(c.daysToAdult(Species.rabbit), (7500 / 205).ceil());
+    expect(c.growTimeLabel(Species.rabbit), '약 5주');
+    expect(c.growTimeLabel(Species.octopus), '약 2개월');
     await c.renamePet('아주아주아주긴이름이에요');
     expect(c.state.petName!.length, 8);
   });
@@ -68,7 +68,7 @@ void main() {
     final sun = c.state.sunshine;
     final r2 = await c.stop();
     expect(r2!.perfectDaySeeds, 100);
-    expect(c.state.sunshine - sun, a.targetMinutes + 30 + 60);
+    expect(c.state.sunshine - sun, a.targetMinutes + 30 + 55);
     await c.start(a.id);
     now = now.add(const Duration(minutes: 10));
     final r3 = await c.stop();
@@ -394,8 +394,8 @@ void main() {
   });
 
   test('난이도는 어른까지 시간으로', () {
-    expect(Species.rabbit.hoursToAdult, 200);
-    expect(Species.octopus.hoursToAdult, 500);
+    expect(Species.rabbit.hoursToAdult, 125);
+    expect(Species.octopus.hoursToAdult, 250);
     expect(Species.timeForSunshine(45), '45분');
     expect(Species.timeForSunshine(61), '약 2시간');
   });
@@ -442,12 +442,12 @@ void main() {
   });
 
   test('장기 알: 매일 목표면 약 1년, 작은 변화 12번마다 씨앗', () async {
-    expect(Species.turtle.isLong, isTrue);
-    expect(c.daysToAdult(Species.turtle), inInclusiveRange(330, 420));
-    expect(Species.turtle.longStepFor(7499), 0);
-    expect(Species.turtle.longStepFor(7500), 1);
-    expect(Species.turtle.longStepFor(999999), 12);
-    c.state.species = Species.turtle;
+    expect(Species.star.isLong, isTrue);
+    expect(c.daysToAdult(Species.star), inInclusiveRange(330, 460));
+    expect(Species.star.longStepFor(7499), 0);
+    expect(Species.star.longStepFor(7500), 1);
+    expect(Species.star.longStepFor(999999), 12);
+    c.state.species = Species.star;
     c.state.sunshine = 7480;
     final seeds = c.state.seeds;
     await c.start(c.state.tasks.first.id);

@@ -45,7 +45,7 @@ void main() {
   test('알 값: 처음 4종은 싸고 새싹이는 팔지 않는다', () {
     expect(Species.sprout.eggPrice, 0);
     expect(Species.rabbit.eggPrice, 300);
-    expect(Species.octopus.eggPrice, 800);
-    expect(Species.jelly.eggPrice, 2500);
+    expect(Species.octopus.eggPrice, 600);
+    expect(Species.jelly.eggPrice, 2400);
   });
 }

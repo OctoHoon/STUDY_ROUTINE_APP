@@ -57,19 +57,22 @@ void main() {
 
   group('Species', () {
     test('종별 배율로 진화 기준이 달라진다', () {
-      expect(Species.rabbit.thresholds, [60, 600, 3000, 12000]);
-      expect(Species.cat.thresholds, [90, 900, 4500, 18000]);
-      expect(Species.octopus.thresholds, [150, 1500, 7500, 30000]);
+      expect(Species.rabbit.thresholds, [60, 600, 3000, 7500]);
+      expect(Species.shihtzu.thresholds, [90, 900, 4500, 11250]);
+      expect(Species.octopus.thresholds, [120, 1200, 6000, 15000]);
+      // 화려한 아이일수록 오래 걸리고 알도 비싸다.
+      expect(Species.witch.thresholds.last, greaterThan(Species.penguin.thresholds.last * 4));
+      expect(Species.witch.eggPrice, greaterThan(Species.penguin.eggPrice));
     });
 
     test('단계와 진행률', () {
       expect(Species.rabbit.stageFor(0), 0);
       expect(Species.rabbit.stageFor(60), 1);
       expect(Species.rabbit.stageFor(3000), 3);
-      expect(Species.rabbit.stageFor(12000), 4);
+      expect(Species.rabbit.stageFor(7500), 4);
       expect(Species.rabbit.progressFor(30), closeTo(0.5, 1e-9));
       expect(Species.rabbit.progressFor(20000), 1);
-      expect(Species.octopus.stageFor(140), 0);
+      expect(Species.octopus.stageFor(110), 0);
       expect(Species.stageNames.length, 5);
     });
 

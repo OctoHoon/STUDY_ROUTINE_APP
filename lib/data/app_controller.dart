@@ -343,8 +343,8 @@ class AppController extends ChangeNotifier {
 
   /// 할 일 목표를 매일 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루).
   int get dailySunshineAtGoal {
-    final flat = state.tasks.where((t) => t.targetMinutes >= Rules.goalFlatMinTarget).length * Rules.goalFlatSunshine;
-    return todayGoalMinutes + flat + Rules.perfectDaySunshine;
+    final flat = state.tasks.fold(0, (a, t) => a + Rules.goalBonusFor(t.targetMinutes));
+    return todayGoalMinutes + flat + Rules.perfectDaySunshineFor(todayGoalMinutes);
   }
 
   /// 이 종을 알에서 어른까지 키우는 데 걸리는 날(매일 목표를 채운다고 칠 때).
@@ -580,8 +580,8 @@ class AppController extends ChangeNotifier {
     state.active = null;
     var perfSeeds = 0, perfSun = 0;
     if (reward.creditedMinutes > 0 && !allDoneBefore && _allTasksDone(today)) {
-      perfSeeds = Rules.perfectDaySeeds;
-      perfSun = Rules.perfectDaySunshine;
+      perfSeeds = Rules.perfectDaySeedsFor(todayGoalMinutes);
+      perfSun = Rules.perfectDaySunshineFor(todayGoalMinutes);
       state.seeds += perfSeeds;
       state.sunshine += perfSun;
     }

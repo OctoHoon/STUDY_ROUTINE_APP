@@ -1,22 +1,22 @@
 /// 캐릭터 종. 종마다 진화에 필요한 햇살 배율이 다르다.
 enum Species {
   rabbit('토끼', '쉬움', 1.0),
-  cat('고양이', '보통', 1.5),
+  cat('고양이', '쉬움', 1.0),
   shihtzu('시츄', '보통', 1.5),
-  octopus('문어', '어려움', 2.5),
+  octopus('문어', '어려움', 2.0),
   // 12-15 추가 6종. 처음 고를 수는 없고 도감·해금용(해금 방식은 미정).
-  snowman('눈사람', '보통', 1.5, starter: false),
-  frog('개구리', '쉬움', 1.0, starter: false),
-  tree('트리', '보통', 1.5, starter: false),
-  jelly('해파리', '어려움', 2.5, starter: false),
-  reindeer('루돌프', '보통', 1.5, starter: false),
-  penguin('펭귄', '쉬움', 1.0, starter: false),
+  snowman('눈사람', '아주 쉬움', 0.85, starter: false),
+  frog('개구리', '보통', 1.2, starter: false),
+  tree('트리', '보통', 1.7, starter: false),
+  jelly('해파리', '어려움', 2.4, starter: false),
+  reindeer('루돌프', '보통', 1.4, starter: false),
+  penguin('펭귄', '아주 쉬움', 0.7, starter: false),
   // 12-15 사용자 스케치로 만든 공주 곰돌이.
-  bear('곰돌이', '보통', 1.5, starter: false),
+  bear('곰돌이', '아주 어려움', 2.8, starter: false),
   // 12-15 사용자 스케치로 만든 뿔 달린 흑마녀 요정.
-  witch('흑마녀', '어려움', 2.5, starter: false),
+  witch('흑마녀', '아주 어려움', 3.2, starter: false),
   // 12-15 장기 알(약 1년): 매일 목표를 채워도 1년쯤 걸린다. 큰 단계 사이에 작은 변화 12번.
-  turtle('거북이', '장기', 1.0, starter: false, ownThresholds: longThresholds),
+  turtle('거북이', '장기', 0.8, starter: false, ownThresholds: [480, 9600, 28800, 72000]),
   seasons('나무 정령', '장기', 1.0, starter: false, ownThresholds: [600, 13000, 26000, 39000, 52000, 64000, 77000, 90000], ownNames: [
     '도토리 알',
     '도토리',
@@ -29,7 +29,7 @@ enum Species {
     '사계절 정령',
   ]),
   star('아기별', '장기', 1.0, starter: false, ownThresholds: longThresholds),
-  dragon('진주 용', '장기', 1.0, starter: false, ownThresholds: longThresholds),
+  dragon('진주 용', '장기', 1.2, starter: false, ownThresholds: [720, 14400, 43200, 108000]),
   // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
   sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['씨앗', '새싹', '꽃']);
 
@@ -57,7 +57,8 @@ enum Species {
 
   /// 알→아기→어린이→청소년→어른에 필요한 누적 햇살(배율 1.0 기준).
   /// 기록 1시간 / 10시간 / 50시간 / 200시간. 알은 첫날 바로 깬다.
-  static const List<int> baseThresholds = [60, 600, 3000, 12000];
+  // 12-17: 청소년→어른이 너무 길어(변화 없이 7주) 12000 → 7500.
+  static const List<int> baseThresholds = [60, 600, 3000, 7500];
   static const List<String> stageNames = ['알', '아기', '어린이', '청소년', '어른'];
 
   /// 장기 알 진화 기준. 하루 약 230 햇살(목표 2시간 안팎)이면 어른까지 약 1년.
@@ -103,14 +104,14 @@ enum Species {
 
   /// 상점에서 이 알을 사는 값(씨앗). 새싹이는 처음 받는 캐릭터라 팔지 않는다(0).
   /// 처음 4종은 싸게, 나중에 나온 종은 비싸게. 어려울수록 비싸다.
+  /// 알 값: 오래 걸리는(더 화려한) 아이일수록 비싸다. 처음 4종은 싸게.
   int get eggPrice {
     if (this == sprout) return 0;
-    const first = {'쉬움': 300, '보통': 500, '어려움': 800};
-    const later = {'쉬움': 1000, '보통': 1500, '어려움': 2500, '장기': 3000};
-    return (starter ? first : later)[difficulty] ?? 1000;
+    if (isLong) return (3000 * multiplier / 100).round() * 100;
+    final base = starter ? 300 : 1000;
+    return ((base * multiplier) / 50).round() * 50;
   }
 
-  /// 알에서 어른까지 필요한 기록 시간(햇살 1 = 기록 1분).
   int get hoursToAdult => (thresholds.last / 60).round();
 
   int? nextThreshold(int sunshine) {

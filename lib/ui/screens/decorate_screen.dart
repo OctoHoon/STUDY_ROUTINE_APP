@@ -146,18 +146,18 @@ class _DecorateScreenState extends State<DecorateScreen> {
 
   Future<void> _buyRoom(int id) async {
     final r = houseRoomById(id);
-    if (r.soon || c.roomOpen(id)) return;
+    if (r.soon || c.roomOpen(id) || houseNextRoom(c.state.rooms)?.id != id) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${r.name} 열기'),
-        content: Text('씨앗 ${r.price}개로 이 방을 열까요?\n지금 가진 씨앗 ${c.state.seeds}개'),
+        title: Text('${r.name} 붙이기'),
+        content: Text('씨앗 ${r.price}개로 집 옆에 ${r.name}을(를) 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(
             key: const Key('confirmRoom'),
             onPressed: c.state.seeds >= r.price ? () => Navigator.pop(ctx, true) : null,
-            child: const Text('열기'),
+            child: const Text('짓기'),
           ),
         ],
       ),
@@ -165,34 +165,40 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buyRoom(id)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${r.name}이(가) 열렸어요! 가구를 놓아 보세요.');
+      _snack('${r.name}이(가) 생겼어요! 가구를 놓아 보세요.');
     }
   }
 
-  Widget _roomList() => ListView(padding: const EdgeInsets.all(10), children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text('방을 열면 가구를 더 놓을 수 있고, 키웠던 친구들도 함께 살아요.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-        ),
-        for (final r in houseRooms)
+  Widget _roomList() {
+    final next = houseNextRoom(c.state.rooms);
+    return ListView(padding: const EdgeInsets.all(10), children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Text('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓고, 키웠던 친구들도 함께 살아요.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+      ),
+      for (final id in [startRoomId, ...houseBuildOrder])
+        if (houseRoomById(id) case final r)
           Card(
             key: Key('room-${r.id}'),
             color: const Color(0xFFFFFBF2),
             child: ListTile(
-              leading: Icon(c.roomOpen(r.id) ? Icons.meeting_room : Icons.lock_outline, color: inkColor),
+              leading: Icon(c.roomOpen(r.id) ? Icons.meeting_room : Icons.add_home_outlined, color: inkColor),
               title: Text(r.name),
               subtitle: Text(c.roomOpen(r.id)
-                  ? '열려 있어요'
+                  ? '있어요'
                   : r.soon
-                      ? '곧 열려요'
-                      : '씨앗 ${r.price}'),
-              trailing: c.roomOpen(r.id) || r.soon
-                  ? null
-                  : FilledButton(onPressed: () => _buyRoom(r.id), child: const Text('열기')),
+                      ? '곧 지을 수 있어요'
+                      : r.id == next?.id
+                          ? '씨앗 ${r.price}'
+                          : '앞의 방을 먼저 지어요'),
+              trailing: r.id == next?.id && !r.soon
+                  ? FilledButton(onPressed: () => _buyRoom(r.id), child: const Text('짓기'))
+                  : null,
             ),
           ),
-      ]);
+    ]);
+  }
 
   Future<void> _buy(FurnitureItem f) async {
     final ok = await showDialog<bool>(
@@ -275,7 +281,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   : sel == null
                   ? Center(
                       child: Text(switch (_tab) {
-                        ShopTab.rooms => '잠긴 방을 눌러도 열 수 있어요',
+                        ShopTab.rooms => '점선 자리를 눌러도 방을 붙일 수 있어요',
                         ShopTab.theme => '방을 먼저 고르고 벽지·바닥을 골라요',
                         ShopTab.snack => '간식을 누르면 바로 먹여 줘요',
                         ShopTab.egg => '집을 손가락으로 끌어 둘러볼 수 있어요',

@@ -1,185 +1,231 @@
-"""여러 방 집 바탕 그림을 만든다(위에서 본 네모 격자, 칸 32px).
-python3 tools/house/compose.py -> assets/house/house.png, lib 쪽 배치는 lib/domain/house.dart 와 숫자를 맞춘다."""
-import random, json, os
-from PIL import Image, ImageDraw
+"""리모델링 집 바탕 그림(위에서 본 네모 격자, 칸 32px, 앞벽 없이 트인 방).
+python3 tools/house/compose.py
+ -> assets/house/house_<k>.png  : 넓히기 k단계(거실 + ORDER 앞 k개 방)까지 지은 집. 안 지은 방 자리는 풀밭.
+ -> assets/house/shade_<k>.png  : 입체감 겹(벽 아래 바닥 그림자). 테마 위·가구 아래에 덮는다.
+ -> assets/house/sunbeam_<k>.png: 창문 햇빛(낮에만). 창문 그림은 앱이 assets/house/window.png 를 얹는다.
+ -> tools/house/layout.json     : compose_themes.py 가 쓰는 방·문 배치.
+숫자는 lib/domain/house.dart houseRooms·houseDoors·houseBuildOrder 와 같게 맞춘다."""
+import random, json, os, shutil
+from PIL import Image, ImageDraw, ImageFilter
 T=32
 WP=3            # 벽지 띠 높이(칸)
-# 방: id, 이름, 종류, 안쪽 왼쪽 위 칸 x, y, 가로, 세로(벽지 포함). lib/domain/house.dart houseRooms 와 같게.
-# 종류: wood 나무 바닥, bath 타일, kitchen 체크, gym 매트, green 유리 온실, yard 앞마당(벽지 없음).
-ROOMS=[(6,'거실','living',13,14,12,11),(4,'침실','wood',3,15,9,10),(2,'부엌','kitchen',26,14,9,11),
-       (1,'공부방','study',13,2,12,11),(5,'운동방','gym',2,3,10,11),(0,'욕실','bath',26,6,9,7),
-       (3,'온실','green',29,28,9,7),(7,'앞마당','yard',2,26,38,10)]
-YARD_CUT=(28,27,11,9)          # 마당 안 온실(벽 포함) 자리
-GARDEN=[(4,28,2,5),(7,28,2,5),(10,28,2,5)]   # 텃밭(못 지나감)
-PATHS=[(18,26,13,1),(18,27,2,1)]
+# 방: id, 이름, 종류, 안쪽 왼쪽 위 칸 x, y, 가로, 세로(벽지 포함).
+ROOMS=[(6,'거실','living',13,14,12,11),(4,'침실','bed',26,14,9,11),(2,'부엌','kitchen',3,14,9,11),
+       (1,'공부방','study',13,2,12,11),(5,'운동방','gym',3,3,9,10),(0,'욕실','bath',26,6,9,7)]
+ORDER=[4,2,1]   # 넓히는 순서(운동방·욕실은 준비 중)
+START=6
 # 문: 두 방, 문 칸 왼쪽 위 x, y, 가로, 세로. 세로 벽 문은 1×2, 가로 벽 문은 2×(1+아래 방 벽지).
-DOORS=[(4,6,12,21,1,2),(6,2,25,20,1,2),(1,6,23,13,2,1+WP),(5,1,12,10,1,2),(1,0,25,10,1,2),
-       (6,7,18,25,2,1),(7,3,29,27,2,1+WP)]
+DOORS=[(6,4,25,20,1,2),(2,6,12,20,1,2),(1,6,23,13,2,1+WP),(5,1,12,9,1,2),(1,0,25,9,1,2)]
+FRONT=(18,25)   # 현관 계단(거실 앞 2칸)
 COLS_T,ROWS_T=42,38
 W=COLS_T*T; H=ROWS_T*T
 HERE=os.path.dirname(os.path.abspath(__file__))
 OUT=os.path.join(HERE,'..','..','assets','house')
-rnd=random.Random(7)
 def hx(s): s=s.lstrip('#'); return tuple(int(s[i:i+2],16) for i in (0,2,4))+(255,)
+OUTL=hx('#2a1712')
 FL=[hx('#c08050'),hx('#b8784a'),hx('#c98a55'),hx('#b2724a')]
 SEAM=hx('#7a4a2e'); FLHI=hx('#d79c64'); FLSH=hx('#a0663f')
-WOOD=[hx('#5e392a'),hx('#5b3527'),hx('#552f23')]; WOODD=hx('#43231c'); WOODL=hx('#74452e'); OUTL=hx('#251011')
-PAPERS=[ [hx('#f6e2bd'),hx('#e5aaa4'),hx('#c2c18d')], [hx('#f4e6c8'),hx('#a9c7cf'),hx('#e9c98f')], [hx('#f3e3c4'),hx('#c9b3d9'),hx('#9fc3a8')] ]
-img=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(img)
-px=img.load()
-def floor(x0,y0,w,h,tint=0):
-    # 가로 널빤지: 높이 6px, 길이 들쑥날쑥
-    y=y0
-    while y<y0+h:
-        ph=min(14,y0+h-y); x=x0-rnd.randint(0,80)
-        while x<x0+w:
-            L=rnd.randint(60,120); c=rnd.choice(FL)
-            for yy in range(y,y+ph):
-                for xx in range(max(x,x0),min(x+L,x0+w)):
-                    cc=c
-                    if yy<=y+1: cc=FLHI if yy==y else c
-                    if yy>=y+ph-3: cc=FLSH
-                    px[xx,yy]=cc
-            # 나뭇결 몇 줄
-            for _ in range(rnd.randint(2,5)):
-                gy=y+rnd.randint(3,ph-5) if ph>8 else y; gx=x+rnd.randint(4,max(5,L-20)); gl=rnd.randint(8,22)
-                for xx in range(max(gx,x0),min(gx+gl,x0+w,x+L-1)): px[xx,gy]=FLSH
-            if x+L<x0+w and x+L>=x0:
-                for yy in range(y,y+ph): px[x+L-1,yy]=SEAM
-            x+=L
-        for xx in range(x0,x0+w): px[xx,y+ph-1]=SEAM if rnd.random()<0.85 else FLSH
-        y+=ph
-def wood(x0,y0,w,h,vertical=False):
-    for yy in range(y0,y0+h):
-        for xx in range(x0,x0+w):
-            k=(xx-x0) if vertical else (yy-y0)
-            c=WOOD[(k//9)%3]
-            if rnd.random()<0.03: c=WOODD
-            px[xx,yy]=c
-    d.rectangle((x0,y0,x0+w-1,y0+h-1),outline=OUTL,width=2)
-    if w>4 and h>4:
-        d.rectangle((x0+2,y0+2,x0+w-3,y0+3),fill=WOODL)
-def paper(x0,y0,w,h,pal):
-    base,s1,s2=pal
-    for xx in range(x0,x0+w):
-        m=(xx-x0)%24
-        c=base if m<12 else (s1 if m<18 else (s2 if m<22 else base))
+CAP=hx('#f1e4c8'); CAP2=hx('#e4d3b0'); CAPHI=hx('#fff6e2'); CAPSH=hx('#c7b08a')
+TRIM=hx('#8a5634'); TRIMD=hx('#5e3826'); TRIML=hx('#b07444')
+PAL={'living':[hx('#f7e7c6'),hx('#e9c48f'),hx('#c98b5e')],
+     'bed':[hx('#f5e2d6'),hx('#e7b3b0'),hx('#c97f86')],
+     'kitchen':[hx('#eef0d6'),hx('#bcd39a'),hx('#e19b6b')],
+     'study':[hx('#e6eef0'),hx('#a9c7cf'),hx('#6f97a8')],
+     'gym':[hx('#eaf0dc'),hx('#9fc3a8'),hx('#5f9479')],
+     'bath':[hx('#eef6f6'),hx('#a9d3d8'),hx('#ffffff')]}
+
+def build(k):
+    rnd=random.Random(7)
+    open_ids={START,*ORDER[:k]}
+    rooms=[r for r in ROOMS if r[0] in open_ids]
+    img=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(img); px=img.load()
+
+    def floor(x0,y0,w,h):
+        y=y0
+        while y<y0+h:
+            ph=min(14,y0+h-y); x=x0-rnd.randint(0,80)
+            while x<x0+w:
+                L=rnd.randint(60,120); c=rnd.choice(FL)
+                for yy in range(y,y+ph):
+                    for xx in range(max(x,x0),min(x+L,x0+w)):
+                        cc=c
+                        if yy==y: cc=FLHI
+                        if yy>=y+ph-3: cc=FLSH
+                        px[xx,yy]=cc
+                for _ in range(rnd.randint(2,5)):
+                    gy=y+rnd.randint(3,ph-5) if ph>8 else y; gx=x+rnd.randint(4,max(5,L-20)); gl=rnd.randint(8,22)
+                    for xx in range(max(gx,x0),min(gx+gl,x0+w,x+L-1)): px[xx,gy]=FLSH
+                if x0<=x+L-1<x0+w:
+                    for yy in range(y,y+ph): px[x+L-1,yy]=SEAM
+                x+=L
+            for xx in range(x0,x0+w): px[xx,y+ph-1]=SEAM if rnd.random()<0.85 else FLSH
+            y+=ph
+    def tiles(x0,y0,w,h,a,b,s=16,check=False,grout=None):
         for yy in range(y0,y0+h):
-            cc=c
-            px[xx,yy]=cc
-    # 작은 꽃무늬
-    for yy in range(y0+20,y0+h-16,24):
-        for xx in range(x0+6+((yy//24)%2)*12,x0+w-4,24):
-            for dx,dy in ((0,0),(1,0),(-1,0),(0,1),(0,-1),(2,0),(-2,0),(0,2),(0,-2)):
-                px[xx+dx,yy+dy]=s1 if (dx or dy) else s2
-    # 위 몰딩·아래 걸레받이
-    d.rectangle((x0,y0,x0+w-1,y0+5),fill=WOODL); d.rectangle((x0,y0+6,x0+w-1,y0+7),fill=WOODD)
-    d.rectangle((x0,y0+h-8,x0+w-1,y0+h-1),fill=WOOD[0]); d.rectangle((x0,y0+h-8,x0+w-1,y0+h-7),fill=WOODL); d.rectangle((x0,y0+h-2,x0+w-1,y0+h-1),fill=WOODD)
-window=Image.open(os.path.join(HERE,'window.png')).convert('RGBA')
-def grass(x0,y0,w,h):
-    G=[hx('#7fb069'),hx('#76a862'),hx('#86b870')]
-    for yy in range(y0,y0+h):
-        for xx in range(x0,x0+w):
-            px[xx,yy]=G[((xx//8)+(yy//8)*3+rnd.randint(0,1))%3] if rnd.random()<0.97 else hx('#5e8f4b')
-def stones(x0,y0,w,h):
-    for yy in range(y0,y0+h,16):
-        for xx in range(x0,x0+w,16):
-            c=rnd.choice([hx('#d9cdb4'),hx('#cfc2a6'),hx('#e3d8c0')])
-            d.rectangle((xx+1,yy+1,xx+14,yy+14),fill=c,outline=hx('#9c8f78'))
-def tiles(x0,y0,w,h,a,b,s=16,check=False,grout=None):
-    for yy in range(y0,y0+h):
-        for xx in range(x0,x0+w):
-            i=((xx-x0)//s+(yy-y0)//s)%2
-            c=(a if i==0 else b) if check else a
-            if grout and ((xx-x0)%s==0 or (yy-y0)%s==0): c=grout
-            px[xx,yy]=c
-def greenfloor(x0,y0,w,h):
-    grass(x0,y0,w,h)
-    for yy in range(y0+16,y0+h-16,48):
-        for xx in range(x0+16+((yy//48)%2)*24,x0+w-24,48):
-            d.ellipse((xx,yy,xx+26,yy+18),fill=hx('#d9cdb4'),outline=hx('#9c8f78'))
-FLOORS={'bath':lambda x,y,w,h:tiles(x,y,w,h,hx('#dff1f4'),None,s=20,grout=hx('#a9cdd6')),
- 'kitchen':lambda x,y,w,h:tiles(x,y,w,h,hx('#f6ead2'),hx('#d9785f'),s=20,check=True),
- 'gym':lambda x,y,w,h:tiles(x,y,w,h,hx('#6f8f86'),hx('#64847b'),s=32,check=True,grout=hx('#4c665f')),
- 'green':greenfloor}
-PAL={'bath':[hx('#eef4f2'),hx('#a9d3d8'),hx('#ffffff')],'study':PAPERS[1],'kitchen':[hx('#f7ecd0'),hx('#e7b878'),hx('#d98b6a')],
-     'wood':PAPERS[0],'gym':PAPERS[2],'living':[hx('#fbe9c7'),hx('#f2b66d'),hx('#9cc59a')]}
-def glasswall(x0,y0,w,h):
-    for yy in range(y0,y0+h):
-        for xx in range(x0,x0+w):
-            px[xx,yy]=hx('#cfeee6') if (xx-x0)%32>2 and (yy-y0)%32>2 else hx('#6f9e8c')
-    d.rectangle((x0,y0+h-8,x0+w-1,y0+h-1),fill=hx('#6f9e8c'))
-def shade(x0,y0,w):
-    for xx in range(x0,x0+w):
-        for k,a in ((0,70),(1,60),(2,45),(3,30),(4,18)):
-            yy=y0+k; p=px[xx,yy]; px[xx,yy]=(p[0]*(255-a)//255,p[1]*(255-a)//255,p[2]*(255-a)//255,255)
-# 바탕은 풀밭, 방마다 둘레 1칸을 벽으로 세운 뒤 방을 판다.
-grass(0,0,W,H)
-for rid,name,kind,rx,ry,rw,rh in ROOMS:
-    if kind=='yard': continue
-    for yy in range((ry-1)*T,(ry+rh+1)*T,T): wood((rx-1)*T,yy,(rw+2)*T,T)
-for x,y,w,h in PATHS: stones(x*T,y*T,w*T,h*T)
-SOIL=hx('#8a5a3a'); SOILD=hx('#6e4429'); LEAF=hx('#4f9a3c'); LEAF2=hx('#7cc85a')
-for gx,gy,gw,gh in GARDEN:
-    x0,y0=gx*T+4,gy*T+4
-    d.rectangle((x0,y0,x0+gw*T-9,y0+gh*T-9),fill=SOIL,outline=SOILD,width=3)
-    for yy in range(y0+14,y0+gh*T-14,24):
-        for xx in (x0+14,x0+gw*T-24):
-            d.ellipse((xx-6,yy-4,xx,yy+2),fill=LEAF); d.ellipse((xx,yy-4,xx+6,yy+2),fill=LEAF2); d.line((xx,yy,xx,yy+6),fill=LEAF)
-FENCE=hx('#fff1d6'); FENCE2=hx('#f3e2c0')
-def fence_h(x0,x1,y):
-    d.rectangle((x0,y+8,x1,y+12),fill=FENCE2,outline=OUTL)
-    for xx in range(x0,x1+1,24): d.rectangle((xx,y,xx+7,y+22),fill=FENCE,outline=OUTL)
-def fence_v(x,y0,y1):
-    d.rectangle((x+12,y0,x+16,y1),fill=FENCE2,outline=OUTL)
-    for yy in range(y0,y1+1,24): d.rectangle((x+10,yy,x+18,yy+12),fill=FENCE,outline=OUTL)
-fence_h(1*T+10,40*T+18,36*T+2); fence_v(1*T,26*T,36*T+12); fence_v(40*T,26*T,36*T+12)
-rooms=[]
-for rid,name,kind,rx,ry,rw,rh in ROOMS:
-    x0,y0=rx*T,ry*T
-    r=dict(id=rid,name=name,kind=kind,x=rx,y=ry,w=rw,h=rh)
-    if kind=='yard':
-        r['wall']=0; r['cut']=list(YARD_CUT); rooms.append(r); continue
-    if kind=='green': glasswall(x0,y0,rw*T,WP*T)
-    else: paper(x0,y0,rw*T,WP*T,PAL[kind])
-    FLOORS.get(kind,floor)(x0,y0+WP*T,rw*T,(rh-WP)*T)
-    shade(x0,y0+WP*T,rw*T)
-    # 위쪽 벽 너머가 다른 방이면 안쪽 벽이라 창문·햇빛이 없다.
-    outer=not any(k2 not in ('yard',) and ry2<=ry-2<ry2+rh2 and not (rx+rw<=rx2 or rx2+rw2<=rx) for _,_,k2,rx2,ry2,rw2,rh2 in ROOMS if (rx2,ry2)!=(rx,ry))
-    r['window']=outer and kind!='green'
-    if r['window']:
-        n=1 if rw<10 else 2
-        for i in range(n):
-            wx=rw//2 if n==1 else (rw//4 if i==0 else rw-rw//4-1)
-            img.alpha_composite(window,(x0+wx*T-window.width//2+T//2,y0+22))
-            for k in range(52):
-                for xx in range(x0+wx*T-16-k//2,x0+wx*T+48+k//2):
-                    yy=y0+WP*T+3+k
-                    if x0<=xx<x0+rw*T and (k+xx)%2==0 and yy<y0+rh*T:
-                        p=px[xx,yy]; px[xx,yy]=(min(255,p[0]+14),min(255,p[1]+12),min(255,p[2]+6),255)
-    d.rectangle((x0-1,y0-1,x0+rw*T,y0+rh*T),outline=OUTL)
-    r['wall']=WP; rooms.append(r)
-doors=[]
-for a,b,dx,dy,dw,dh in DOORS:
-    x,y=dx*T,dy*T
-    floor(x,y,dw*T,dh*T)
-    if dw==1:
-        d.rectangle((x,y-3,x+T-1,y-1),fill=OUTL)
-    else:
-        d.rectangle((x-6,y,x-1,y+dh*T-1),fill=WOODL); d.rectangle((x+dw*T,y,x+dw*T+5,y+dh*T-1),fill=WOODL)
-        d.rectangle((x-7,y,x-6,y+dh*T-1),fill=OUTL); d.rectangle((x+dw*T+5,y,x+dw*T+6,y+dh*T-1),fill=OUTL)
-        if dh>1:
-            for k,al in ((0,80),(1,60),(2,40),(3,20)):
+            for xx in range(x0,x0+w):
+                i=((xx-x0)//s+(yy-y0)//s)%2
+                c=(a if i==0 else b) if check else a
+                if grout and ((xx-x0)%s==0 or (yy-y0)%s==0): c=grout
+                px[xx,yy]=c
+    FLOORS={'bath':lambda x,y,w,h:tiles(x,y,w,h,hx('#dff1f4'),None,s=20,grout=hx('#a9cdd6')),
+            'kitchen':lambda x,y,w,h:tiles(x,y,w,h,hx('#f6ead2'),hx('#d9b48a'),s=32,check=True,grout=hx('#c49a70')),
+            'gym':lambda x,y,w,h:tiles(x,y,w,h,hx('#6f8f86'),hx('#64847b'),s=32,check=True,grout=hx('#4c665f'))}
+    def paper(x0,y0,w,h,pal):
+        base,s1,s2=pal
+        # 바탕 + 작은 마름모 무늬(위 두 칸), 아래 한 칸은 나무 징두리
+        d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=base)
+        for yy in range(y0+14,y0+h-T-6,16):
+            for xx in range(x0+8+((yy-y0)//16%2)*8,x0+w-4,16):
+                for dx,dy in ((0,-2),(-2,0),(2,0),(0,2)): px[xx+dx,yy+dy]=s1
+                px[xx,yy]=s2
+        wy=y0+h-T+2
+        d.rectangle((x0,wy,x0+w-1,y0+h-1),fill=TRIML)
+        for xx in range(x0,x0+w,16): d.line((xx,wy+4,xx,y0+h-6),fill=TRIM)
+        d.rectangle((x0,wy,x0+w-1,wy+3),fill=TRIM); d.line((x0,wy,x0+w-1,wy),fill=TRIMD)
+        d.rectangle((x0,y0+h-5,x0+w-1,y0+h-1),fill=TRIMD)
+        # 천장 쪽 몰딩
+        d.rectangle((x0,y0,x0+w-1,y0+3),fill=s2); d.line((x0,y0+4,x0+w-1,y0+4),fill=TRIMD)
+
+    # 1) 풀밭
+    G=[hx('#7aad5f'),hx('#84b869'),hx('#8ec273')]
+    gr=random.Random(3)
+    # 낮은 해상도 무작위 얼룩을 키워서 풀 덩어리 느낌
+    n=Image.new('L',(W//32+2,H//32+2)); npx=n.load()
+    for yy in range(n.height):
+        for xx in range(n.width): npx[xx,yy]=gr.randint(0,255)
+    n=n.resize((W+64,H+64),Image.BICUBIC)
+    npx=n.load()
+    for yy in range(H):
+        for xx in range(W):
+            v=npx[xx+16,yy+16]+((xx*31+yy*17)%7-3)*6
+            px[xx,yy]=G[0] if v<105 else (G[1] if v<165 else G[2])
+    for _ in range(900):
+        x=rnd.randrange(4,W-4); y=rnd.randrange(4,H-4)
+        c=hx('#6a9f52') if rnd.random()<0.8 else hx('#a7d38a')
+        d.line((x,y,x-2,y-4),fill=c); d.line((x,y,x+2,y-5),fill=c)
+    for _ in range(70):
+        x=rnd.randrange(8,W-8); y=rnd.randrange(8,H-8)
+        c=rnd.choice([hx('#fff4d6'),hx('#ffd36b'),hx('#f4a6b8')])
+        for dx,dy in ((0,-2),(-2,0),(2,0),(0,2)): d.rectangle((x+dx,y+dy,x+dx+1,y+dy+1),fill=c)
+        d.rectangle((x,y,x+1,y+1),fill=hx('#e98a3a'))
+
+    inside=set()
+    for rid,_,_,rx,ry,rw,rh in rooms:
+        for x in range(rx,rx+rw):
+            for y in range(ry,ry+rh): inside.add((x,y))
+    doors=[dd for dd in DOORS if dd[0] in open_ids and dd[1] in open_ids]
+    for a,b,dx,dy,dw,dh in doors:
+        for x in range(dx,dx+dw):
+            for y in range(dy,dy+dh): inside.add((x,y))
+    # 앞(아래)이 바깥인 칸 = 트인 앞면. 그 밖의 둘레는 벽 칸.
+    walls=set(); front=set()
+    for rid,_,_,rx,ry,rw,rh in rooms:
+        for x in range(rx-1,rx+rw+1):
+            for y in range(ry-1,ry+rh+1):
+                if (x,y) in inside: continue
+                if y==ry+rh: front.add((x,y))
+                else: walls.add((x,y))
+    front-=walls
+    # 그림자·햇빛 겹
+    sh=Image.new('RGBA',(W,H),(0,0,0,0)); sd=ImageDraw.Draw(sh)
+    li=Image.new('RGBA',(W,H),(0,0,0,0)); ld=ImageDraw.Draw(li)
+
+    # 2) 방: 벽지 + 바닥
+    layout_rooms=[]
+    for rid,name,kind,rx,ry,rw,rh in ROOMS:
+        layout_rooms.append(dict(id=rid,name=name,kind=kind,x=rx,y=ry,w=rw,h=rh))
+    for rid,name,kind,rx,ry,rw,rh in rooms:
+        x0,y0=rx*T,ry*T
+        paper(x0,y0,rw*T,WP*T,PAL[kind])
+        FLOORS.get(kind,floor)(x0,y0+WP*T,rw*T,(rh-WP)*T)
+        fy=y0+WP*T
+        sd.rectangle((x0,fy,x0+rw*T,fy+10),fill=(30,10,0,70))
+        sd.rectangle((x0,fy,x0+14,y0+rh*T),fill=(30,10,0,60))
+        # 위가 바깥이면 창문 자리(앱이 창문을 얹음) 아래로 햇빛
+        if not any((x,ry-2) in inside for x in range(rx,rx+rw)):
+            n=1 if rw<10 else 2
+            for i in range(n):
+                wx=rw//2 if n==1 else (rw//4 if i==0 else rw-rw//4-1)
+                cx=x0+wx*T+T//2
+                ld.polygon([(cx-22,fy),(cx+22,fy),(cx+62,fy+4*T),(cx-4,fy+4*T)],fill=(255,240,190,46))
+    # 3) 문: 바닥을 잇고, 벽지를 뚫은 문은 양옆 나무 문틀
+    for a,b,dx,dy,dw,dh in doors:
+        x,y=dx*T,dy*T
+        floor(x,y,dw*T,dh*T)
+        if dw==1:
+            d.rectangle((x,y-4,x+T-1,y-1),fill=TRIMD); d.rectangle((x,y+dh*T,x+T-1,y+dh*T+3),fill=TRIMD)
+        else:
+            for ex in (x-6,x+dw*T):
+                d.rectangle((ex,y,ex+5,y+dh*T-1),fill=TRIML,outline=TRIMD)
+            for kk,al in ((0,80),(1,60),(2,40),(3,20)):
                 for xx in range(x,x+dw*T):
-                    for yy in range(y+k*8,y+k*8+8):
+                    for yy in range(y+kk*8,y+kk*8+8):
                         p=px[xx,yy]; px[xx,yy]=(p[0]*(255-al)//255,p[1]*(255-al)//255,p[2]*(255-al)//255,255)
-    doors.append(dict(a=a,b=b,x=dx,y=dy,w=dw,h=dh))
-# 현관(거실↔앞마당) 앞 발판.
-FRONT=(18,25)
-fx,fy=FRONT[0]*T,FRONT[1]*T
-d.rectangle((fx+6,fy+T+4,fx+2*T-7,fy+T+24),fill=hx('#c0583e'),outline=OUTL)
-for xx in range(fx+10,fx+2*T-10,6): d.line((xx,fy+T+7,xx,fy+T+21),fill=hx('#e07a5a'))
-os.makedirs(OUT,exist_ok=True)
-img.save(os.path.join(OUT,'house.png'))
-json.dump(dict(tile=T,w=COLS_T,h=ROWS_T,rooms=rooms,doors=doors,wall=WP,front=FRONT,garden=GARDEN),open(os.path.join(HERE,'layout.json'),'w'),indent=1,ensure_ascii=False)
-print(W,H,len(rooms),len(doors))
+    # 4) 벽 윗면: 크림색 돌 띠(칸마다 마디), 바깥쪽은 진한 테두리
+    def capcell(x,y):
+        X,Y=x*T,y*T
+        d.rectangle((X,Y,X+T-1,Y+T-1),fill=CAP)
+        d.rectangle((X,Y+T-7,X+T-1,Y+T-1),fill=CAP2)
+        d.line((X,Y+1,X+T-1,Y+1),fill=CAPHI); d.line((X,Y+2,X+T-1,Y+2),fill=CAPHI)
+        if (x+y)%2==0: d.line((X+T//2,Y+3,X+T//2,Y+T-8),fill=CAPSH)
+        else: d.line((X+4,Y+T//2,X+T-5,Y+T//2),fill=CAPSH)
+    for (x,y) in walls: capcell(x,y)
+    for (x,y) in walls:
+        X,Y=x*T,y*T
+        for (nx,ny),seg in (((x,y-1),(X,Y,X+T-1,Y+1)),((x,y+1),(X,Y+T-2,X+T-1,Y+T-1)),((x-1,y),(X,Y,X+1,Y+T-1)),((x+1,y),(X+T-2,Y,X+T-1,Y+T-1))):
+            if (nx,ny) not in walls: d.rectangle(seg,fill=OUTL)
+    # 5) 트인 앞면: 나무 문지방 + 돌 기초(현관은 계단)
+    STONE=[hx('#b9b2a6'),hx('#a8a194'),hx('#c6bfb2')]
+    for (x,y) in sorted(front):
+        X,Y=x*T,y*T
+        if (x,y) in ((FRONT[0],FRONT[1]),(FRONT[0]+1,FRONT[1])): continue
+        d.rectangle((X,Y,X+T-1,Y+9),fill=TRIML); d.line((X,Y,X+T-1,Y),fill=TRIMD); d.line((X,Y+9,X+T-1,Y+9),fill=TRIMD)
+        d.line((X,Y+2,X+T-1,Y+2),fill=hx('#c98a55'))
+        for sx in range(0,T,16):
+            c=STONE[(x*2+sx//16)%3]
+            d.rectangle((X+sx,Y+10,X+sx+15,Y+21),fill=c,outline=hx('#6f675c'))
+        sd.rectangle((X,Y+22,X+T-1,Y+28),fill=(20,30,10,70))
+        if (x-1,y) not in front: d.line((X,Y,X,Y+21),fill=OUTL)
+        if (x+1,y) not in front: d.line((X+T-1,Y,X+T-1,Y+21),fill=OUTL)
+    fx,fy=FRONT[0]*T,FRONT[1]*T
+    if START in open_ids:
+        for i,(c,hh) in enumerate(((hx('#d8cdb8'),11),(hx('#c4b89f'),11),(hx('#b3a68b'),10))):
+            yy=fy+i*11
+            d.rectangle((fx-4-i*3,yy,fx+2*T+3+i*3,yy+hh),fill=c,outline=hx('#6f675c'))
+            d.line((fx-3-i*3,yy+1,fx+2*T+2+i*3,yy+1),fill=hx('#efe6d4'))
+        for px0 in (fx-14,fx+2*T+4):
+            d.rectangle((px0,fy-30,px0+9,fy+12),fill=TRIML,outline=OUTL)
+            d.rectangle((px0-1,fy-34,px0+10,fy-29),fill=TRIM,outline=OUTL)
+        sd.rectangle((fx-12,fy+33,fx+2*T+12,fy+40),fill=(20,30,10,60))
+        # 디딤돌 길
+        for i,(ox,oy) in enumerate(((4,48),(34,62),(8,90),(30,112),(10,140),(28,170))):
+            ex,ey=fx+ox,fy+oy
+            d.ellipse((ex,ey,ex+26,ey+16),fill=hx('#d9cdb4'),outline=hx('#8c806b'))
+            d.arc((ex+3,ey+2,ex+23,ey+12),200,330,fill=hx('#f2ead8'))
+    # 6) 현관 양옆 덤불
+    BUSH=[hx('#4f8f3e'),hx('#62a64a'),hx('#7cc05c')]
+    xs=[r[3] for r in rooms]; xe=[r[3]+r[5] for r in rooms]
+    bl=(min(xs)-1)*T; br=(max(xe)+1)*T
+    by=(FRONT[1]+1)*T
+    def bush(cx,cy,s):
+        d.ellipse((cx-s,cy-s*0.8,cx+s,cy+s*0.8),fill=BUSH[0],outline=OUTL,width=2)
+        d.ellipse((cx-s*0.75,cy-s*0.75,cx+s*0.45,cy+s*0.25),fill=BUSH[1])
+        d.ellipse((cx-s*0.5,cy-s*0.62,cx+s*0.05,cy-s*0.2),fill=BUSH[2])
+    for cx,s in ((bl+18,22),(bl+58,16),(fx-56,16),(fx+2*T+56,16),(br-58,16),(br-18,22)):
+        sd.ellipse((cx-s,by+s*0.5,cx+s,by+s*1.1),fill=(20,30,10,60))
+        bush(cx,by+4,s)
+
+    img.alpha_composite(Image.new('RGBA',(W,H),(0,0,0,0)))
+    shade=sh.filter(ImageFilter.GaussianBlur(4))
+    beam=li.filter(ImageFilter.GaussianBlur(3))
+    img.save(os.path.join(OUT,f'house_{k}.png'),optimize=True)
+    shade.save(os.path.join(OUT,f'shade_{k}.png'),optimize=True)
+    beam.save(os.path.join(OUT,f'sunbeam_{k}.png'),optimize=True)
+    return layout_rooms
+
+for k in range(len(ORDER)+1):
+    lr=build(k)
+    print('stage',k,os.path.getsize(os.path.join(OUT,f'house_{k}.png'))//1024,'KB')
+shutil.copy(os.path.join(HERE,'window.png'),os.path.join(OUT,'window.png'))
+json.dump(dict(tile=T,w=COLS_T,h=ROWS_T,rooms=lr,doors=[dict(a=a,b=b,x=x,y=y,w=w,h=h) for a,b,x,y,w,h in DOORS],
+               wall=WP,front=FRONT,order=ORDER),open(os.path.join(HERE,'layout.json'),'w'),indent=1,ensure_ascii=False)

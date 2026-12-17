@@ -215,39 +215,53 @@ void main() {
 
     // 기본 침대(20,23)~(23,24)와 겹치는 자리는 안 된다.
     expect(await c.place('bed_cloud', 20, 23), isFalse);
-    // 아직 안 연 방(공부방)도 안 된다.
+    // 아직 안 지은 방(공부방)도 안 된다.
     expect(await c.place('bed_cloud', 16, 6), isFalse);
     // 문 앞(13,21)도 막지 않는다.
     expect(await c.place('bed_cloud', 13, 21), isFalse);
-    // 텃밭이 있는 앞마당은 아직 안 열렸다.
-    expect(await c.place('bed_cloud', 20, 29), isFalse);
     await c.putAway('bed_quilt');
     expect(await c.place('bed_cloud', 20, 23), isTrue);
     // 러그는 가구와 겹쳐도 된다(바닥에 깔림).
     expect(await c.place('rug_round', 20, 23), isTrue);
     expect(await c.rotate('treadmill'), isTrue);
 
-    // 방 열기: 씨앗이 모자라면 안 되고, 준비 중인 방은 못 연다.
-    expect(await c.buyRoom(1), isFalse);
+    // 방 붙이기: 정해진 순서(침실 → 부엌 → 공부방)로만, 씨앗이 모자라면 안 된다.
+    expect(houseNextRoom(c.state.rooms)?.id, 4);
+    expect(await c.buyRoom(4), isFalse);
     c.state.seeds = 3000;
-    expect(await c.buyRoom(1), isTrue);
-    expect(c.state.seeds, 1500);
-    expect(await c.place('bed_cloud', 16, 6), isTrue);
-    // 열린 두 방 사이 문으로 걸어갈 수 있다.
-    final path = c.houseMap.path((19, 18), (16, 8));
-    expect(path, isNotNull);
-    // 앞마당을 열면 현관으로 나가 마당에서 놀 수 있고, 텃밭에는 못 놓는다.
-    c.state.seeds = 1000;
-    expect(await c.buyRoom(yardRoomId), isTrue);
-    expect(c.houseMap.path((19, 18), (25, 30)), isNotNull);
-    expect(await c.place('plant', 4, 28), isFalse);
-    expect(await c.place('plant', 20, 30), isTrue);
+    expect(await c.buyRoom(1), isFalse); // 공부방은 아직 차례가 아님
+    expect(await c.buyRoom(4), isTrue);
+    expect(c.state.seeds, 2000);
+    expect(houseNextRoom(c.state.rooms)?.id, 2);
+    expect(houseStageOf(c.state.rooms), 1);
+    expect(await c.place('bed_canopy', 28, 20), isFalse); // 안 산 가구
+    expect(await c.place('bookshelf', 28, 20), isTrue);
+    // 거실과 새 침실 사이 문으로 걸어갈 수 있다.
+    expect(c.houseMap.path((19, 18), (30, 21)), isNotNull);
 
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.owned, contains('bed_cloud'));
     expect(again.house.map((p) => p.itemId), contains('bed_cloud'));
     expect(again.house.firstWhere((p) => p.itemId == 'treadmill').flipped, isTrue);
-    expect(again.rooms, {startRoomId, 1, yardRoomId});
+    expect(again.rooms, {startRoomId, 4});
+  });
+
+  test('예전 집 저장본: 연 방 수만큼 순서대로 붙이고, 넘친 방 값은 돌려주고, 못 놓는 가구는 넣는다', () async {
+    final old = AppState.fromJsonString(c.state.toJsonString());
+    old.owned.remove('remodelInit');
+    old.rooms.addAll({1, 5, 0, oldYardRoomId});
+    old.seeds = 0;
+    old.house.add(HousePlacement(itemId: 'bookshelf', x: 5, y: 15)); // 예전 침실 자리 벽지 줄
+    final st = MemoryStorage();
+    await st.save(old);
+    final c2 = AppController(storage: st, clock: () => now);
+    await c2.load();
+    expect(c2.state.rooms, {startRoomId, 4, 2, 1});
+    // 4개 중 3개만 지어 주고, 가장 비싼 운동방(2500) 값을 돌려준다.
+    expect(c2.state.seeds, 2500);
+    expect(c2.state.house.where((p) => p.itemId == 'bookshelf' && p.x == 5), isEmpty);
+    await c2.load();
+    expect(c2.state.seeds, 2500); // 한 번만
   });
 
   test('집 가구 돌리기: 책상은 앞·뒤만, 책장은 네 방향, 침대는 세로로도 놓인다', () async {

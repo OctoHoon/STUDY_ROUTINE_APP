@@ -105,6 +105,7 @@ class AppController extends ChangeNotifier {
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
     _hangFirstMotto();
     _makeTrophyWall();
+    _remodelHouse();
     _fillHallStart();
     notifyListeners();
   }
@@ -826,6 +827,33 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// 예전 집(여러 방을 골라 열던 집)을 리모델링 집으로 옮긴다(한 번만).
+  /// 열었던 방 수만큼 정해진 순서로 방을 붙이고, 넘치는 방 값은 돌려준다. 새 자리에 못 놓이는 가구는 넣어 둔다.
+  void _remodelHouse() {
+    if (state.owned.contains('remodelInit')) return;
+    state.owned.add('remodelInit');
+    const oldPrice = {4: 1000, 2: 2000, 1: 1500, 5: 2500, 0: 1200, 3: 1800, 7: 800};
+    final had = state.rooms.where((id) => id != startRoomId).toList()..sort((a, b) => oldPrice[a]!.compareTo(oldPrice[b]!));
+    final built = houseBuildOrder.where((id) => !houseRoomById(id).soon).toList();
+    final n = math.min(had.length, built.length);
+    for (final id in had.skip(n)) {
+      state.seeds += oldPrice[id] ?? 0;
+    }
+    state.rooms
+      ..clear()
+      ..add(startRoomId)
+      ..addAll(built.take(n));
+    state.roomThemes.removeWhere((id, _) => !state.rooms.contains(id));
+    state.wall.removeWhere((slot, _) => houseWallSlotById(slot) == null || !state.rooms.contains(houseWallSlotById(slot)!.room));
+    final kept = <HousePlacement>[];
+    for (final p in state.house) {
+      if (HouseMap(state.rooms, kept).canPlace(p)) kept.add(p);
+    }
+    state.house
+      ..clear()
+      ..addAll(kept);
+  }
+
   /// 걸려 있는 가훈 액자가 있나.
   bool get mottoHung => state.wall.values.any((v) => wallItemById(v)?.motto ?? false);
 
@@ -1085,10 +1113,10 @@ class AppController extends ChangeNotifier {
             (s, s.stageFor((e.value['sun'] as int?) ?? 0)),
       ];
 
-  /// 방을 연다(씨앗). 준비 중인 방은 못 연다.
+  /// 다음 방을 붙인다(씨앗). 정해진 순서대로만, 준비 중인 방은 못 붙인다.
   Future<bool> buyRoom(int id) async {
     final r = houseRoomById(id);
-    if (r.soon || roomOpen(id) || state.seeds < r.price) return false;
+    if (r.soon || roomOpen(id) || state.seeds < r.price || houseNextRoom(state.rooms)?.id != id) return false;
     state.seeds -= r.price;
     state.rooms.add(id);
     await _commit();

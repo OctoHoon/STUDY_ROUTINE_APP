@@ -51,13 +51,7 @@ for th,(fl,wl,trim,mode) in THEMES.items():
                     img.alpha_composite(rnd.choice(Wt) if len(Wt)>1 and tx%3==0 else Wt[0],((x+tx)*T,(y+k)*T))
         floor(x,y+WP,w,h-WP)
         dark(img,x*T,(y+WP)*T,w*T,(70,60,45,30,18))
-        n=(1 if w<10 else 2) if r.get('window') else 0
-        for i in range(n):
-            wx=w//2 if n==1 else (w//4 if i==0 else w-w//4-1)
-            img.alpha_composite(win,(x*T+wx*T-win.width//2+T//2,y*T+22))
-    for dd in L['doors']:
-        if 7 in (dd['a'],dd['b']) or 3 in (dd['a'],dd['b']): continue
-        floor(dd['x'],dd['y'],dd['w'],dd['h'])
+        # 창문은 앱이 얹고, 벽지를 뚫는 문 통로는 앱이 이 그림의 바닥을 잘라 잇는다.
     img.save(os.path.join(OUT,f'{th}.png'),optimize=True)
     print(th,os.path.getsize(os.path.join(OUT,f'{th}.png'))//1024,'KB')
 
@@ -65,5 +59,5 @@ for th,(fl,wl,trim,mode) in THEMES.items():
 r=[x for x in L['rooms'] if x['id']==6][0]
 box=(r['x']*T+2*T,r['y']*T,(r['x']+8)*T,(r['y']+4)*T)
 for th in ['basic',*THEMES]:
-    src=os.path.join(HERE,'..','..','assets','house','house.png') if th=='basic' else os.path.join(OUT,f'{th}.png')
+    src=os.path.join(HERE,'..','..','assets','house','house_0.png') if th=='basic' else os.path.join(OUT,f'{th}.png')
     Image.open(src).convert('RGBA').crop(box).save(os.path.join(OUT,f'{th}_thumb.png'))

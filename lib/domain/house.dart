@@ -1,21 +1,63 @@
 import 'dart:collection';
-import 'dart:ui' show Offset, Rect;
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'furniture.dart';
 import 'models.dart';
 
-/// 여러 방 집(위에서 내려다본 네모 격자). 그림은 tools/house/compose.py 가 만든 assets/house/house.png.
-/// 숫자는 compose.py 의 ROOMS·DOORS 와 맞춘다: 칸 32px, 방마다 크기가 다르고 위 3칸은 벽지, 벽 1칸.
+/// 리모델링 집(위에서 내려다본 네모 격자, 앞벽 없이 트인 방). 그림은 tools/house/compose.py 가 넓히기 단계마다
+/// 만든 assets/house/house_<k>.png. 숫자는 compose.py 의 ROOMS·DOORS·ORDER 와 맞춘다: 칸 32px, 위 3칸은 벽지, 벽 1칸.
 const houseTile = 32.0;
 const houseCols = 42;
 const houseRows = 38;
 const houseW = houseCols * houseTile;
 const houseH = houseRows * houseTile;
-const houseAsset = 'assets/house/house.png';
 
-/// 입체감 겹(벽 윗면·그림자·창문 빛). tools/house/compose_shade.py.
-const houseShadeAsset = 'assets/house/shade.png';
-const houseSunbeamAsset = 'assets/house/sunbeam.png';
+/// 방을 붙이는 순서(거실 다음). 앞의 방을 지어야 다음 방을 지을 수 있다. compose.py ORDER(+준비 중).
+const houseBuildOrder = [4, 2, 1, 5, 0];
+
+/// 지금 집이 몇 번 넓혀졌나(순서대로 지은 방 수). 그림 단계.
+int houseStageOf(Set<int> open) {
+  var k = 0;
+  while (k < houseBuildOrder.length && open.contains(houseBuildOrder[k])) {
+    k++;
+  }
+  return k;
+}
+
+/// 다음에 붙일 방(없으면 null). 준비 중인 방일 수도 있다.
+HouseRoom? houseNextRoom(Set<int> open) {
+  final k = houseStageOf(open);
+  return k < houseBuildOrder.length ? houseRoomById(houseBuildOrder[k]) : null;
+}
+
+/// 그림이 있는 마지막 단계(준비 중인 방 전까지).
+final int houseMaxArtStage = houseBuildOrder.where((id) => !houseRoomById(id).soon).length;
+
+String houseAssetFor(Set<int> open) => 'assets/house/house_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
+
+/// 입체감 겹(벽 아래 그림자)·창문 햇빛. compose.py 가 단계마다 만든다.
+String houseShadeFor(Set<int> open) => 'assets/house/shade_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
+String houseSunbeamFor(Set<int> open) => 'assets/house/sunbeam_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
+
+/// 창문 그림(앱이 바깥으로 난 벽에 얹는다).
+const houseWindowAsset = 'assets/house/window.png';
+const houseWindowSize = Size(62, 53);
+
+/// 위쪽이 바깥인(위에 지은 방이 없는) 방의 창문: 벽 자리 id와 그림 왼쪽 위.
+List<(String, Offset)> houseWindowsFor(Set<int> open) {
+  final out = <(String, Offset)>[];
+  for (final r in houseRooms) {
+    if (!open.contains(r.id) || !r.themeable) continue;
+    final above = houseRooms.any((o) => o.id != r.id && open.contains(o.id) && o.y + o.h == r.y - 1 && o.x < r.x + r.w && r.x < o.x + o.w);
+    if (above) continue;
+    final wins = r.w < 10 ? [r.w ~/ 2] : [r.w ~/ 4, r.w - r.w ~/ 4 - 1];
+    for (final wx in wins) {
+      out.add(('h${r.id}-${r.x + wx}', Offset((r.x + wx) * houseTile + houseTile / 2 - houseWindowSize.width / 2, r.y * houseTile + 14)));
+    }
+  }
+  return out;
+}
 
 /// 방 테마(벽지·바닥) 그림: 집 전체 크기, 방 영역만 잘라 덮는다. tools/house/compose_themes.py.
 String houseThemeAsset(String id) => 'assets/house/themes/$id.png';
@@ -23,21 +65,14 @@ String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';
 
 const _wallRows = 3;
 
-/// 현관(거실 아래 벽 2칸, 앞마당으로 나가는 문). 처음 들어올 때 여기로 들어온다. compose.py FRONT.
+/// 현관 계단(거실 트인 앞면 가운데 2칸). 처음 들어올 때 여기로 들어온다. compose.py FRONT.
 const houseFrontDoor = (18, 25);
 
 /// 처음부터 열려 있는 방(거실).
 const startRoomId = 6;
 
-/// 앞마당(벽지 없는 바깥).
-const yardRoomId = 7;
-
-/// 마당의 텃밭(못 지나가고 가구도 못 놓음). compose.py GARDEN.
-final Set<(int, int)> houseGardenTiles = {
-  for (final (gx, gy) in const [(4, 28), (7, 28), (10, 28)])
-    for (var i = 0; i < 2; i++)
-      for (var j = 0; j < 5; j++) (gx + i, gy + j),
-};
+/// 예전 집에만 있던 방(앞마당·온실). 리모델링 때 정리한다.
+const oldYardRoomId = 7, oldGreenhouseId = 3;
 
 class HouseRoom {
   const HouseRoom({
@@ -96,15 +131,14 @@ class HouseRoom {
   int get floorTiles => w * (h - wall);
 }
 
+/// 거실은 그대로, 오른쪽 침실 → 왼쪽 부엌 → 위 공부방 순으로 붙는다(운동방·욕실은 준비 중).
 const houseRooms = <HouseRoom>[
   HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 14, w: 12, h: 11),
-  HouseRoom(id: 4, name: '침실', price: 1000, x: 3, y: 15, w: 9, h: 10),
-  HouseRoom(id: 2, name: '부엌', price: 2000, x: 26, y: 14, w: 9, h: 11),
-  HouseRoom(id: 1, name: '공부방', price: 1500, x: 13, y: 2, w: 12, h: 11),
-  HouseRoom(id: 5, name: '운동방', price: 2500, x: 2, y: 3, w: 10, h: 11),
-  HouseRoom(id: 0, name: '욕실', price: 1200, x: 26, y: 6, w: 9, h: 7),
-  HouseRoom(id: 3, name: '온실', price: 1800, x: 29, y: 28, w: 9, h: 7),
-  HouseRoom(id: yardRoomId, name: '앞마당', price: 800, x: 2, y: 26, w: 38, h: 10, wall: 0, cut: (28, 27, 11, 9)),
+  HouseRoom(id: 4, name: '침실', price: 1000, x: 26, y: 14, w: 9, h: 11),
+  HouseRoom(id: 2, name: '부엌', price: 2000, x: 3, y: 14, w: 9, h: 11),
+  HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 2, w: 12, h: 11),
+  HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 3, w: 9, h: 10, soon: true),
+  HouseRoom(id: 0, name: '욕실', price: 4000, x: 26, y: 6, w: 9, h: 7, soon: true),
 ];
 
 HouseRoom houseRoomById(int id) => houseRooms.firstWhere((r) => r.id == id);
@@ -132,13 +166,13 @@ HouseDoor _door(int a, int b, int x, int y, int w, int h) {
 
 /// compose.py DOORS 와 같게.
 final List<HouseDoor> houseDoors = [
-  _door(4, startRoomId, 12, 21, 1, 2),
-  _door(startRoomId, 2, 25, 20, 1, 2),
+  _door(startRoomId, 4, 25, 20, 1, 2),
+  _door(2, startRoomId, 12, 20, 1, 2),
   _door(1, startRoomId, 23, 13, 2, 1 + _wallRows),
-  _door(5, 1, 12, 10, 1, 2),
-  _door(1, 0, 25, 10, 1, 2),
-  _door(startRoomId, yardRoomId, 18, 25, 2, 1),
-  _door(yardRoomId, 3, 29, 27, 2, 1 + _wallRows),
+  _door(5, 1, 12, 9, 1, 2),
+  _door(1, 0, 25, 9, 1, 2),
+  // 현관 계단: 거실에서 밖으로 나가는 칸(들어오는 장면에만 지나감).
+  _door(startRoomId, startRoomId, houseFrontDoor.$1, houseFrontDoor.$2, 2, 1),
 ];
 
 /// 집 격자에서 가구가 차지하는 칸(가로, 세로). 그림은 아래쪽을 맞춰 위로 솟는다.
@@ -393,7 +427,6 @@ class HouseMap {
   };
 
   late final Set<(int, int)> blocked = {
-    ...houseGardenTiles,
     for (final p in placements)
       if (!p.item.flat) ...p.tiles,
   };
@@ -404,7 +437,7 @@ class HouseMap {
   /// 놓을 수 있는가: 열린 방 바닥, 문 앞이 아님, 같은 층(러그끼리·가구끼리) 겹치지 않음.
   bool canPlace(HousePlacement p, {HousePlacement? ignore}) {
     for (final (tx, ty) in p.tiles) {
-      if (!isOpenFloor(tx, ty) || houseGardenTiles.contains((tx, ty))) return false;
+      if (!isOpenFloor(tx, ty)) return false;
       if (!p.item.flat && doorFront.contains((tx, ty))) return false;
     }
     final mine = p.tiles.toSet();

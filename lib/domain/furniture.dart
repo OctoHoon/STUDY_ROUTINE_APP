@@ -15,7 +15,7 @@ Offset cellCenter(num c, num r) => Offset((c - r) * 32 + 224, (c + r - 2) * 16 +
 enum FurnitureRole { study, exercise, bed, hobby, rug, decor }
 
 enum ShopTab {
-  rooms('방 늘리기'),
+  rooms('집 넓히기'),
   theme('벽지·바닥'),
   wall('벽 장식'),
   snack('간식'),

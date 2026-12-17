@@ -317,7 +317,7 @@ class HouseStageState extends State<HouseStage> {
   }
 
   Offset _camWant() {
-    if (overview) return const Offset(houseW / 2, houseH / 2);
+    if (overview) return _overviewRect.center;
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
     if (_drag != null) return _drag!;
     // 손가락으로 크게 확대했으면 방 가운데 대신 펫을 따라간다.
@@ -626,7 +626,8 @@ class HouseStageState extends State<HouseStage> {
   /// 보고 있는 방이 통째로 들어오는 확대 배율(방마다 크기가 달라 바뀐다).
   double _zoomWant() {
     if (_view.width == 0) return 1;
-    final fit = math.min(_view.width / houseW, _view.height / houseH);
+    final ov = _overviewRect;
+    final fit = math.min(_view.width / ov.width, _view.height / ov.height);
     if (overview) return fit;
     final c = _cam ?? _camWant();
     var room = houseRoomById(startRoomId);
@@ -640,6 +641,26 @@ class HouseStageState extends State<HouseStage> {
     return math.max(fit, _roomFit(room) * (widget.edit ? 1.0 : _userZoom));
   }
 
+  /// 집 전체 보기: 지은 방(+ 상점이면 다음 방 자리)과 현관 앞 길까지.
+  Rect get _overviewRect {
+    Rect? b;
+    for (final r in houseRooms) {
+      if (!widget.rooms.contains(r.id)) continue;
+      b = b == null ? r.rect : b.expandToInclude(r.rect);
+    }
+    if (widget.onRoomTap != null) {
+      if (houseNextRoom(widget.rooms) case final n? when !n.soon) b = b!.expandToInclude(n.rect);
+    }
+    final r = b ?? houseRoomById(startRoomId).rect;
+    return Rect.fromLTRB(r.left - houseTile * 1.5, r.top - houseTile * 1.5, r.right + houseTile * 1.5, r.bottom + houseTile * 3.5);
+  }
+
+  Rect _doorRect(HouseDoor d) {
+    final xs = d.tiles.map((t) => t.$1), ys = d.tiles.map((t) => t.$2);
+    return Rect.fromLTRB(xs.reduce(math.min) * houseTile, ys.reduce(math.min) * houseTile, (xs.reduce(math.max) + 1) * houseTile,
+        (ys.reduce(math.max) + 1) * houseTile);
+  }
+
   double _roomFit(HouseRoom room) {
     final rw = math.min(room.w, _wideRoom);
     return math.min(_view.width / ((rw + 2) * houseTile), _view.height / ((room.h + 2) * houseTile));
@@ -648,7 +669,8 @@ class HouseStageState extends State<HouseStage> {
   /// 펫이 있는 방 기준, 이 배율 아래로 내리면 집 전체 보기가 된다.
   double get _minUserZoom {
     if (_view.width == 0) return 0.5;
-    final fit = math.min(_view.width / houseW, _view.height / houseH);
+    final ov = _overviewRect;
+    final fit = math.min(_view.width / ov.width, _view.height / ov.height);
     final tile = _myTile;
     final room = houseRooms.firstWhere((r) => r.hasFloor(tile.$1, tile.$2), orElse: () => houseRoomById(startRoomId));
     return fit / _roomFit(room);
@@ -1008,7 +1030,7 @@ class HouseStageState extends State<HouseStage> {
         height: houseH,
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
-            child: Image.asset(houseAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+            child: Image.asset(houseAssetFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none),
           ),
           for (final r in houseRooms)
             if (widget.roomThemes[r.id] case final th? when th != 'basic' && r.themeable)
@@ -1029,13 +1051,45 @@ class HouseStageState extends State<HouseStage> {
                   ),
                 ),
               ),
+          // 테마 벽지를 뚫고 지나가는 문(위층 방으로 가는 통로)은 같은 테마의 바닥으로 잇는다.
+          for (final r in houseRooms)
+            if (widget.roomThemes[r.id] case final th? when th != 'basic' && r.themeable && widget.rooms.contains(r.id))
+              for (final d in houseDoors)
+                if (d.a != d.b && widget.rooms.contains(d.a) && widget.rooms.contains(d.b))
+                  if (_doorRect(d).intersect(r.rect) case final dr when dr.width > 0 && dr.height > 0)
+                    Positioned.fromRect(
+                      rect: dr,
+                      child: ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.topLeft,
+                          minWidth: houseW,
+                          maxWidth: houseW,
+                          minHeight: houseH,
+                          maxHeight: houseH,
+                          child: Transform.translate(
+                            offset: Offset(-dr.left, -dr.top - 3 * houseTile),
+                            child: Image.asset(houseThemeAsset(th), width: houseW, height: houseH, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+                          ),
+                        ),
+                      ),
+                    ),
+          // 바깥으로 난 벽의 창문(그 자리에 벽 장식을 걸면 가려짐).
+          for (final (slot, pos) in houseWindowsFor(widget.rooms))
+            if (!widget.wall.containsKey(slot))
+              Positioned(
+                left: pos.dx,
+                top: pos.dy,
+                width: houseWindowSize.width,
+                height: houseWindowSize.height,
+                child: IgnorePointer(child: Image.asset(houseWindowAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+              ),
           Positioned.fill(
-            child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+            child: IgnorePointer(child: Image.asset(houseShadeFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
           // 창문 햇빛은 낮(6~18시)에만.
           if (_daylight)
             Positioned.fill(
-              child: IgnorePointer(child: Image.asset(houseSunbeamAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+              child: IgnorePointer(child: Image.asset(houseSunbeamFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
             ),
           for (final e in widget.wall.entries)
             if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
@@ -1110,14 +1164,15 @@ class HouseStageState extends State<HouseStage> {
                     ),
                   ),
                 ),
-          for (final r in houseRooms)
-            if (!widget.rooms.contains(r.id))
+          // 집 넓히기(상점): 다음에 붙일 방 자리를 풀밭 위에 점선으로 보여 준다.
+          if (widget.onRoomTap != null)
+            if (houseNextRoom(widget.rooms) case final r? when !r.soon)
               Positioned.fromRect(
                 key: Key('lockedRoom-${r.id}'),
-                rect: r.rect.inflate(1),
+                rect: r.rect.inflate(houseTile / 2),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: widget.onRoomTap == null || r.soon ? null : () => widget.onRoomTap!(r.id),
+                  onTap: () => widget.onRoomTap!(r.id),
                   child: _LockedRoom(room: r, price: widget.roomPrice?.call(r.id)),
                 ),
               ),
@@ -1247,23 +1302,54 @@ class _LockedRoom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xE6261A18),
-      alignment: Alignment.center,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.lock, size: 16, color: Color(0xFFE8D5B5)),
-          const SizedBox(height: 2),
-          Text(room.name, style: const TextStyle(fontSize: 9, color: Color(0xFFFFF4DE), height: 1.2)),
-          Text(
-            room.soon ? '준비 중' : (price == null ? '' : '씨앗 $price'),
-            style: const TextStyle(fontSize: 7, color: Color(0xFFE8D5B5), height: 1.2),
+    return CustomPaint(
+      painter: _DashedBox(),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF6E2),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF2A1712), width: 3),
           ),
-        ]),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('+ ${room.name} 붙이기', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF2A1712), height: 1.2)),
+            if (price != null)
+              Text('씨앗 $price', style: const TextStyle(fontSize: 20, color: Color(0xFF7A4A2E), height: 1.3)),
+          ]),
+        ),
       ),
     );
   }
+}
+
+class _DashedBox extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    canvas.drawRRect(RRect.fromRectAndRadius(r.deflate(4), const Radius.circular(16)), Paint()..color = const Color(0x40FFF6E2));
+    final p = Paint()
+      ..color = const Color(0xFFFFF6E2)
+      ..strokeWidth = 6
+      ..style = PaintingStyle.stroke;
+    const dash = 22.0, gap = 14.0;
+    void line(Offset a, Offset b) {
+      final len = (b - a).distance;
+      final dir = (b - a) / len;
+      for (var t = 0.0; t < len; t += dash + gap) {
+        canvas.drawLine(a + dir * t, a + dir * math.min(t + dash, len), p);
+      }
+    }
+
+    final q = r.deflate(6);
+    line(q.topLeft, q.topRight);
+    line(q.topRight, q.bottomRight);
+    line(q.bottomRight, q.bottomLeft);
+    line(q.bottomLeft, q.topLeft);
+  }
+
+  @override
+  bool shouldRepaint(_DashedBox o) => false;
 }
 
 /// 이보다 넓은 방(앞마당)은 다 맞추지 않고 펫을 따라간다.
@@ -1285,7 +1371,7 @@ class _GridPainter extends CustomPainter {
       if (!open.contains(r.id)) continue;
       for (var x = r.left; x <= r.right; x++) {
         for (var y = r.floorTop; y <= r.floorBottom; y++) {
-          if (!r.hasFloor(x, y) || houseGardenTiles.contains((x, y))) continue;
+          if (!r.hasFloor(x, y)) continue;
           canvas.drawRect(Rect.fromLTWH(x * houseTile, y * houseTile, houseTile, houseTile), line);
         }
       }

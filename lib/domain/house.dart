@@ -450,7 +450,7 @@ class HouseMap {
   }
 
   /// 칸 a에서 b까지 가는 길(칸 목록, a 제외). 못 가면 null.
-  List<(int, int)>? path((int, int) a, (int, int) b) {
+  List<(int, int)>? path((int, int) a, (int, int) b, {Set<(int, int)> avoid = const {}}) {
     if (a == b) return const [];
     final prev = <(int, int), (int, int)>{};
     final q = Queue<(int, int)>()..add(a);
@@ -459,7 +459,7 @@ class HouseMap {
       final c = q.removeFirst();
       for (final n in [(c.$1 + 1, c.$2), (c.$1 - 1, c.$2), (c.$1, c.$2 + 1), (c.$1, c.$2 - 1)]) {
         if (seen.contains(n)) continue;
-        if (n != b && !walkable(n.$1, n.$2)) continue;
+        if (n != b && (!walkable(n.$1, n.$2) || avoid.contains(n))) continue;
         seen.add(n);
         prev[n] = c;
         if (n == b) {

@@ -5,6 +5,10 @@ import '../reminder.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
+import '../../domain/house.dart';
+import '../../domain/wall.dart';
+import '../widgets/currency.dart';
+import '../widgets/house_stage.dart';
 import '../widgets/pet_sprite.dart';
 
 /// 첫 실행: 목표를 적고 알을 고른다.
@@ -19,6 +23,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _goal = TextEditingController();
   final _name = TextEditingController();
+  final _previewHouse = starterHouse();
   final Species _species = Species.sprout;
 
   @override
@@ -34,9 +39,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           children: [
-            const SizedBox(height: 12),
+            // 앞으로 살 집을 미리 보여 준다. 쓰는 목표가 벽 가훈 액자에, 이름이 문패에 바로 보인다.
+            ClipRRect(
+              key: const Key('onboardHouse'),
+              borderRadius: BorderRadius.circular(14),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border.all(color: inkColor, width: 2),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: HouseStage(
+                  species: _species,
+                  stage: 0,
+                  heightFactor: 0.8,
+                  placements: _previewHouse,
+                  rooms: const {startRoomId},
+                  wall: const {mottoSlotId: freeMottoId},
+                  motto: _goal.text.trim().isEmpty ? '나의 목표' : _goal.text.trim(),
+                  doorPlate: '${_name.text.trim().isEmpty ? _species.label : _name.text.trim()}네 집',
+                  showPet: false,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
             Text('어떤 목표를 이루고 싶나요?', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             const Text('이 문장이 집 벽의 가훈 액자에 걸려요.'),
@@ -73,6 +101,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _name,
+              onChanged: (_) => setState(() {}),
               maxLength: Rules.maxPetNameChars,
               decoration: InputDecoration(
                 labelText: '이름 (선택)',

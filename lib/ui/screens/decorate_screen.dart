@@ -260,6 +260,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               preview: _preview,
               onTileTap: _tapCell,
               onRoomTap: _buyRoom,
+              wideView: _tab == ShopTab.rooms,
               roomPrice: (id) => houseRoomById(id).price,
               roomThemes: st.roomThemes,
               focusTile: _tab == ShopTab.theme ? houseRoomById(_themeRoom).middle : null,

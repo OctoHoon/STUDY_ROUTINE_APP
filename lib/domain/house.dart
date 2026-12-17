@@ -72,6 +72,9 @@ const houseFrontDoor = (18, 25);
 /// 처음부터 열려 있는 방(거실).
 const startRoomId = 6;
 
+/// 침실(잘 침대를 고를 때 먼저 본다).
+const houseBedroomId = 4;
+
 /// 예전 집에만 있던 방(앞마당·온실). 리모델링 때 정리한다.
 const oldYardRoomId = 7, oldGreenhouseId = 3;
 
@@ -512,6 +515,16 @@ class HouseMap {
       if (p.item.role == role) return p;
     }
     return null;
+  }
+
+  /// 잘 침대: 침실에 있는 침대가 먼저, 그다음 나중에 놓은 침대.
+  HousePlacement? bed() {
+    final beds = [for (final p in placements) if (p.item.role == FurnitureRole.bed) p];
+    if (beds.isEmpty) return null;
+    for (final p in beds.reversed) {
+      if (roomAt(p.x, p.y)?.id == houseBedroomId) return p;
+    }
+    return beds.last;
   }
 
   /// 활동할 가구 고르기. 같은 쓰임 가구가 여럿이면

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/species.dart';
 import '../sfx.dart';
+import '../keep_words.dart';
 import 'currency.dart';
 import 'pet_sprite.dart';
 
@@ -220,7 +221,7 @@ class _Card extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(speaker, style: TextStyle(fontSize: 13, color: Color(0xFF6E9B3A), fontWeight: FontWeight.bold)),
               const SizedBox(height: 2),
-              Text(text, style: const TextStyle(fontSize: 15, height: 1.4, color: inkColor)),
+              Text(keepWords(text), style: const TextStyle(fontSize: 15, height: 1.4, color: inkColor)),
             ]),
           ),
         ]),

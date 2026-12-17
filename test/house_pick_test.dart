@@ -29,4 +29,11 @@ void main() {
     final far = houseWallSlots.firstWhere((s) => s.room == 6 && (s.cx - 17 * houseTile).abs() > 120);
     expect(houseCanHang({mottoSlotId: freeMottoId}, open, 'win_basic', far.id), isTrue);
   });
+
+  test('침대가 여럿이면 침실 침대에서 잔다', () {
+    final a = HousePlacement(itemId: 'bed_quilt', x: 14, y: 22);
+    final b = HousePlacement(itemId: 'bed_quilt', x: 28, y: 22);
+    expect(HouseMap({6, 4}, [b, a]).bed(), same(b));
+    expect(HouseMap({6}, [a]).bed(), same(a));
+  });
 }

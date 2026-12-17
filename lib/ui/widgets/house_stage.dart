@@ -10,6 +10,7 @@ import '../../domain/house.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../../domain/wall.dart';
+import '../keep_words.dart';
 import '../sfx.dart';
 import 'currency.dart';
 import 'house_sizes.dart';
@@ -158,6 +159,7 @@ class HouseStage extends StatefulWidget {
     this.wallPick = false,
     this.onWallSlotTap,
     this.wallPickId,
+    this.wideView = false,
   });
 
   final Species species;
@@ -218,6 +220,9 @@ class HouseStage extends StatefulWidget {
   /// 걸려는 벽 장식(크기에 맞는 자리만 보여 준다).
   final String? wallPickId;
 
+  /// 집 전체(다음에 붙일 방 자리까지)를 한눈에 보여 준다. 상점 '집 넓히기'에서 쓴다.
+  final bool wideView;
+
   @override
   State<HouseStage> createState() => HouseStageState();
 }
@@ -265,6 +270,7 @@ class HouseStageState extends State<HouseStage> {
     super.initState();
     final start = _map.nearestWalkable(houseRoomById(startRoomId).middle);
     _wanderTile = start;
+    overview = widget.wideView;
     _me = _Walker(tileFeet(start));
     // 기록을 시작해 화면이 바뀌어도 펫이 순간이동하지 않고, 방금 있던 자리에서 가구까지 걸어간다.
     // (가구는 그 자리에서 가까운 것을 고르니 먼저 자리를 옮겨 두고 고른다.)
@@ -386,6 +392,7 @@ class HouseStageState extends State<HouseStage> {
     if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
     if (widget.activity != null || widget.sleeping) _idlePlay = null;
     if (widget.activity != old.activity || widget.activityTitle != old.activityTitle) _picked = null;
+    if (widget.wideView != old.wideView) overview = widget.wideView;
     if (old.buddies.length != widget.buddies.length || old.rooms.length != widget.rooms.length) _syncBuddies();
     final t = _target;
     if (t != _goal && !(_enterTimer?.isActive ?? false)) _go();
@@ -562,7 +569,7 @@ class HouseStageState extends State<HouseStage> {
       return _Spot(idle.tile, idle.pos, anim, 'south');
     }
     if (sleeping) {
-      final bed = _find(FurnitureRole.bed);
+      final bed = _map.bed();
       final head = bed == null ? null : houseBedHeads[bed.itemId];
       if (bed != null && head != null && hasAnim(widget.species, widget.stage, 'sleep')) {
         final (iw, ih) = _drawSize(bed);
@@ -1365,6 +1372,7 @@ class HouseStageState extends State<HouseStage> {
                   top: petScreen.dy - petBox * 0.9,
                   child: const IgnorePointer(child: _SulkBubble(size: 12)),
                 ),
+              if (widget.showPet || widget.edit || widget.onRoomTap != null)
               Positioned(
                 right: 8,
                 bottom: 8,
@@ -1575,7 +1583,7 @@ class _Bubble extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 0)],
           ),
-          child: Text(text,
+          child: Text(keepWords(text),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11.5, height: 1.25, color: _line, fontWeight: FontWeight.w600)),

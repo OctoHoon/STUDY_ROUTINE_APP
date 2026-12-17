@@ -87,7 +87,7 @@ class DexScreen extends StatelessWidget {
           Text(known ? '${gold ? '★ ' : ''}${s.label}' : (s.isLong ? '??? (장기)' : '???'),
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(
-            known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : '아직 못 만났어요',
+            known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : (s.isLong ? '약 1년 키우기' : '키우기 ${s.difficulty}'),
             style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

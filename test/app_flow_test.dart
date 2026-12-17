@@ -32,6 +32,10 @@ void main() {
     await tester.pump();
     expect(find.text('가훈 · 임용고시 합격'), findsOneWidget); // 가훈 액자
     // 처음엔 새싹이 안내가 뜬다: 몇 장 넘겨 보고 건너뛴다.
+    // 펫이 집에 걸어 들어오는 장면이 먼저 나온 뒤에 뜬다.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('tutorialCard')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 4000));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const Key('tutorialCard')), findsOneWidget);
     await tester.tap(find.byKey(const Key('tutorialNext')));

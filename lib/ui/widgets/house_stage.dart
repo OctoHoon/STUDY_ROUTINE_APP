@@ -322,6 +322,8 @@ class HouseStageState extends State<HouseStage> {
     final tile = _myTile;
     for (final r in houseRooms) {
       if (!r.hasFloor(tile.$1, tile.$2)) continue;
+      // 아직 안 연 방(현관 밖 앞마당 등)에 있으면 시작 방을 보여 준다.
+      if (!widget.rooms.contains(r.id)) return houseRoomById(startRoomId).rect.center;
       // 넓은 앞마당은 펫을 따라 옆으로 움직인다.
       if (r.w > _wideRoom) return Offset(_me.pos.dx, r.rect.center.dy);
       return r.rect.center;

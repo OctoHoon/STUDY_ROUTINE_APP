@@ -14,7 +14,11 @@ class ChatterContext {
     required this.canStamp,
     required this.snacksLeft,
     this.freeSnack = false,
+    this.seed = false,
   });
+
+  /// 0단계가 알이 아니라 씨앗(새싹이).
+  final bool seed;
   final Mood mood;
   final int hour;
   final int stage, lastStage;
@@ -35,6 +39,10 @@ String _hm(int m) => m >= 60 ? '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}
 List<String> petLines(ChatterContext c) {
   final out = <String>[c.mood.line];
   final h = c.hour;
+  if (c.stage == 0 && c.seed) {
+    out.addAll(['(흙 속에서 꼼지락꼼지락…)', '햇살 받으면 금방 싹이 틀 거야!', '물 주는 마음, 다 느껴져. 고마워!']);
+    return out;
+  }
   if (c.stage == 0) {
     out.addAll(['(알 속에서 꼼지락꼼지락…)', '톡톡! 빨리 나가고 싶어!', '따뜻하게 품어 주는 거 알아. 고마워!']);
     return out;

@@ -223,6 +223,8 @@ class _MainShellState extends State<MainShell> {
           type: MaterialType.transparency,
           child: TutorialOverlay(
             steps: tutorialSteps(c.state.petName ?? ''),
+            speaker: (c.state.petName ?? '').trim().isEmpty ? '새싹이' : c.state.petName!.trim(),
+            delay: c.state.entered ? Duration.zero : const Duration(milliseconds: 4200),
             navCount: c.state.testMode ? 4 : 3,
             onDone: () => c.setTutorialDone(true),
           ),

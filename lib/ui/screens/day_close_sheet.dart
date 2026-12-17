@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../../domain/rules.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
+import '../widgets/day_clock.dart' show categoryColors;
 import '../widgets/fortune_fruit.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/pet_stamp.dart';
@@ -79,13 +80,18 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
             ),
           ]),
           const SizedBox(height: 12),
-          Text('오늘 기록 ${c.creditedToday}분 · 연속 출석 ${c.streak}일',
+          Text('오늘 기록 ${c.creditedToday}분${c.streak > 0 ? ' · 연속 출석 ${c.streak}일' : ''}',
               style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
           for (final (t, m) in rows)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              leading: Text(t.category.icon, style: const TextStyle(fontSize: 20)),
+              minLeadingWidth: 0,
+              leading: Container(
+                width: 6,
+                height: 22,
+                decoration: BoxDecoration(color: categoryColors[t.category], borderRadius: BorderRadius.circular(3)),
+              ),
               title: Text(t.title),
               trailing: Text('$m / ${t.targetMinutes}분'),
             ),

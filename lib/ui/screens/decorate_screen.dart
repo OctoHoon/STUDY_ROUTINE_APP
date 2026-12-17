@@ -272,9 +272,15 @@ class _DecorateScreenState extends State<DecorateScreen> {
               child: _tab == ShopTab.wall
                   ? _wallBar()
                   : sel == null
-                  ? const Center(
-                      child: Text('가구를 고른 뒤 집의 칸을 눌러 놓아요',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
+                  ? Center(
+                      child: Text(switch (_tab) {
+                        ShopTab.rooms => '잠긴 방을 눌러도 열 수 있어요',
+                        ShopTab.theme => '방을 먼저 고르고 벽지·바닥을 골라요',
+                        ShopTab.snack => '간식을 누르면 바로 먹여 줘요',
+                        ShopTab.egg => '집을 손가락으로 끌어 둘러볼 수 있어요',
+                        _ => '가구를 고른 뒤 집의 칸을 눌러 놓아요',
+                      },
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
                   : Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(children: [

@@ -180,11 +180,13 @@ class _ClockPainter extends CustomPainter {
       canvas.drawArc(bandRect, angOf(p.startHour) - math.pi / 2, math.max(spanOf(h), 0.02), false, paint);
     }
 
-    // 3시간마다 작은 점, 0·6·12·18은 큰 점.
-    for (var hh = 0; hh < 24; hh += 3) {
+    // 한 시간 칸 실선(시간이 차면 칸이 하나씩 채워지는 느낌). 6시간마다 조금 굵게.
+    for (var hh = 0; hh < 24; hh++) {
+      final a = angOf(hh.toDouble());
       final big = hh % 6 == 0;
-      canvas.drawCircle(at(mid, angOf(hh.toDouble())), big ? bandW * 0.13 : bandW * 0.08,
-          Paint()..color = inkColor.withValues(alpha: big ? 0.55 : 0.3));
+      canvas.drawLine(at(inner, a), at(r, a), Paint()
+        ..color = inkColor.withValues(alpha: big ? 0.75 : 0.35)
+        ..strokeWidth = big ? 2 : 1.2);
     }
 
     // 안쪽 판.

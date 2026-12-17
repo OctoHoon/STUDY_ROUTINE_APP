@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // 단계는 이름 대신 점으로(사용자: '고양이 청소년' 같은 말은 딱딱함).
       '${species.label} ${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
       if (st.branch != null) '${st.branch!.branchLabel} 갈래',
-      '출석 ${c.streak}일째',
+      if (c.streak > 0) '출석 ${c.streak}일째',
     ].join(' · ');
 
     final todayList = ListView(
@@ -279,6 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onMottoTap: () => _editGoal(context),
               bubble: c.mood.line,
               bubbleLines: petLines(ChatterContext(
+                seed: st.species == Species.sprout,
                 mood: c.mood,
                 hour: c.clock().hour,
                 stage: stage,

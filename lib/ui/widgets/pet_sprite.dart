@@ -25,8 +25,13 @@ int animFrames(Species s, int stage, String anim) => _rig(s, stage)?[anim] ?? 1;
 String petFacingAsset(Species s, int stage, String dir) =>
     hasRigFor(s, stage) ? '${_rigDir(s, stage)}/$dir.png' : petStageAsset(s, stage);
 
-String petAnimFrame(Species s, int stage, String anim, int i) =>
-    '${_rigDir(s, stage)}/${anim}_${(i % animFrames(s, stage, anim)).toString().padLeft(3, '0')}.png';
+String petAnimFrame(Species s, int stage, String anim, int i) {
+  final n = animFrames(s, stage, anim);
+  // 잠 동작은 앞쪽 프레임이 눈 뜬 채 잠드는 장면이라, 눈 감은 뒤쪽 절반만 되풀이한다.
+  final h = anim == 'sleep' && n >= 4 ? n ~/ 2 : 0;
+  final k = h + i % (n - h);
+  return '${_rigDir(s, stage)}/${anim}_${k.toString().padLeft(3, '0')}.png';
+}
 
 /// 도트를 흐리지 않게 그리는 그림.
 class PixelImage extends StatelessWidget {

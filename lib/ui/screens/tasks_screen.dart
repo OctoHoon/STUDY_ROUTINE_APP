@@ -34,24 +34,29 @@ class TasksScreen extends StatelessWidget {
         label: const Text('할 일 추가'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         children: [
-          Text('오늘 할 일', style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 4),
           Text(
-            '재생 버튼을 누르면 기록이 시작돼요. 카드를 누르면 이름·목표 시간을 고치거나 지울 수 있어요.',
+            '카드를 누르면 고칠 수 있고, 왼쪽으로 밀면 지울 수 있어요.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 12),
-          if (c.state.tasks.isEmpty) const Text('할 일을 추가해 주세요.'),
+          const SizedBox(height: 10),
+          if (c.state.tasks.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Text('아직 할 일이 없어요.\n아래 버튼으로 첫 할 일을 만들어 보세요.', textAlign: TextAlign.center),
+            ),
           for (final t in c.state.tasks)
             Dismissible(
               key: ValueKey(t.id),
-              direction: DismissDirection.endToStart,
+              direction: c.state.active?.taskId == t.id ? DismissDirection.none : DismissDirection.endToStart,
+              confirmDismiss: (_) => _confirmDelete(context, t),
               background: Container(
                 alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 16),
-                child: const Icon(Icons.delete_outline),
+                padding: const EdgeInsets.only(right: 20),
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(color: const Color(0xFFFFD9D4), borderRadius: BorderRadius.circular(14)),
+                child: const Text('지우기', style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
               ),
               onDismissed: (_) => c.removeTask(t.id),
               child: _TaskCard(
@@ -82,100 +87,132 @@ class TasksScreen extends StatelessWidget {
     );
   }
 
-  /// 할 일 추가([t] 없음) 또는 고치기(카드를 누름: 이름·분류·목표, 지우기).
+  Future<bool> _confirmDelete(BuildContext context, TaskItem t) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text('"${t.title}"을(를) 지울까요? 지난 기록은 남아요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('아니요')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('지우기')),
+        ],
+      ),
+    );
+    return sure == true;
+  }
+
+  /// 할 일 추가([t] 없음) 또는 고치기(카드를 누름: 이름·분류·목표, 지우기). 아래에서 올라오는 시트.
   Future<void> _editTask(BuildContext context, TaskItem? t) async {
     final title = TextEditingController(text: t?.title ?? '');
     var cat = t?.category ?? TaskCategory.study;
     var minutes = (t?.targetMinutes ?? 30).clamp(10, 240);
-    final ok = await showDialog<bool>(
+    final ok = await showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFAF2),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        side: BorderSide(color: inkColor, width: 2),
+      ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(t == null ? '할 일 추가' : '할 일 고치기'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const Key('taskTitle'),
-                controller: title,
-                autofocus: true,
-                maxLength: Rules.maxTaskTitleChars,
-                decoration: const InputDecoration(labelText: '이름'),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final k in TaskCategory.values)
-                    ChoiceChip(
-                      label: Text('${k.icon} ${k.label}'),
-                      selected: cat == k,
-                      onSelected: (_) => set(() => cat = k),
+        builder: (ctx, set) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 10, 18, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                      width: 40, height: 5, decoration: BoxDecoration(color: const Color(0xFFD8CCB4), borderRadius: BorderRadius.circular(3))),
+                ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Text(t == null ? '할 일 추가' : '할 일 고치기',
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
+                  const Spacer(),
+                  if (t != null)
+                    TextButton(
+                      key: const Key('deleteTask'),
+                      onPressed: controller.state.active?.taskId == t.id ? null : () => Navigator.pop(ctx, null),
+                      style: TextButton.styleFrom(foregroundColor: const Color(0xFFC0392B)),
+                      child: const Text('지우기'),
                     ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Text('목표'),
+                ]),
+                const SizedBox(height: 8),
+                const _Label('이름'),
+                TextField(
+                  key: const Key('taskTitle'),
+                  controller: title,
+                  autofocus: t == null,
+                  maxLength: Rules.maxTaskTitleChars,
+                  decoration: InputDecoration(
+                    hintText: '예: ${_hints[cat]}',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const _Label('분류'),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 2.6,
+                  children: [
+                    for (final k in TaskCategory.values)
+                      _CategoryButton(cat: k, selected: cat == k, onTap: () => set(() => cat = k)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const _Label('하루 목표'),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final m in const [15, 30, 60, 90, 120])
+                    ChoiceChip(
+                      label: Text(m < 60 ? '$m분' : '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}분'}'),
+                      selected: minutes == m,
+                      onSelected: (_) => set(() => minutes = m),
+                    ),
+                ]),
+                Row(children: [
                   Expanded(
                     child: Slider(
                       value: minutes.toDouble(),
                       min: 10,
                       max: 240,
-                      divisions: 23,
-                      label: '$minutes분',
+                      divisions: 46,
+                      activeColor: categoryColors[cat],
                       onChanged: (v) => set(() => minutes = v.round()),
                     ),
                   ),
-                  Text('$minutes분'),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            if (t != null)
-              TextButton(
-                key: const Key('deleteTask'),
-                onPressed: controller.state.active?.taskId == t.id
-                    ? null
-                    : () => Navigator.pop(ctx, null),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFD9534F),
+                  SizedBox(
+                    width: 62,
+                    child: Text('$minutes분',
+                        textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: inkColor)),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                FilledButton(
+                  key: const Key('saveTask'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    backgroundColor: const Color(0xFFFFD24A),
+                    foregroundColor: inkColor,
+                    side: const BorderSide(color: inkColor, width: 2),
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(t == null ? '추가하기' : '저장하기', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
-                child: const Text('지우기'),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('취소'),
+              ],
             ),
-            FilledButton(
-              key: const Key('saveTask'),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(t == null ? '추가' : '저장'),
-            ),
-          ],
+          ),
         ),
       ),
     );
     if (t != null && ok == null && context.mounted) {
-      final sure = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          content: Text('"${t.title}"을(를) 지울까요? 지난 기록은 남아요.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('아니요'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('지우기'),
-            ),
-          ],
-        ),
-      );
-      if (sure == true) await controller.removeTask(t.id);
+      if (await _confirmDelete(context, t)) await controller.removeTask(t.id);
       return;
     }
     if (ok != true || title.text.trim().isEmpty) return;
@@ -189,6 +226,66 @@ class TasksScreen extends StatelessWidget {
         targetMinutes: minutes,
       );
     }
+  }
+}
+
+const _hints = {
+  TaskCategory.study: '영어 단어 외우기',
+  TaskCategory.exercise: '저녁 스트레칭',
+  TaskCategory.hobby: '기타 연습',
+  TaskCategory.life: '방 정리',
+};
+
+/// 분류마다 어떤 일을 넣으면 되는지 예시(분류 = 펫 동작·가구·성장 갈래와 이어짐).
+const _examples = {
+  TaskCategory.study: '공부, 독서, 강의, 자격증',
+  TaskCategory.exercise: '헬스, 달리기, 스트레칭, 요가',
+  TaskCategory.hobby: '그림, 악기, 글쓰기, 만들기',
+  TaskCategory.life: '집안일, 명상, 일기, 정리',
+};
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 6),
+        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF8A7A6A))),
+      );
+}
+
+class _CategoryButton extends StatelessWidget {
+  const _CategoryButton({required this.cat, required this.selected, required this.onTap});
+  final TaskCategory cat;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final col = categoryColors[cat]!;
+    return GestureDetector(
+      key: Key('cat-${cat.name}'),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? Color.lerp(col, Colors.white, 0.55) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? inkColor : const Color(0xFFE2D6BE), width: 2),
+        ),
+        child: Row(children: [
+          Container(width: 12, height: 12, decoration: BoxDecoration(color: col, shape: BoxShape.circle, border: Border.all(color: inkColor, width: 1.5))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(cat.label, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: inkColor)),
+              Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
 
@@ -209,55 +306,55 @@ class _TaskCard extends StatelessWidget {
     final p = task.targetMinutes == 0
         ? 0.0
         : (done / task.targetMinutes).clamp(0.0, 1.0);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('edit-${task.id}'),
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Text(task.category.icon, style: const TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
+    final col = categoryColors[task.category]!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: inkColor, width: 2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('edit-${task.id}'),
+          onTap: onEdit,
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // 분류 색 띠(아이콘 대신)
+              Container(width: 8, color: col),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: inkColor)),
+                    const SizedBox(height: 3),
                     Text(
-                      task.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
+                      '${task.category.label} · $done / ${task.targetMinutes}분${p >= 1 ? ' · 달성!' : ''}',
+                      style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${task.category.label} · $done / ${task.targetMinutes}분${p >= 1 ? ' ✅' : ''}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 6),
-                    LinearProgressIndicator(
-                      value: p,
-                      minHeight: 6,
+                    const SizedBox(height: 7),
+                    ClipRRect(
                       borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(value: p, minHeight: 7, color: col, backgroundColor: const Color(0xFFF1E9D8)),
                     ),
-                  ],
+                  ]),
                 ),
               ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                key: Key('play-${task.id}'),
-                onPressed: onPlay,
-                iconSize: 32,
-                style: IconButton.styleFrom(
-                  backgroundColor: categoryColors[task.category],
-                  foregroundColor: inkColor,
-                  side: const BorderSide(color: inkColor, width: 2),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: IconButton.filled(
+                    key: Key('play-${task.id}'),
+                    onPressed: onPlay,
+                    iconSize: 30,
+                    style: IconButton.styleFrom(
+                      backgroundColor: col,
+                      foregroundColor: inkColor,
+                      side: const BorderSide(color: inkColor, width: 2),
+                    ),
+                    icon: const Icon(Icons.play_arrow),
+                  ),
                 ),
-                icon: const Icon(Icons.play_arrow),
               ),
-            ],
+            ]),
           ),
         ),
       ),

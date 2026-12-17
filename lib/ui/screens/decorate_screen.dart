@@ -6,6 +6,7 @@ import '../../domain/furniture.dart';
 import '../../domain/wall.dart';
 import '../../domain/snacks.dart';
 import '../../domain/species.dart';
+import 'egg_arrival.dart';
 import 'feed_dialog.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
@@ -542,9 +543,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
       ),
     );
     if (ok != true) return;
+    final leaving = c.state.petName;
     if (await c.buyEgg(sp)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${sp.label} 알이 왔어요! 기록하면 곧 깨어나요.');
+      if (!mounted) return;
+      // 풍선 배달 장면 → 이름 짓기
+      final name = await showEggArrival(context, species: sp, leaving: leaving);
+      if (name != null) await c.renamePet(name);
+      _snack('${name ?? sp.label}(이)가 집에 왔어요! 기록하면 곧 깨어나요.');
     }
   }
 

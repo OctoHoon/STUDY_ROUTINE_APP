@@ -209,7 +209,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('addTask')));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800)); // 아래에서 올라오는 시트가 다 올라올 때까지
     await tester.enterText(find.byKey(const Key('taskTitle')), '기타 연습');
     await tester.tap(find.byKey(const Key('saveTask')));
     await tester.pump();
@@ -217,8 +218,10 @@ void main() {
     expect(find.text('기타 연습'), findsOneWidget);
     // 카드를 눌러 이름을 고친다.
     final id = c.state.tasks.last.id;
-    await tester.tap(find.byKey(Key('edit-$id')));
-    await tester.pump(const Duration(milliseconds: 300));
+    // 오른쪽 아래 '할 일 추가' 버튼에 가리지 않게 카드 왼쪽 위를 누른다.
+    await tester.tapAt(tester.getTopLeft(find.byKey(Key('edit-$id'))) + const Offset(30, 20));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
     await tester.enterText(find.byKey(const Key('taskTitle')), '우쿨렐레 연습');
     await tester.tap(find.byKey(const Key('saveTask')));
     await tester.pump();

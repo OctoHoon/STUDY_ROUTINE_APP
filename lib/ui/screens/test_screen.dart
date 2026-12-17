@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'egg_arrival.dart';
+
 import '../../domain/events.dart';
 import '../../domain/fortunes.dart';
 import '../widgets/fortune_fruit.dart';
@@ -46,6 +48,11 @@ class TestScreen extends StatelessWidget {
                         showEvolveScene(context, species: sp, from: 0, to: 1, name: st.petName ?? sp.label);
           },
           child: const Text('알 깨는 장면 보기'),
+        ),
+        OutlinedButton(
+          key: const Key('previewEggArrival'),
+          onPressed: () => showEggArrival(context, species: Species.frog, leaving: st.petName),
+          child: const Text('알 도착 보기'),
         ),
         OutlinedButton(
           key: const Key('previewFortune'),

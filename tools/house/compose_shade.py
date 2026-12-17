@@ -47,7 +47,9 @@ for r in ROOMS:
         cx=x0+wx*T+T//2
         ld.polygon([(cx-22,fy),(cx+22,fy),(cx+62,fy+4*T),(cx-4,fy+4*T)],fill=(255,240,190,46))
 img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5)))
-img.alpha_composite(li.filter(ImageFilter.GaussianBlur(3)))
+# 창문 빛은 낮에만 보이도록 따로 저장(sunbeam.png)
+beam=li.filter(ImageFilter.GaussianBlur(3))
+beam.save(os.path.join(HERE,'..','..','assets','house','sunbeam.png'),optimize=True)
 # 방 밖으로 번진 빛·그림자는 지운다(벽 쪽은 1)만 남김)
 px=img.load(); base=Image.new('RGBA',(W,H),(0,0,0,0))
 out=os.path.join(HERE,'..','..','assets','house','shade.png')

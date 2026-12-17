@@ -37,7 +37,8 @@ class HousePreview {
 }
 
 class _Spot {
-  const _Spot(this.tile, this.pos, this.anim, this.dir, {this.onTop = false, this.mirror = false, this.cover});
+  const _Spot(this.tile, this.pos, this.anim, this.dir,
+      {this.onTop = false, this.mirror = false, this.cover, this.over});
   final (int, int) tile; // 걸어갈 칸
   final Offset pos; // 마지막 발 위치(집 그림 좌표)
   final String? anim;
@@ -45,6 +46,9 @@ class _Spot {
   final bool onTop;
   final bool mirror;
   final HousePlacement? cover;
+
+  /// 이 가구 위에 올라가 있다(가구보다 앞에 그린다).
+  final HousePlacement? over;
 
   @override
   bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim && o.tile == tile;
@@ -412,6 +416,23 @@ class HouseStageState extends State<HouseStage> {
     return Positioned(key: ValueKey('chair-$key'), left: c.base.dx - w / 2, top: c.base.dy - h, child: IgnorePointer(child: img));
   }
 
+  bool get _daylight {
+    final h = (widget.skyClock?.call() ?? DateTime.now()).hour;
+    return h >= 6 && h < 18;
+  }
+
+  /// 말풍선 폭 어림(짧은 말은 좁다). 꼬리가 몸통 밖으로 나가지 않게 쓴다.
+  double _bubbleWidth(String text) {
+    var w = 24.0;
+    for (final c in text.runes) {
+      w += c > 0x7f ? 11.5 : 6.5;
+    }
+    return w.clamp(40.0, 176.0);
+  }
+
+  double _bubbleLeft(String text, double petX, double vw) =>
+      (petX - 16).clamp(4.0, math.max(4.0, vw - _bubbleWidth(text) - 4));
+
   _Spot _spotFor(TaskCategory? a, bool sleeping) {
     final idleTile = _wanderTile ?? _map.nearestWalkable(houseRoomById(startRoomId).middle);
     final idle = _Spot(idleTile, tileFeet(idleTile), null, 'south');
@@ -470,20 +491,18 @@ class HouseStageState extends State<HouseStage> {
       final bed = _find(FurnitureRole.bed);
       final head = bed == null ? null : houseBedHeads[bed.itemId];
       if (bed != null && head != null && hasAnim(widget.species, widget.stage, 'sleep')) {
-        final (ow, oh) = houseFurnitureSizes[bed.itemId] ?? (32, 32);
         final (iw, ih) = _drawSize(bed);
         final b = bed.base;
-        const shift = 10 * housePetScale;
         final Offset pos;
         if (bed.quarterTurns == 1) {
-          // 세로 침대(머리가 위): 시계 방향 90도 돌린 좌표.
-          final hx = oh - head.dy, hy = head.dx;
-          pos = Offset(b.dx - iw / 2 + hx, b.dy - ih + hy + shift + 18);
+          pos = Offset(b.dx, b.dy - ih * 0.45);
         } else {
-          final hx = bed.flipped ? ow - head.dx : head.dx;
-          pos = Offset(b.dx - iw / 2 + hx + (bed.flipped ? -shift : shift), b.dy - ih + head.dy);
+          // 이불 위에 누워 잔다(베개 옆, 머리 쪽으로 조금).
+          const along = 24.0, down = 10.0;
+          final hx = bed.flipped ? iw - head.dx - along : head.dx + along;
+          pos = Offset(b.dx - iw / 2 + hx, b.dy - ih + head.dy + down);
         }
-        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped, cover: bed);
+        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped, over: bed);
       }
       return _Spot(idle.tile, idle.pos, 'sleep', 'south');
     }
@@ -919,9 +938,11 @@ class HouseStageState extends State<HouseStage> {
           ? 1e9
           : cover != null
               ? cover.depth + 0.3
-              : (arrivedSpot?.onTop ?? false)
-                  ? _me.pos.dy + 20
-                  : _me.pos.dy + 0.1;
+              : arrivedSpot?.over != null
+                  ? math.max(arrivedSpot!.over!.depth + 0.3, _me.pos.dy + 20)
+                  : (arrivedSpot?.onTop ?? false)
+                      ? _me.pos.dy + 20
+                      : _me.pos.dy + 0.1;
 
       final layers = <(double, Widget)>[
         // 바닥 그림자(가구·펫 아래, 러그보다 아래).
@@ -1011,6 +1032,11 @@ class HouseStageState extends State<HouseStage> {
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
+          // 창문 햇빛은 낮(6~18시)에만.
+          if (_daylight)
+            Positioned.fill(
+              child: IgnorePointer(child: Image.asset(houseSunbeamAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+            ),
           for (final e in widget.wall.entries)
             if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))
@@ -1151,11 +1177,14 @@ class HouseStageState extends State<HouseStage> {
               if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!)),
               if (bubble != null)
                 Positioned(
-                  left: (petScreen.dx - 16).clamp(4, math.max(4.0, vw - 180)),
+                  left: _bubbleLeft(bubble, petScreen.dx, vw),
                   top: math.max(4, petScreen.dy - petBox * 0.62),
                   child: FractionalTranslation(
                     translation: const Offset(0, -1),
-                    child: _Bubble(text: bubble, tailX: (petScreen.dx - (petScreen.dx - 16).clamp(4, math.max(4.0, vw - 180))).clamp(10.0, 150.0)),
+                    child: _Bubble(
+                      text: bubble,
+                      tailX: (petScreen.dx - _bubbleLeft(bubble, petScreen.dx, vw)).clamp(10.0, _bubbleWidth(bubble) - 10),
+                    ),
                   ),
                 ),
               if (_frame < _sulkUntil && widget.bubble == null)

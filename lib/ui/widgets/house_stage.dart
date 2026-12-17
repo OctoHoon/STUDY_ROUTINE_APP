@@ -988,7 +988,7 @@ class HouseStageState extends State<HouseStage> {
                 Positioned(
                   key: Key('wallHung-${e.key}'),
                   left: slot.cx - _mottoW / 2,
-                  top: slot.top + 4,
+                  top: slot.top - 2,
                   width: _mottoW,
                   height: _mottoH,
                   child: IgnorePointer(
@@ -1261,7 +1261,7 @@ class _RoundButton extends StatelessWidget {
 }
 
 /// 가훈 액자 크기(집 그림 좌표).
-const _mottoW = 76.0, _mottoH = 50.0;
+const _mottoW = 112.0, _mottoH = 72.0;
 
 /// 벽에 걸린 가훈 액자: 그림 가운데 종이에 목표 글을 쓴다.
 class _MottoFrame extends StatelessWidget {
@@ -1273,15 +1273,16 @@ class _MottoFrame extends StatelessWidget {
     return Stack(fit: StackFit.expand, children: [
       Image.asset(asset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
       Padding(
-        padding: const EdgeInsets.fromLTRB(11, 10, 11, 8),
+        padding: const EdgeInsets.fromLTRB(15, 13, 15, 11),
         child: Center(
           child: Text(
             // 한국어 낱말이 중간에서 끊기지 않게 글자 사이를 붙인다.
             text.isEmpty ? '가훈' : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
-            maxLines: 3,
+            maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 8.5, height: 1.15, color: Color(0xFF4A2A10), fontWeight: FontWeight.w700),
+            // 짧으면 크게, 길면(최대 20자) 두 줄에 들어가게 조금 작게.
+            style: TextStyle(fontSize: text.length <= 10 ? 12.5 : (text.length <= 14 ? 11 : 9), height: 1.2, color: Color(0xFF4A2A10), fontWeight: FontWeight.w700),
           ),
         ),
       ),

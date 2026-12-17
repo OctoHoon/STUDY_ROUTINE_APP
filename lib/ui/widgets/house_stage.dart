@@ -395,12 +395,7 @@ class HouseStageState extends State<HouseStage> {
     var from = _myTile;
     final outside = !map.walkable(from.$1, from.$2);
     if (outside) from = map.nearestWalkable(from);
-    // 키 큰 가구에 가려지는 칸은 돌아갈 수 있으면 피한다.
-    final hidden = {
-      for (final tile in map.freeTiles)
-        if (_hiddenTile(tile)) tile,
-    };
-    final path = map.path(from, t.tile, avoid: hidden) ?? map.path(from, t.tile) ?? const [];
+    final path = map.path(from, t.tile) ?? const [];
     _me.path
       ..clear()
       ..addAll([if (outside) tileFeet(from), for (final s in path) tileFeet(s)])
@@ -1019,7 +1014,7 @@ class HouseStageState extends State<HouseStage> {
         if (widget.showPet && cover == null && _drag == null && (arrivedSpot?.spin ?? 0) == 0) (-1e7, _floorShadow(_me.pos, 48)),
         for (final p in items)
           if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.itemId)),
-        // 가구는 늘 불투명. 펫은 키 큰 가구 바로 뒤 칸을 피해 다닌다(_go의 avoid).
+        // 가구는 늘 불투명. 펫이 뒤로 지나가면 그냥 가려진다(그 칸에 오래 멈춰 서지는 않음).
         for (final p in items) (p.depth, _furniture(p)),
         for (final b in _buddies)
           (

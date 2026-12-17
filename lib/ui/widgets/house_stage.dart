@@ -224,6 +224,26 @@ class HouseStageState extends State<HouseStage> {
 
   /// 카메라.
   bool overview = false;
+
+  /// 바깥(집 겉모습과 마당)을 보는 중.
+  bool outside = false;
+
+  void _goOutside() {
+    setState(() => outside = true);
+  }
+
+  /// 바깥에서 현관으로 들어온다: 집 안 현관 계단에서 걸어 들어오는 장면.
+  void _comeInside() {
+    setState(() {
+      outside = false;
+      overview = false;
+      _me.path.clear();
+      _me.pos = tileFeet(houseFrontDoor) + const Offset(0, 24);
+      _goal = null;
+    });
+    _go();
+  }
+
   Offset? _cam; // 화면 가운데가 보는 집 좌표
   Offset? _editCenter;
 
@@ -341,6 +361,7 @@ class HouseStageState extends State<HouseStage> {
     if (widget.focusTile != null && widget.focusTile != old.focusTile) _editCenter = tileFeet(widget.focusTile!);
     if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
     if (widget.activity != null || widget.sleeping) _idlePlay = null;
+    if (widget.activity != null && outside) outside = false;
     if (old.buddies.length != widget.buddies.length || old.rooms.length != widget.rooms.length) _syncBuddies();
     final t = _target;
     if (t != _goal && !(_enterTimer?.isActive ?? false)) _go();
@@ -1183,6 +1204,31 @@ class HouseStageState extends State<HouseStage> {
       final petBox = rigBox * housePetScale * z;
       final bubble = widget.showPet ? _bubbleText(arrivedSpot ?? t) : null;
 
+      if (outside) {
+        return SizedBox(
+          height: vh,
+          child: Stack(children: [
+            Positioned.fill(
+              child: _OutsideView(
+                key: const Key('houseOutside'),
+                species: s,
+                stage: st,
+                rooms: widget.rooms,
+                buddies: widget.buddies,
+                sleeping: widget.sleeping,
+                skyClock: widget.skyClock,
+                onEnter: _comeInside,
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: _RoundButton(key: const Key('houseInside'), icon: Icons.home_rounded, onTap: _comeInside),
+            ),
+          ]),
+        );
+      }
+
       return SizedBox(
         height: vh,
         child: GestureDetector(
@@ -1248,6 +1294,12 @@ class HouseStageState extends State<HouseStage> {
                   left: petScreen.dx + petBox * 0.1,
                   top: petScreen.dy - petBox * 0.9,
                   child: const IgnorePointer(child: _SulkBubble(size: 12)),
+                ),
+              if (widget.interactive && !widget.edit && widget.activity == null)
+                Positioned(
+                  right: 52,
+                  bottom: 8,
+                  child: _RoundButton(key: const Key('houseOutsideButton'), icon: Icons.door_front_door_rounded, onTap: _goOutside),
                 ),
               Positioned(
                 right: 8,
@@ -1384,6 +1436,130 @@ class _GridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GridPainter o) => o.ok != ok || o.mark.toString() != mark.toString() || o.open.length != open.length;
+}
+
+/// 바깥 화면: 집 겉모습(지은 방만큼 넓어짐)과 마당. 펫과 친구들이 마당을 거닐고, 현관문을 누르면 들어간다.
+class _OutsideView extends StatefulWidget {
+  const _OutsideView({
+    super.key,
+    required this.species,
+    required this.stage,
+    required this.rooms,
+    required this.buddies,
+    required this.sleeping,
+    required this.onEnter,
+    this.skyClock,
+  });
+  final Species species;
+  final int stage;
+  final Set<int> rooms;
+  final List<HouseBuddy> buddies;
+  final bool sleeping;
+  final VoidCallback onEnter;
+  final DateTime Function()? skyClock;
+
+  @override
+  State<_OutsideView> createState() => _OutsideViewState();
+}
+
+class _OutsideViewState extends State<_OutsideView> {
+  final _rand = math.Random();
+  late final List<(Species, int, _Walker)> _walkers;
+  Timer? _tick, _wander;
+  int _frame = 0;
+
+  /// 마당에서 걸을 수 있는 곳(바깥 그림 좌표): 집 앞 잔디.
+  static const _yard = Rect.fromLTRB(44, 292, 356, 322);
+
+  Offset _randomSpot() => Offset(_yard.left + _rand.nextDouble() * _yard.width, _yard.top + _rand.nextDouble() * _yard.height);
+
+  @override
+  void initState() {
+    super.initState();
+    _walkers = [
+      (widget.species, widget.stage, _Walker(houseOutsideDoor + const Offset(0, 30))),
+      for (final b in widget.buddies) (b.species, b.stage, _Walker(_randomSpot())),
+    ];
+    _walkers.first.$3.path.add(const Offset(240, 300));
+    _tick = Timer.periodic(const Duration(milliseconds: 60), (_) {
+      if (!mounted) return;
+      setState(() {
+        _frame++;
+        for (final w in _walkers) {
+          w.$3.step(0.06, 26);
+        }
+      });
+    });
+    _wander = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || widget.sleeping) return;
+      for (final w in _walkers) {
+        if (!w.$3.moving && _rand.nextDouble() < 0.6 && w.$2 > 0) w.$3.path.add(_randomSpot());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _wander?.cancel();
+    super.dispose();
+  }
+
+  String _asset(Species s, int st, _Walker w, int phase) {
+    if (!hasRigFor(s, st)) return petStageAsset(s, st);
+    if (w.moving && hasAnim(s, st, w.walkDir)) return petAnimFrame(s, st, w.walkDir, _frame ~/ 2 + phase);
+    if (widget.sleeping && hasAnim(s, st, 'sleep')) return petAnimFrame(s, st, 'sleep', (_frame + phase) ~/ 3);
+    if (hasAnim(s, st, 'wobble')) return petAnimFrame(s, st, 'wobble', (_frame + phase) ~/ 3);
+    return petFacingAsset(s, st, 'south');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      // 폭에 맞추고, 남는 높이는 집 가운데를 중심으로 자른다.
+      final k = math.max(box.maxWidth / houseOutsideSize, box.maxHeight / houseOutsideSize);
+      final ox = (box.maxWidth - houseOutsideSize * k) / 2;
+      // 굴뚝 위 조금부터 마당 울타리까지 보이게(남는 높이는 아래 덤불을 자른다).
+      final oy = (-36 * k).clamp(box.maxHeight - houseOutsideSize * k, 0.0);
+      Offset toScreen(Offset p) => Offset(ox + p.dx * k, oy + p.dy * k);
+      final petW = 62.0 * k;
+      final order = [..._walkers]..sort((a, b) => a.$3.pos.dy.compareTo(b.$3.pos.dy));
+      return ClipRect(
+        child: Stack(children: [
+          Positioned(
+            left: ox,
+            top: oy,
+            width: houseOutsideSize * k,
+            height: houseOutsideSize * k,
+            child: Image.asset(houseOutsideFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none),
+          ),
+          for (final (i, w) in order.indexed)
+            Positioned(
+              left: toScreen(w.$3.pos).dx - petW / 2,
+              top: toScreen(w.$3.pos).dy - petW * (rigFeet / rigBox),
+              width: petW,
+              height: petW,
+              child: IgnorePointer(
+                child: Transform.flip(
+                  flipX: w.$3.left,
+                  child: Image.asset(_asset(w.$1, w.$2, w.$3, i * 7), fit: BoxFit.contain, filterQuality: FilterQuality.none, gaplessPlayback: true),
+                ),
+              ),
+            ),
+          if (widget.skyClock != null) Positioned.fill(child: IgnorePointer(child: RoomTint(clock: widget.skyClock!))),
+          // 현관문(누르면 들어감)
+          Positioned(
+            key: const Key('outsideDoor'),
+            left: toScreen(houseOutsideDoor).dx - 30 * k,
+            top: toScreen(houseOutsideDoor).dy - 62 * k,
+            width: 60 * k,
+            height: 70 * k,
+            child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: widget.onEnter),
+          ),
+        ]),
+      );
+    });
+  }
 }
 
 class _RoundButton extends StatelessWidget {

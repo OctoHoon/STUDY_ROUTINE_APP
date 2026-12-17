@@ -40,6 +40,13 @@ String houseAssetFor(Set<int> open) => 'assets/house/house_${math.min(houseStage
 String houseShadeFor(Set<int> open) => 'assets/house/shade_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
 String houseSunbeamFor(Set<int> open) => 'assets/house/sunbeam_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
 
+/// 집 겉모습(바깥 화면, 400×400). tools/house/compose_outside.py 가 단계마다 만든다.
+String houseOutsideFor(Set<int> open) => 'assets/house/outside_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
+const houseOutsideSize = 400.0;
+
+/// 바깥 그림 안 현관문 가운데(문 앞에서 집 안으로 들어간다).
+const houseOutsideDoor = Offset(215, 262);
+
 /// 창문 그림(앱이 바깥으로 난 벽에 얹는다).
 const houseWindowAsset = 'assets/house/window.png';
 const houseWindowSize = Size(62, 53);

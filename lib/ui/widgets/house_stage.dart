@@ -1295,7 +1295,7 @@ class HouseStageState extends State<HouseStage> {
                   top: petScreen.dy - petBox * 0.9,
                   child: const IgnorePointer(child: _SulkBubble(size: 12)),
                 ),
-              if (widget.interactive && !widget.edit && widget.activity == null)
+              if (_showOutsideButton && widget.interactive && !widget.edit && widget.activity == null)
                 Positioned(
                   right: 52,
                   bottom: 8,
@@ -1439,6 +1439,9 @@ class _GridPainter extends CustomPainter {
 }
 
 /// 바깥 화면: 집 겉모습(지은 방만큼 넓어짐)과 마당. 펫과 친구들이 마당을 거닐고, 현관문을 누르면 들어간다.
+/// 바깥 화면 버튼(12-17 사용자: 바깥이 어색 → 홈에서는 숨김, 쓸 방법 결정 대기).
+const _showOutsideButton = false;
+
 class _OutsideView extends StatefulWidget {
   const _OutsideView({
     super.key,

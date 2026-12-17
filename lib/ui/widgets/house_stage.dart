@@ -36,9 +36,12 @@ class HousePreview {
   final bool ok;
 }
 
+/// 잠 동작이 서 있는(정면) 모양인 종·단계: 가로 침대에선 그림째 옆으로 눕힌다.
+const _uprightSleepers = {'sprout2', 'cat2', 'rabbit2', 'shihtzu2', 'frog2', 'snowman2', 'tree2', 'jelly2', 'seasons2'};
+
 class _Spot {
   const _Spot(this.tile, this.pos, this.anim, this.dir,
-      {this.onTop = false, this.mirror = false, this.cover, this.over});
+      {this.onTop = false, this.mirror = false, this.cover, this.over, this.spin = 0});
   final (int, int) tile; // 걸어갈 칸
   final Offset pos; // 마지막 발 위치(집 그림 좌표)
   final String? anim;
@@ -49,6 +52,9 @@ class _Spot {
 
   /// 이 가구 위에 올라가 있다(가구보다 앞에 그린다).
   final HousePlacement? over;
+
+  /// 그림을 돌려 눕힌다(라디안). 서 있는 모양 그대로 자는 애들을 가로 침대에 눕힐 때.
+  final double spin;
 
   @override
   bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim && o.tile == tile;
@@ -509,8 +515,18 @@ class HouseStageState extends State<HouseStage> {
         final (iw, ih) = _drawSize(bed);
         final b = bed.base;
         final Offset pos;
+        final upright = _uprightSleepers.contains('${widget.species.name}${widget.stage + 1}');
         if (bed.quarterTurns == 1) {
           pos = Offset(b.dx, b.dy - ih * 0.45);
+        } else if (upright) {
+          // 서 있는 모양으로 자는 애는 머리가 베개 쪽으로 가게 옆으로 눕힌다.
+          final rig = hasRigFor(widget.species, widget.stage);
+          final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
+          final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
+          final hx = bed.flipped ? iw - head.dx - boxPx * 0.2 : head.dx + boxPx * 0.2;
+          final center = Offset(b.dx - iw / 2 + hx, b.dy - ih + head.dy + 6);
+          pos = center + Offset(0, feetPx - boxPx / 2);
+          return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, over: bed, spin: bed.flipped ? math.pi / 2 : -math.pi / 2);
         } else {
           // 이불 위에 누워 잔다(베개 옆, 머리 쪽으로 조금).
           const along = 24.0, down = 10.0;
@@ -921,6 +937,7 @@ class HouseStageState extends State<HouseStage> {
     Key? key,
     List<Widget> extras = const [],
     bool ghost = false,
+    double spin = 0,
   }) {
     final rig = hasRigFor(s, st);
     final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
@@ -943,7 +960,9 @@ class HouseStageState extends State<HouseStage> {
                   scaleY: squash,
                   scaleX: squashX,
                   alignment: Alignment.bottomCenter,
-                  child: ghost
+                  child: spin != 0
+                      ? Transform.rotate(angle: spin, child: PixelImage(asset, size: boxPx))
+                      : ghost
                       ? Opacity(
                           opacity: 0.42,
                           child: ColorFiltered(
@@ -1001,7 +1020,7 @@ class HouseStageState extends State<HouseStage> {
         for (final p in items)
           if (!p.item.flat) (-1e7, _floorShadow(p.base, _drawSize(p).$1 * 0.86)),
         for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
-        if (widget.showPet && cover == null && _drag == null) (-1e7, _floorShadow(_me.pos, 48)),
+        if (widget.showPet && cover == null && _drag == null && (arrivedSpot?.spin ?? 0) == 0) (-1e7, _floorShadow(_me.pos, 48)),
         for (final p in items)
           if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.itemId)),
         // 가구는 늘 불투명. 펫이 가구 뒤로 지나가면 가구 위에 펫 실루엣만 옅게 보인다.
@@ -1031,6 +1050,7 @@ class HouseStageState extends State<HouseStage> {
               squash: squash,
               squashX: dropping ? 2 - squash : 1,
               angle: _drag != null ? 0.18 * math.sin(_frame * math.pi / 4) : 0,
+              spin: _drag == null && !_me.moving ? (arrivedSpot?.spin ?? 0) : 0,
               extras: [
                 if (_frame < _petUntil)
                   Positioned(

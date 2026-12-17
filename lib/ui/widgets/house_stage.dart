@@ -37,7 +37,20 @@ class HousePreview {
 }
 
 /// 잠 동작이 서 있는(정면) 모양인 종·단계: 가로 침대에선 그림째 옆으로 눕힌다.
-const _uprightSleepers = {'sprout2', 'cat2', 'rabbit2', 'shihtzu2', 'frog2', 'snowman2', 'tree2', 'jelly2', 'seasons2'};
+const _uprightSleepers = {
+  'sprout2', 'cat2', 'rabbit2', 'shihtzu2', 'frog2', 'snowman2', 'tree2', 'jelly2', 'seasons2', //
+  'bear5', 'jelly3', 'jelly4', 'jelly5', 'penguin4', 'octopus3', 'octopus4', 'rabbit3', 'frog3', 'witch4', 'snowman4',
+};
+
+/// 옆으로 누워 자는 종·단계: 세로 침대에선 그림을 돌려 머리를 위(베개)로. 나머지는 정면 웅크림이라 그대로.
+const _sideSleepers = {
+  'bear2', 'bear3', 'cat3', 'frog4', 'frog5', 'octopus2', 'octopus5', 'penguin2', 'rabbit4', 'rabbit5', 'reindeer2',
+  'reindeer4', 'seasons3', 'seasons4', 'seasons7', 'seasons8', 'shihtzu3', 'shihtzu5', 'snowman5', 'sprout3', 'tree3',
+  'tree4', 'tree5', 'witch2', 'witch5',
+};
+
+/// 옆으로 누운 잠 그림 중 머리가 오른쪽인 것(나머지는 왼쪽).
+const _sleepHeadRight = {'frog4', 'shihtzu3'};
 
 class _Spot {
   const _Spot(this.tile, this.pos, this.anim, this.dir,
@@ -515,8 +528,19 @@ class HouseStageState extends State<HouseStage> {
         final (iw, ih) = _drawSize(bed);
         final b = bed.base;
         final Offset pos;
-        final upright = _uprightSleepers.contains('${widget.species.name}${widget.stage + 1}');
-        if (bed.quarterTurns == 1) {
+        final key = '${widget.species.name}${widget.stage + 1}';
+        final upright = _uprightSleepers.contains(key);
+        final headRight = _sleepHeadRight.contains(key);
+        if (bed.quarterTurns == 1 && _sideSleepers.contains(key)) {
+          // 옆으로 누운 애는 세로 침대에서 그림을 돌려 머리를 위 베개 쪽으로.
+          final rig = hasRigFor(widget.species, widget.stage);
+          final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
+          final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
+          final center = Offset(b.dx, b.dy - ih * 0.52);
+          final spin = headRight ? -math.pi / 2 : math.pi / 2;
+          pos = center + Offset(_spinShift(boxPx, spin), feetPx - boxPx / 2);
+          return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, over: bed, spin: spin);
+        } else if (bed.quarterTurns == 1) {
           pos = Offset(b.dx, b.dy - ih * 0.45);
         } else if (upright) {
           // 서 있는 모양으로 자는 애는 머리가 베개 쪽으로 가게 옆으로 눕힌다.
@@ -525,15 +549,16 @@ class HouseStageState extends State<HouseStage> {
           final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
           // 침대 가운데(베개 쪽으로 아주 조금).
           final center = Offset(b.dx + (bed.flipped ? 1 : -1) * iw * 0.06, b.dy - ih + head.dy + 6);
+          final spin = bed.flipped ? math.pi / 2 : -math.pi / 2;
           pos = center + Offset(0, feetPx - boxPx / 2);
-          return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, over: bed, spin: bed.flipped ? math.pi / 2 : -math.pi / 2);
+          return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, over: bed, spin: spin);
         } else {
           // 이불 위에 누워 잔다(베개 옆, 머리 쪽으로 조금).
           const along = 24.0, down = 10.0;
           final hx = bed.flipped ? iw - head.dx - along : head.dx + along;
           pos = Offset(b.dx - iw / 2 + hx, b.dy - ih + head.dy + down);
         }
-        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped, over: bed);
+        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped != headRight, over: bed);
       }
       return _Spot(idle.tile, idle.pos, 'sleep', 'south');
     }
@@ -581,6 +606,10 @@ class HouseStageState extends State<HouseStage> {
       _go();
     });
   }
+
+  /// 그림은 상자 아래쪽에 몸이 있어서 90° 돌리면 옆으로 쏠린다. 그만큼 되돌린다.
+  /// (몸 가운데가 상자 가운데보다 약 20/96 아래)
+  double _spinShift(double boxPx, double spin) => (spin > 0 ? 1 : -1) * boxPx * 20 / 96;
 
   bool _hiddenTile((int, int) t) {
     final f = tileFeet(t);

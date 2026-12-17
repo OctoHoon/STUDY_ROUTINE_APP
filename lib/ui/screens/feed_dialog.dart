@@ -129,7 +129,7 @@ class _FeedDialogState extends State<_FeedDialog> {
           opacity: _done ? 1 : 0,
           duration: const Duration(milliseconds: 250),
           child: Column(children: [
-            CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: '받은 햇살'),
+            if (!widget.c.grownUp) CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: '받은 햇살'),
             if (r.newBranch != null) ...[
               const SizedBox(height: 6),
               Text('"${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!', textAlign: TextAlign.center),

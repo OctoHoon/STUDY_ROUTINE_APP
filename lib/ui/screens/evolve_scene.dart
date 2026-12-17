@@ -39,6 +39,7 @@ int? _jong(String w) {
   return (c - 0xAC00) % 28;
 }
 
+String eunNeun(String w) => w + ((_jong(w) ?? 0) == 0 ? '는' : '은');
 String iGa(String w) => w + ((_jong(w) ?? 0) == 0 ? '가' : '이');
 String euro(String w) {
   final j = _jong(w);

@@ -39,7 +39,18 @@ String houseAssetFor(Set<int> open) => 'assets/house/house_${math.min(houseStage
 
 /// 입체감 겹(벽 아래 그림자)·창문 햇빛. compose.py 가 단계마다 만든다.
 String houseShadeFor(Set<int> open) => 'assets/house/shade_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
-String houseSunbeamFor(Set<int> open) => 'assets/house/sunbeam_${math.min(houseStageOf(open), houseMaxArtStage)}.png';
+/// 창문 하나 몫 햇빛(tools/house/sunbeam_one.py). origin = 창문 가운데·바닥 시작점.
+const houseSunbeamAsset = 'assets/house/sunbeam_one.png';
+const houseSunbeamSize = Size(120, 140);
+const houseSunbeamOrigin = Offset(30, 6);
+
+/// 위에 지은 방이 없어 벽이 바깥으로 난 방(창문으로 햇빛이 든다).
+Set<int> houseSunnyRooms(Set<int> open) => {
+      for (final r in houseRooms)
+        if (open.contains(r.id) && r.themeable &&
+            !houseRooms.any((o) => o.id != r.id && open.contains(o.id) && o.y + o.h == r.y - 1 && o.x < r.x + r.w && r.x < o.x + o.w))
+          r.id,
+    };
 
 /// 창문 그림(앱이 바깥으로 난 벽에 얹는다).
 const houseWindowAsset = 'assets/house/window.png';

@@ -1199,11 +1199,18 @@ class HouseStageState extends State<HouseStage> {
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
-          // 창문 햇빛은 낮(6~18시)에만.
+          // 창문 햇빛은 낮(6~18시)에만, 바깥으로 난 벽에 걸린 창문마다(창문을 옮기면 따라간다).
           if (_daylight)
-            Positioned.fill(
-              child: IgnorePointer(child: Image.asset(houseSunbeamFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
-            ),
+            for (final e in widget.wall.entries)
+              if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
+                  when (item.window || item.id == houseWindowId) && houseSunnyRooms(widget.rooms).contains(slot.room))
+                Positioned(
+                  left: slot.cx - houseSunbeamOrigin.dx,
+                  top: houseRoomById(slot.room).floorTop * houseTile - houseSunbeamOrigin.dy,
+                  width: houseSunbeamSize.width,
+                  height: houseSunbeamSize.height,
+                  child: IgnorePointer(child: Image.asset(houseSunbeamAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+                ),
           for (final e in widget.wall.entries)
             if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))

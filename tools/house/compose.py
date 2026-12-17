@@ -147,7 +147,7 @@ def build(k):
             for i in range(n):
                 wx=rw//2 if n==1 else (rw//4 if i==0 else rw-rw//4-1)
                 cx=x0+wx*T+T//2
-                ld.polygon([(cx-22,fy),(cx+22,fy),(cx+62,fy+4*T),(cx-4,fy+4*T)],fill=(255,240,190,46))
+                pass  # 햇빛은 앱이 걸린 창문마다 sunbeam_one.png 로 얹는다(창문을 옮기면 따라감)
     # 3) 문: 바닥을 잇고, 벽지를 뚫은 문은 양옆 나무 문틀
     for a,b,dx,dy,dw,dh in doors:
         x,y=dx*T,dy*T
@@ -220,7 +220,6 @@ def build(k):
     beam=li.filter(ImageFilter.GaussianBlur(3))
     img.save(os.path.join(OUT,f'house_{k}.png'),optimize=True)
     shade.save(os.path.join(OUT,f'shade_{k}.png'),optimize=True)
-    beam.save(os.path.join(OUT,f'sunbeam_{k}.png'),optimize=True)
     return layout_rooms
 
 for k in range(len(ORDER)+1):

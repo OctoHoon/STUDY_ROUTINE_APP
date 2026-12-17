@@ -1106,6 +1106,12 @@ class AppController extends ChangeNotifier {
     return fortunes[pick];
   }
 
+  /// 지금 펫이 다 자랐나(더 쌓이는 햇살은 쓸 데가 없어 화면에서 숨긴다).
+  bool get grownUp {
+    final sp = state.species;
+    return sp != null && sp.nextThreshold(state.sunshine) == null;
+  }
+
   /// 모은 글귀(최근 날부터).
   List<(String, String)> get fortuneLog {
     final days = state.fortunes.keys.toList()..sort((a, b) => b.compareTo(a));

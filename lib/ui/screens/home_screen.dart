@@ -16,6 +16,7 @@ import '../widgets/pet_sprite.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import 'day_close_sheet.dart';
+import 'evolve_scene.dart' show eunNeun;
 import 'goal_achieved.dart';
 import 'records_screen.dart';
 
@@ -130,17 +131,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
-                  const SizedBox(width: 6),
-                  CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
+                  // 햇살은 자라는 데만 쓰여서 다 자라면 숨긴다.
+                  if (next != null) ...[
+                    const SizedBox(width: 6),
+                    CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
+                  ],
                 ],
               ),
               const SizedBox(height: 8),
+              if (next == null)
+                _GrownCard(key: TutorialKeys.evolve, name: st.petName ?? species.label, eggOpen: c.eggShopOpen)
+              else
               EvolveBar(
                 key: TutorialKeys.evolve,
                 progress: species.progressFor(st.sunshine),
-                label: next == null
-                    ? '다 자랐어요!'
-                    : '다음 모습까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})'
+                label: '다음 모습까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})'
                         '${species.hasLongSteps ? ' · 작은 변화 ${c.longStep}/${Species.longSteps}' : ''}',
               ),
             ],
@@ -504,6 +509,37 @@ class _TaskChip extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 다 자란 뒤 진화 막대 자리: 햇살 대신 다 자랐다는 표시와 다음에 할 수 있는 일.
+class _GrownCard extends StatelessWidget {
+  const _GrownCard({super.key, required this.name, required this.eggOpen});
+  final String name;
+  final bool eggOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('grownCard'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3C4),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE0A800), width: 1.5),
+      ),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: '🎓 $name, 다 자랐어요!  ', style: const TextStyle(fontWeight: FontWeight.bold, color: inkColor)),
+          TextSpan(
+            text: eggOpen ? '상점 \'알\'에서 새 친구를 데려와도 ${eunNeun(name)} 집에 남아요.' : '이제 기록은 씨앗으로 모여요.',
+            style: const TextStyle(color: Color(0xFF8A7A6A)),
+          ),
+        ]),
+        style: const TextStyle(fontSize: 12, height: 1.35),
       ),
     );
   }

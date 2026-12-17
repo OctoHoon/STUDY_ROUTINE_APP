@@ -387,7 +387,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final left = c.snacksLeftToday;
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
-          '${left > 0 ? '오늘 간식 $left번 더 줄 수 있어요. 먹으면 햇살이 쌓여요.' : '오늘 간식은 다 먹었어요. 내일 또 줘요!'}'
+          '${left > 0 ? '오늘 간식 $left번 더 줄 수 있어요. ${c.grownUp ? '먹으면 기분이 좋아져요.' : '먹으면 햇살이 쌓여요.'}' : '오늘 간식은 다 먹었어요. 내일 또 줘요!'}'
           '${c.freeSnackReady ? ' 새싹 비스킷은 하루 한 번 공짜예요.' : ''}',
           key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),

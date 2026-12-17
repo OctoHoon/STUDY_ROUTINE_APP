@@ -7,12 +7,13 @@ import '../sfx.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 import 'dex_screen.dart';
+import 'fruit_screen.dart';
 
 const _sub = Color(0xFF8A7A6A);
 const _gold = Color(0xFFE0A800);
 const _red = Color(0xFFD94A3A);
 
-/// 앨범 탭: 위에서 [도감 | 명예의 전당]을 고른다.
+/// 앨범 탭: 위에서 [도감 | 명예의 전당 | 열매 글귀]를 고른다.
 class AlbumScreen extends StatefulWidget {
   const AlbumScreen({super.key, required this.controller});
   final AppController controller;
@@ -55,7 +56,12 @@ class _AlbumScreenState extends State<AlbumScreen> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, size: 16, color: on ? inkColor : _sub),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : _sub)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 14, color: on ? inkColor : _sub)),
+                ),
+              ),
             ]),
           ),
         ),
@@ -65,11 +71,13 @@ class _AlbumScreenState extends State<AlbumScreen> {
     return Column(children: [
       Container(
         color: const Color(0xFFFFF6DA),
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         child: Row(children: [
           seg(0, '도감', Icons.auto_stories_outlined),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           seg(1, '명예의 전당', Icons.emoji_events_outlined),
+          const SizedBox(width: 6),
+          seg(2, '열매 글귀', Icons.spa_outlined),
         ]),
       ),
       // 옆으로 밀어서도 넘긴다(홈 오늘·기록과 같게).
@@ -78,7 +86,11 @@ class _AlbumScreenState extends State<AlbumScreen> {
           key: const Key('albumPager'),
           controller: _pages,
           onPageChanged: (i) => setState(() => _tab = i),
-          children: [DexScreen(controller: widget.controller), HallScreen(controller: widget.controller)],
+          children: [
+            DexScreen(controller: widget.controller),
+            HallScreen(controller: widget.controller),
+            FruitScreen(controller: widget.controller),
+          ],
         ),
       ),
     ]);

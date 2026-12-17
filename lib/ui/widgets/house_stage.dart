@@ -386,6 +386,32 @@ class HouseStageState extends State<HouseStage> {
     return map.walkable(t.$1, t.$2) ? t : map.nearestWalkable(t);
   }
 
+  /// 책상 앞에 늘 놓이는 의자(앉아서 공부하는 자리). 뒤돌린 책상은 의자가 책상에 가려 그리지 않는다.
+  ({String art, Offset base, bool mirror})? _chairFor(HousePlacement p) {
+    if (p.item.role != FurnitureRole.study || p.itemId == 'desk_stump') return null;
+    final b = p.base;
+    if (p.side) {
+      final t = p.flipped ? (p.x + p.w, p.y + p.h - 1) : (p.x - 1, p.y + p.h - 1);
+      if (!_map.walkable(t.$1, t.$2)) return null;
+      return (art: 'chair_side', base: tileFeet(t) + Offset(p.flipped ? -4 : 4, 3), mirror: !p.flipped);
+    }
+    if (p.back) return null;
+    final f = (p.x + p.w ~/ 2, p.y + p.h);
+    if (!_map.walkable(f.$1, f.$2)) return null;
+    return (art: 'chair_back', base: Offset(b.dx, b.dy + chairDrop), mirror: false);
+  }
+
+  /// 앉은 펫 발 위치와 의자 바닥 사이(의자가 펫 허리 아래를 가린다).
+  static const chairDrop = 22.0;
+
+  Widget _chair(({String art, Offset base, bool mirror}) c, String key) {
+    final (w, h) = houseFurnitureSizes[c.art] ?? (40, 48);
+    Widget img = Image.asset(houseFurnitureAsset(c.art),
+        width: w.toDouble(), height: h.toDouble(), fit: BoxFit.fill, filterQuality: FilterQuality.none);
+    if (c.mirror) img = Transform.flip(flipX: true, child: img);
+    return Positioned(key: ValueKey('chair-$key'), left: c.base.dx - w / 2, top: c.base.dy - h, child: IgnorePointer(child: img));
+  }
+
   _Spot _spotFor(TaskCategory? a, bool sleeping) {
     final idleTile = _wanderTile ?? _map.nearestWalkable(houseRoomById(startRoomId).middle);
     final idle = _Spot(idleTile, tileFeet(idleTile), null, 'south');
@@ -420,7 +446,8 @@ class HouseStageState extends State<HouseStage> {
               // 옆으로 놓인 책상: 열린 쪽 옆 칸에 선다.
               final t = p.flipped ? (p.x + p.w, p.y + p.h - 1) : (p.x - 1, p.y + p.h - 1);
               final st = _map.walkable(t.$1, t.$2) ? t : _front(p);
-              return _Spot(st, tileFeet(st), 'read', p.flipped ? 'west' : 'east');
+              final ch = st == t ? _chairFor(p) : null;
+              return _Spot(st, ch == null ? tileFeet(st) : ch.base - const Offset(0, 5), 'read', p.flipped ? 'west' : 'east');
             }
             if (p.back) {
               // 뒤돌린 책상: 책상 너머(위 칸)에서 이쪽을 보고 앉는다.
@@ -428,7 +455,8 @@ class HouseStageState extends State<HouseStage> {
               if (_map.walkable(t.$1, t.$2)) return _Spot(t, Offset(b.dx, p.y * houseTile - 12), 'read', 'south');
             }
             final f = _front(p);
-            return _Spot(f, Offset(b.dx, b.dy + 18), anim, 'north');
+            final ch = _chairFor(p);
+            return _Spot(f, ch == null ? Offset(b.dx, b.dy + 18) : ch.base - const Offset(0, 12), anim, 'north');
           default:
             final f = _front(p);
             return _Spot(f, tileFeet(f), anim, 'south');
@@ -901,6 +929,8 @@ class HouseStageState extends State<HouseStage> {
           if (!p.item.flat) (-1e7, _floorShadow(p.base, _drawSize(p).$1 * 0.86)),
         for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
         if (widget.showPet && cover == null && _drag == null) (-1e7, _floorShadow(_me.pos, 48)),
+        for (final p in items)
+          if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.itemId)),
         for (final p in items) (p.depth, _furniture(p, opacity: _hidesPet(p, feet, petDepth, busy: arrivedSpot?.anim != null) ? 0.45 : 1)),
         for (final b in _buddies)
           (

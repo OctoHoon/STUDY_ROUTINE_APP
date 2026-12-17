@@ -240,7 +240,7 @@ enum HouseTurn {
 }
 
 /// 옆·뒷모습 그림이 있는 가구.
-const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'bookshelf', 'easel'};
+const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk_beach', 'desk_coral', 'desk_luxury', 'desk_farm', 'desk_wizard', 'desk_star', 'bookshelf', 'easel'};
 
 /// 옆으로 돌렸을 때 차지하는 칸(가로, 세로).
 const houseSideFootprints = <String, (int, int)>{
@@ -248,6 +248,12 @@ const houseSideFootprints = <String, (int, int)>{
   'desk_pink': (1, 2),
   'desk_log': (1, 2),
   'desk_white': (1, 2),
+  'desk_beach': (1, 2),
+  'desk_coral': (1, 2),
+  'desk_luxury': (1, 2),
+  'desk_farm': (1, 2),
+  'desk_wizard': (1, 2),
+  'desk_star': (1, 2),
   'bookshelf': (1, 2),
   'easel': (1, 2),
 };

@@ -14,6 +14,7 @@ import 'screens/timer_screen.dart';
 import 'dart:async';
 
 import 'music.dart';
+import 'music_track/track.dart';
 import 'sfx.dart';
 import 'theme.dart';
 import 'widgets/currency.dart';
@@ -96,16 +97,18 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     final st = c.state;
     MusicPlayer.focusOn = st.focusMusicOn;
     MusicPlayer.setEnabled(st.musicOn);
+    // 종이 울리는 동안 곡은 틀어 두되 소리만 죽인다(아이폰은 나중에 새로 틀면 막힘).
     final a = st.active;
+    var hush = false;
     if (a != null && SfxPlayer.enabled) {
       final left = _bellLength - c.clock().difference(a.start);
       if (left > Duration.zero && left <= _bellLength) {
-        MusicPlayer.want(null);
+        hush = true;
         _afterBell?.cancel();
         _afterBell = Timer(left + const Duration(milliseconds: 100), _update);
-        return;
       }
     }
+    if (MusicTrack.hushed != hush) MusicTrack.setHushed(hush);
     MusicPlayer.want(!st.onboarded
         ? Bgm.day
         : pickBgm(

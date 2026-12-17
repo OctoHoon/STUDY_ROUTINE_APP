@@ -20,6 +20,14 @@ class MusicTrack {
   double _pos = 0;
   bool _want = false;
 
+  /// 잠깐 소리만 죽인다(재생은 계속). 기록 시작 종이 울리는 동안 쓴다.
+  /// 아이폰은 터치 없이 나중에 play()를 부르면 막히니, 곡은 터치 때 틀어 두고 소리만 나중에 켠다.
+  static bool hushed = false;
+  static void setHushed(bool h) {
+    hushed = h;
+    _shared?.muted = h;
+  }
+
   static web.HTMLAudioElement get _audio {
     final old = _shared;
     if (old != null) return old;
@@ -46,10 +54,10 @@ class MusicTrack {
     a.play().toDart.then((_) {
       _priming = false;
       if (!(_owner?._want ?? false)) a.pause();
-      a.muted = false;
+      a.muted = hushed;
     }, onError: (_) {
       _priming = false;
-      a.muted = false;
+      a.muted = hushed;
     });
   }
 
@@ -85,7 +93,7 @@ class MusicTrack {
       }
     }
     _want = true;
-    a.muted = false;
+    a.muted = hushed;
     a.volume = volume.clamp(0.0, 1.0);
     if (a.paused) a.play().toDart.then((_) {}, onError: (_) {});
   }

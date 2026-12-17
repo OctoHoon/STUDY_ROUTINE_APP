@@ -10,6 +10,18 @@ class MusicTrack {
   bool _started = false;
   bool _playing = false;
 
+  double _vol = 1;
+  static final _all = <MusicTrack>[];
+
+  /// 잠깐 소리만 죽인다(재생은 계속).
+  static bool hushed = false;
+  static void setHushed(bool h) {
+    hushed = h;
+    for (final t in _all) {
+      t._p?.setVolume(h ? 0 : t._vol).catchError((_) {});
+    }
+  }
+
   AudioPlayer get _player => _p ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
 
   /// 웹에서만 필요(사용자 동작 안에서 미리 깨우기).
@@ -17,6 +29,9 @@ class MusicTrack {
 
   void play(double volume) {
     _playing = true;
+    _vol = volume;
+    if (!_all.contains(this)) _all.add(this);
+    if (hushed) volume = 0;
     try {
       if (_started) {
         _player.setVolume(volume).then((_) => _player.resume()).catchError((_) {});
@@ -32,7 +47,10 @@ class MusicTrack {
     _p?.pause().catchError((_) {});
   }
 
-  void setVolume(double v) => _p?.setVolume(v).catchError((_) {});
+  void setVolume(double v) {
+    _vol = v;
+    _p?.setVolume(hushed ? 0 : v).catchError((_) {});
+  }
 
   bool get playing => _playing && _p?.state == PlayerState.playing;
 

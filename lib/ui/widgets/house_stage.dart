@@ -566,10 +566,16 @@ class HouseStageState extends State<HouseStage> {
     });
   }
 
+  bool _hiddenTile((int, int) t) {
+    final f = tileFeet(t);
+    return widget.placements.any((p) => _hidesPet(p, f, f.dy + 0.1, busy: false));
+  }
+
   (int, int)? _nearbyFree(HouseMap map, (int, int) from, int r) {
+    // 키 큰 가구 바로 뒤(펫이 가려지는 칸)에는 멈춰 서지 않는다. 지나가는 건 괜찮다.
     final free = [
       for (final t in map.freeTiles)
-        if ((t.$1 - from.$1).abs() + (t.$2 - from.$2).abs() <= r && t != from) t,
+        if ((t.$1 - from.$1).abs() + (t.$2 - from.$2).abs() <= r && t != from && !_hiddenTile(t)) t,
     ];
     if (free.isEmpty) return null;
     return free[_rand.nextInt(free.length)];
@@ -914,6 +920,7 @@ class HouseStageState extends State<HouseStage> {
     double angle = 0,
     Key? key,
     List<Widget> extras = const [],
+    bool ghost = false,
   }) {
     final rig = hasRigFor(s, st);
     final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
@@ -936,7 +943,15 @@ class HouseStageState extends State<HouseStage> {
                   scaleY: squash,
                   scaleX: squashX,
                   alignment: Alignment.bottomCenter,
-                  child: PixelImage(asset, size: boxPx),
+                  child: ghost
+                      ? Opacity(
+                          opacity: 0.42,
+                          child: ColorFiltered(
+                            colorFilter: const ColorFilter.mode(Color(0xFF3A2418), BlendMode.srcIn),
+                            child: PixelImage(asset, size: boxPx),
+                          ),
+                        )
+                      : PixelImage(asset, size: boxPx),
                 ),
               ),
             ),
@@ -989,7 +1004,8 @@ class HouseStageState extends State<HouseStage> {
         if (widget.showPet && cover == null && _drag == null) (-1e7, _floorShadow(_me.pos, 48)),
         for (final p in items)
           if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.itemId)),
-        for (final p in items) (p.depth, _furniture(p, opacity: _hidesPet(p, feet, petDepth, busy: arrivedSpot?.anim != null) ? 0.45 : 1)),
+        // 가구는 늘 불투명. 펫이 가구 뒤로 지나가면 가구 위에 펫 실루엣만 옅게 보인다.
+        for (final p in items) (p.depth, _furniture(p)),
         for (final b in _buddies)
           (
             b.walker.pos.dy,
@@ -1034,6 +1050,21 @@ class HouseStageState extends State<HouseStage> {
                     child: SizedBox(key: _petHitKey),
                   ),
               ],
+            ),
+          ),
+        if (widget.showPet && items.any((p) => _hidesPet(p, feet, petDepth, busy: arrivedSpot?.anim != null)))
+          (
+            1e8,
+            _petBody(
+              key: const ValueKey('petGhost'),
+              s: s,
+              st: st,
+              asset: asset,
+              feet: feet,
+              flip: _me.moving ? _me.left : (arrivedSpot?.mirror ?? false),
+              squash: squash,
+              squashX: dropping ? 2 - squash : 1,
+              ghost: true,
             ),
           ),
         if (widget.showPet && cover != null) (cover.depth + 0.4, _furniture(cover, cover: true)),

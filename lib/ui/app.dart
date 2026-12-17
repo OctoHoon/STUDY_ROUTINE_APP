@@ -87,10 +87,25 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     }
   }
 
+  Timer? _afterBell;
+
+  /// 기록을 막 시작했으면 시작 종(약 9.5초)이 다 울린 뒤에 활동 음악을 튼다. 그동안은 조용히.
+  static const _bellLength = Duration(milliseconds: 9600);
+
   void _update() {
     final st = c.state;
     MusicPlayer.focusOn = st.focusMusicOn;
     MusicPlayer.setEnabled(st.musicOn);
+    final a = st.active;
+    if (a != null && SfxPlayer.enabled) {
+      final left = _bellLength - c.clock().difference(a.start);
+      if (left > Duration.zero && left <= _bellLength) {
+        MusicPlayer.want(null);
+        _afterBell?.cancel();
+        _afterBell = Timer(left + const Duration(milliseconds: 100), _update);
+        return;
+      }
+    }
     MusicPlayer.want(!st.onboarded
         ? Bgm.day
         : pickBgm(
@@ -128,6 +143,7 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     c.removeListener(_update);
     _minute?.cancel();
     _bellTick?.cancel();
+    _afterBell?.cancel();
     super.dispose();
   }
 

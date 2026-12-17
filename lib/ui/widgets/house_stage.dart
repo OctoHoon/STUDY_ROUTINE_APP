@@ -242,6 +242,15 @@ class HouseStageState extends State<HouseStage> {
     final t = _target;
     _me.pos = t.pos;
     _goal = t;
+    // 기록을 시작해 화면이 바뀌어도 펫이 순간이동하지 않고, 방금 있던 자리에서 가구까지 걸어간다.
+    final last = _lastPetPos;
+    if (!widget.entrance && widget.activity != null && last != null && (last - t.pos).distance > 12) {
+      _me.pos = last;
+      _goal = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _go();
+      });
+    }
     if (widget.entrance) {
       // 현관 밖에서 시작해 집 안으로 걸어 들어온다.
       _me.pos = tileFeet(houseFrontDoor) + const Offset(0, 24);
@@ -285,8 +294,12 @@ class HouseStageState extends State<HouseStage> {
       ]);
   }
 
+  /// 마지막으로 보인 펫 자리(화면이 바뀌어도 이어 걷게).
+  static Offset? _lastPetPos;
+
   void _tick(double dt) {
     if (!mounted) return;
+    if (widget.showPet && !widget.edit) _lastPetPos = _me.pos;
     var changed = false;
     if (_drag == null && _me.moving) {
       _me.step(dt, _speed);

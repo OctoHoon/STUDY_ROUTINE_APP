@@ -131,11 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
-                  // 햇살은 자라는 데만 쓰여서 다 자라면 숨긴다.
-                  if (next != null) ...[
-                    const SizedBox(width: 6),
-                    CurrencyChip(icon: sunIcon, value: st.sunshine, label: '햇살'),
-                  ],
+                  // 햇살 모은 총량은 보이지 않고, 아래 막대에 이번 단계 진행만 보인다.
                 ],
               ),
               const SizedBox(height: 8),
@@ -145,7 +141,8 @@ class _HomeScreenState extends State<HomeScreen> {
               EvolveBar(
                 key: TutorialKeys.evolve,
                 progress: species.progressFor(st.sunshine),
-                label: '다음 모습까지 햇살 ${next - st.sunshine} (${Species.timeForSunshine(next - st.sunshine)})'
+                label: '다음 모습까지 햇살 ${species.stepProgress(st.sunshine)!.$1}/${species.stepProgress(st.sunshine)!.$2}'
+                    ' (${Species.timeForSunshine(next - st.sunshine)} 남음)'
                         '${species.hasLongSteps ? ' · 작은 변화 ${c.longStep}/${Species.longSteps}' : ''}',
               ),
             ],

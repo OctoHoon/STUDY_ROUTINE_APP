@@ -114,6 +114,14 @@ enum Species {
 
   int get hoursToAdult => (thresholds.last / 60).round();
 
+  /// 이번 단계에서 모은 햇살과 이번 단계에 필요한 햇살(다 자랐으면 null). 예: (10, 20).
+  (int, int)? stepProgress(int sunshine) {
+    final stage = stageFor(sunshine);
+    if (stage >= thresholds.length) return null;
+    final lo = stage == 0 ? 0 : thresholds[stage - 1];
+    return (sunshine - lo, thresholds[stage] - lo);
+  }
+
   int? nextThreshold(int sunshine) {
     final stage = stageFor(sunshine);
     return stage >= thresholds.length ? null : thresholds[stage];

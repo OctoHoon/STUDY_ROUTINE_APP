@@ -108,6 +108,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 motto: c.state.goal,
                 buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
                 activity: c.onBreak ? null : cat,
+                activityTitle: task?.title,
                 bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : _bubbleFor(cat),
                 skyClock: c.clock),
             // 기록 중에도 음악을 바로 끌 수 있게.

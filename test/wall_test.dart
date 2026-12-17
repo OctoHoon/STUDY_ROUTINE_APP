@@ -12,12 +12,17 @@ void main() {
     await c.load();
     await c.onboard(goal: 'x', species: Species.cat, petName: '');
     // 처음엔 나무 가훈 액자가 거실 벽에 걸려 있다(공짜 1개).
+    // 거실 바깥 벽엔 기본 창문도 벽 장식으로 달려 있다(가훈 액자에 가리는 자리는 비움).
+    final wins = {for (final e in c.state.wall.entries) if (e.value == houseWindowId) e.key};
+    expect(wins, isNotEmpty);
+    expect(c.wallCount(houseWindowId), greaterThanOrEqualTo(wins.length));
+    await c.takeDownWall(houseWindowId);
     expect(c.state.wall, {defaultMottoSlot: freeMottoId});
     expect(c.wallCount(freeMottoId), 1);
     expect(c.mottoHung, isTrue);
     await c.hangWall(freeMottoId, defaultMottoSlot); // 같은 자리 누르면 뗀다
     expect(c.mottoHung, isFalse);
-    await c.load(); // 뗀 뒤엔 다시 걸지 않는다
+    await c.load(); // 뗀 뒤엔 다시 걸지 않는다(창문도)
     expect(c.state.wall, isEmpty);
     c.state.seeds = 1000;
     expect(await c.buyWall('win_farm'), isTrue);

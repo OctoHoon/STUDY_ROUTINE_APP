@@ -266,6 +266,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               wall: st.wall,
               motto: st.goal,
               wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!),
+              wallPickId: _wallSel,
               onWallSlotTap: (slot) async {
                 final id = _wallSel;
                 if (id == null) return;

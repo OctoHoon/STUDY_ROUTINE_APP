@@ -22,6 +22,8 @@ class WallItem {
 }
 
 const wallCatalog = <WallItem>[
+  // 집에 처음부터 달린 창문. 방을 지을 때마다 바깥 벽에 달려 오고, 옮기거나 뗄 수 있다.
+  WallItem(id: houseWindowId, name: '기본 창문', price: 100),
   WallItem(id: 'win_basic', name: '하얀 창문', price: 300, window: true),
   WallItem(id: 'win_farm', name: '체크 커튼 창문', price: 500, window: true),
   WallItem(id: 'win_beach', name: '조개 창문', price: 600, window: true),
@@ -70,6 +72,9 @@ List<WallSlot> wallSlotsFor(String roomId) =>
 
 /// 처음부터 하나 가지고 있는 가훈 액자.
 const freeMottoId = 'motto_wood';
+
+/// 집에 딸려 오는 기본 창문.
+const houseWindowId = 'win_house';
 
 /// 가훈 액자를 처음 거는 자리(거실 창문 사이 벽).
 const defaultMottoSlot = 'h6-motto';

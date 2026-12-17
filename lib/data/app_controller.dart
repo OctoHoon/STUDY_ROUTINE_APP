@@ -106,6 +106,7 @@ class AppController extends ChangeNotifier {
     _hangFirstMotto();
     _makeTrophyWall();
     _remodelHouse();
+    _fitHouseWindows();
     _fillHallStart();
     notifyListeners();
   }
@@ -804,6 +805,12 @@ class AppController extends ChangeNotifier {
         if (s.room == startRoomId) s.id,
     ].where((id) => !state.wall.containsKey(id));
     if (free.isNotEmpty) state.wall[free.first] = freeMottoId;
+    // 가훈 액자에 가리는 기본 창문은 뗀다(가진 개수는 그대로).
+    for (final e in state.wall.entries.toList()) {
+      if (e.value != houseWindowId) continue;
+      final rest = Map.of(state.wall)..remove(e.key);
+      if (!houseCanHang(rest, state.rooms, houseWindowId, e.key)) state.wall.remove(e.key);
+    }
   }
 
   /// 예전 저장본: 가훈 액자를 새 자리로 옮기고, 기본 자리의 화분을 비켜 트로피 자리를 만든다(한 번만).
@@ -892,6 +899,10 @@ class AppController extends ChangeNotifier {
     if (state.wall[slot] == id) {
       state.wall.remove(slot);
     } else {
+      // 옮겨 갈 장식은 빼고 자리가 넉넉한지 본다.
+      final moving = wallHungCount(id) >= wallCount(id) ? state.wall.entries.firstWhere((e) => e.value == id).key : null;
+      final rest = {for (final e in state.wall.entries) if (e.key != moving) e.key: e.value};
+      if (!houseCanHang(rest, state.rooms, id, slot)) return;
       if (wallHungCount(id) >= wallCount(id)) {
         final first = state.wall.entries.firstWhere((e) => e.value == id).key;
         state.wall.remove(first);
@@ -1119,9 +1130,38 @@ class AppController extends ChangeNotifier {
     if (r.soon || roomOpen(id) || state.seeds < r.price || houseNextRoom(state.rooms)?.id != id) return false;
     state.seeds -= r.price;
     state.rooms.add(id);
+    _fitHouseWindows();
     await _commit();
     return true;
   }
+
+  /// 기본 창문은 벽 장식으로 다룬다. 새로 생긴 바깥 벽 창문 자리에 하나씩 달아 주고(가진 개수도 늘림),
+  /// 위에 방이 붙어 안쪽 벽이 된 자리의 기본 창문은 뗀다(가진 개수는 그대로라 다시 걸 수 있다).
+  /// 한 번 준 자리는 기억해 두어, 사용자가 뗀 창문을 다시 달지 않는다.
+  void _fitHouseWindows() {
+    final outward = {for (final (slot, _) in houseWindowsFor(state.rooms)) slot};
+    for (final e in state.wall.entries.toList()) {
+      final s = houseWallSlotById(e.key);
+      if (e.value == houseWindowId && s != null && !outward.contains(e.key) && _windowSlotUsed(e.key)) {
+        state.wall.remove(e.key);
+        continue;
+      }
+      // 새 방으로 난 문을 가리는 장식은 내린다(가진 개수는 그대로).
+      final rest = Map.of(state.wall)..remove(e.key);
+      if (s != null && !houseCanHang(rest, state.rooms, e.value, e.key)) state.wall.remove(e.key);
+    }
+    var count = wallCount(houseWindowId);
+    for (final slot in outward) {
+      final key = 'winGiven:$slot';
+      if (state.owned.contains(key)) continue;
+      state.owned.add(key);
+      count++;
+      if (!state.wall.containsKey(slot) && houseCanHang(state.wall, state.rooms, houseWindowId, slot)) state.wall[slot] = houseWindowId;
+    }
+    state.wallOwned[houseWindowId] = count;
+  }
+
+  bool _windowSlotUsed(String slot) => state.owned.contains('winGiven:$slot');
 
   HousePlacement? placementOf(String itemId) {
     for (final p in state.house) {

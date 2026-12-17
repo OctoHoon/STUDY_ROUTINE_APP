@@ -132,6 +132,7 @@ class HouseStage extends StatefulWidget {
     required this.rooms,
     this.buddies = const [],
     this.activity,
+    this.activityTitle,
     this.sleeping = false,
     this.mood,
     this.interactive = false,
@@ -156,6 +157,7 @@ class HouseStage extends StatefulWidget {
     this.wall = const {},
     this.wallPick = false,
     this.onWallSlotTap,
+    this.wallPickId,
   });
 
   final Species species;
@@ -164,6 +166,9 @@ class HouseStage extends StatefulWidget {
   final Set<int> rooms;
   final List<HouseBuddy> buddies;
   final TaskCategory? activity;
+
+  /// 지금 하는 할 일 이름(어울리는 가구 고르기에 쓴다).
+  final String? activityTitle;
   final bool sleeping;
   final String? mood;
   final bool interactive;
@@ -209,6 +214,9 @@ class HouseStage extends StatefulWidget {
   /// 벽 장식을 걸 자리를 보여 주고 누르게 한다.
   final bool wallPick;
   final void Function(String slotId)? onWallSlotTap;
+
+  /// 걸려는 벽 장식(크기에 맞는 자리만 보여 준다).
+  final String? wallPickId;
 
   @override
   State<HouseStage> createState() => HouseStageState();
@@ -258,11 +266,13 @@ class HouseStageState extends State<HouseStage> {
     final start = _map.nearestWalkable(houseRoomById(startRoomId).middle);
     _wanderTile = start;
     _me = _Walker(tileFeet(start));
+    // 기록을 시작해 화면이 바뀌어도 펫이 순간이동하지 않고, 방금 있던 자리에서 가구까지 걸어간다.
+    // (가구는 그 자리에서 가까운 것을 고르니 먼저 자리를 옮겨 두고 고른다.)
+    final last = _lastPetPos;
+    if (!widget.entrance && widget.activity != null && last != null) _me.pos = last;
     final t = _target;
     _me.pos = t.pos;
     _goal = t;
-    // 기록을 시작해 화면이 바뀌어도 펫이 순간이동하지 않고, 방금 있던 자리에서 가구까지 걸어간다.
-    final last = _lastPetPos;
     if (!widget.entrance && widget.activity != null && last != null && (last - t.pos).distance > 12) {
       _me.pos = last;
       _goal = null;
@@ -375,6 +385,7 @@ class HouseStageState extends State<HouseStage> {
     if (widget.focusTile != null && widget.focusTile != old.focusTile) _editCenter = tileFeet(widget.focusTile!);
     if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
     if (widget.activity != null || widget.sleeping) _idlePlay = null;
+    if (widget.activity != old.activity || widget.activityTitle != old.activityTitle) _picked = null;
     if (old.buddies.length != widget.buddies.length || old.rooms.length != widget.rooms.length) _syncBuddies();
     final t = _target;
     if (t != _goal && !(_enterTimer?.isActive ?? false)) _go();
@@ -416,6 +427,34 @@ class HouseStageState extends State<HouseStage> {
   }
 
   HousePlacement? _find(FurnitureRole role) => _map.find(role);
+
+  double get _pickW => widget.wallPickId == null ? houseWallArt : houseWallWidth(widget.wallPickId!);
+
+  /// 고른 장식이 이 자리에 들어가나(이미 걸린 자리는 떼려고 누를 수 있게 보여 준다).
+  /// 같은 장식이 이미 다 걸려 있으면 하나는 옮겨 가니, 그 장식들은 비켜 있다고 본다.
+  bool _wallSlotFits(String slot) {
+    final id = widget.wallPickId;
+    if (id == null) return true;
+    if (widget.wall[slot] == id) return true;
+    final rest = {for (final e in widget.wall.entries) if (e.value != id) e.key: e.value};
+    return houseCanHang(rest, widget.rooms, id, slot);
+  }
+
+  /// 이번 활동에 고른 가구(활동 중에는 바꾸지 않는다).
+  (TaskCategory, String, int, int)? _picked;
+
+  HousePlacement? _pickFor(TaskCategory a) {
+    final map = _map;
+    final k = _picked;
+    if (k != null && k.$1 == a) {
+      for (final p in map.placements) {
+        if (p.itemId == k.$2 && p.x == k.$3 && p.y == k.$4) return p;
+      }
+    }
+    final p = map.pick(roleFor(a), title: a == widget.activity ? widget.activityTitle : null, from: _myTile);
+    _picked = p == null ? null : (a, p.itemId, p.x, p.y);
+    return p;
+  }
 
   /// 가구 앞(아래) 칸. 막혀 있으면 가장 가까운 빈 칸.
   (int, int) _front(HousePlacement p) {
@@ -471,11 +510,12 @@ class HouseStageState extends State<HouseStage> {
     final idleTile = _wanderTile ?? _map.nearestWalkable(houseRoomById(startRoomId).middle);
     final idle = _Spot(idleTile, tileFeet(idleTile), null, 'south');
     if (a != null) {
-      final p = _find(roleFor(a));
+      final p = _pickFor(a);
       final anim = switch (a) {
         TaskCategory.study => 'study',
         TaskCategory.exercise => 'run',
-        _ => 'read',
+        // 취미·생활은 책 읽기 대신 콧노래 부르며 흔들흔들(소품 그대로). 없는 애는 읽기.
+        _ => hasAnim(widget.species, widget.stage, 'hobby') ? 'hobby' : 'read',
       };
       if (p != null) {
         final b = p.base;
@@ -596,6 +636,7 @@ class HouseStageState extends State<HouseStage> {
       ];
       if (kinds.isNotEmpty) {
         setState(() {
+          _picked = null;
           _idlePlay = kinds[_rand.nextInt(kinds.length)];
           _idlePlayUntil = _frame + 30 + 60;
           _go();
@@ -1148,16 +1189,6 @@ class HouseStageState extends State<HouseStage> {
                         ),
                       ),
                     ),
-          // 바깥으로 난 벽의 창문(그 자리에 벽 장식을 걸면 가려짐).
-          for (final (slot, pos) in houseWindowsFor(widget.rooms))
-            if (!widget.wall.containsKey(slot))
-              Positioned(
-                left: pos.dx,
-                top: pos.dy,
-                width: houseWindowSize.width,
-                height: houseWindowSize.height,
-                child: IgnorePointer(child: Image.asset(houseWindowAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
-              ),
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
@@ -1184,6 +1215,16 @@ class HouseStageState extends State<HouseStage> {
                       child: _MottoFrame(asset: item.asset, text: widget.motto ?? ''),
                     ),
                   ),
+                )
+              else if (item.id == houseWindowId)
+                // 기본 창문은 집 그림에 맞춘 크기로(벽 위쪽에 딱 맞게).
+                Positioned(
+                  key: Key('wallHung-${e.key}'),
+                  left: slot.cx - houseWindowSize.width / 2,
+                  top: slot.top + 2,
+                  width: houseWindowSize.width,
+                  height: houseWindowSize.height,
+                  child: IgnorePointer(child: Image.asset(item.asset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
                 )
               else
                 Positioned(
@@ -1220,12 +1261,12 @@ class HouseStageState extends State<HouseStage> {
           for (final l in layers) l.$2,
           if (widget.wallPick)
             for (final slot in houseWallSlots)
-              if (widget.rooms.contains(slot.room))
+              if (widget.rooms.contains(slot.room) && _wallSlotFits(slot.id))
                 Positioned(
                   key: Key('wallSlot-${slot.id}'),
-                  left: slot.cx - houseWallArt / 2,
+                  left: slot.cx - _pickW / 2,
                   top: slot.top,
-                  width: houseWallArt,
+                  width: _pickW,
                   height: houseWallArt,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,

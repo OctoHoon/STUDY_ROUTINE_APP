@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
+import 'package:haru_sprout/domain/wall.dart' show houseWindowId;
 import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/house.dart';
@@ -67,7 +68,7 @@ void main() {
     await storage.save(st);
     final c = AppController(storage: storage, clock: () => DateTime(2026, 12, 7, 9));
     await c.load();
-    expect(c.state.wall, {mottoSlotId: 'motto_wood'});
+    expect({for (final e in c.state.wall.entries) if (e.value != houseWindowId) e.key: e.value}, {mottoSlotId: 'motto_wood'});
     final plant = c.state.house.firstWhere((p) => p.itemId == 'plant');
     expect((plant.x, plant.y), (23, 22));
   });

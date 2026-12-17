@@ -4,6 +4,7 @@ import 'dart:ui' show Offset, Rect, Size;
 
 import 'furniture.dart';
 import 'models.dart';
+import 'wall.dart';
 
 /// 리모델링 집(위에서 내려다본 네모 격자, 앞벽 없이 트인 방). 그림은 tools/house/compose.py 가 넓히기 단계마다
 /// 만든 assets/house/house_<k>.png. 숫자는 compose.py 의 ROOMS·DOORS·ORDER 와 맞춘다: 칸 32px, 위 3칸은 벽지, 벽 1칸.
@@ -512,7 +513,56 @@ class HouseMap {
     }
     return null;
   }
+
+  /// 활동할 가구 고르기. 같은 쓰임 가구가 여럿이면
+  /// 1) 할 일 이름에 맞는 가구(예: '요가' → 요가 매트)가 있으면 그것들 중에서,
+  /// 2) 펫이 지금 있는 자리에서 걸어서 가장 가까운 것, 같으면 나중에 놓은 것.
+  HousePlacement? pick(FurnitureRole role, {String? title, (int, int)? from}) {
+    var cands = [for (final p in placements) if (p.item.role == role) p];
+    if (cands.length <= 1) return cands.firstOrNull;
+    final want = houseItemsForTitle(title);
+    if (want.isNotEmpty) {
+      final hit = [for (final p in cands) if (want.contains(p.itemId)) p];
+      if (hit.isNotEmpty) cands = hit;
+    }
+    if (from == null) return cands.last;
+    final start = walkable(from.$1, from.$2) ? from : nearestWalkable(from);
+    HousePlacement? best;
+    var bestD = 1 << 30;
+    for (final p in cands) {
+      var t = (p.x + p.w ~/ 2, p.y + p.h);
+      if (!walkable(t.$1, t.$2)) t = nearestWalkable(t);
+      final d = path(start, t)?.length ?? (1 << 20) + (t.$1 - start.$1).abs() + (t.$2 - start.$2).abs();
+      if (d <= bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    return best;
+  }
 }
+
+/// 할 일 이름에 든 말로 어울리는 가구 고르기(없으면 빈 집합).
+Set<String> houseItemsForTitle(String? title) {
+  if (title == null) return const {};
+  final t = title.replaceAll(' ', '').toLowerCase();
+  final out = <String>{};
+  houseTitleWords.forEach((id, words) {
+    if (words.any(t.contains)) out.add(id);
+  });
+  return out;
+}
+
+const houseTitleWords = <String, List<String>>{
+  'treadmill': ['달리기', '러닝', '런닝', '조깅', '걷기', '산책', '마라톤', '뛰기', 'run'],
+  'bike': ['자전거', '사이클', '스피닝', '페달', 'bike'],
+  'yoga': ['요가', '스트레칭', '필라테스', '명상', '홈트', '아령', '덤벨', '근력', '플랭크', 'yoga'],
+  'punchbag': ['복싱', '권투', '샌드백', '킥복싱', '펀치', '격투', '태권도', '주짓수'],
+  'guitar': ['기타', '우쿨렐레', '악기', '노래', '작곡', '베이스'],
+  'easel': ['그림', '드로잉', '스케치', '미술', '색칠', '수채화', '일러스트', '디자인'],
+  'record': ['음악', '감상', '듣기', '피아노', '플레이리스트'],
+  'bookshelf': ['독서', '책', '읽기', '소설', '필사', '신문'],
+};
 
 /// 칸 가운데 발 위치(집 그림 좌표).
 Offset tileFeet((int, int) t) => Offset((t.$1 + 0.5) * houseTile, (t.$2 + 0.8) * houseTile);
@@ -531,6 +581,44 @@ class HouseWallSlot {
 
 /// 벽 장식 그림 한 변(집 그림 좌표).
 const houseWallArt = 56.0;
+
+/// 벽 장식이 벽에서 차지하는 폭(가훈 액자는 넓다).
+double houseWallWidth(String id) {
+  final w = wallItemById(id);
+  if (w == null) return houseWallArt;
+  if (w.motto) return 112;
+  if (id == houseWindowId) return houseWindowSize.width;
+  return houseWallArt;
+}
+
+/// [slot]에 [id]를 걸 수 있나: 방 벽 안에 들어가고, 문 통로를 가리지 않고, 다른 장식과 겹치지 않아야 한다.
+bool houseCanHang(Map<String, String> wall, Set<int> open, String id, String slot) {
+  final s = houseWallSlotById(slot);
+  if (s == null || !open.contains(s.room)) return false;
+  // 다른 장식이 걸린 자리는 먼저 떼야 한다.
+  if (wall[slot] case final other? when other != id) return false;
+  final r = houseRoomById(s.room);
+  final half = houseWallWidth(id) / 2;
+  final a = s.cx - half, b = s.cx + half;
+  const gap = 4.0;
+  if (a < r.left * houseTile + gap || b > (r.right + 1) * houseTile - gap) return false;
+  for (final d in houseDoors) {
+    // 아직 안 지은 방으로 갈 문은 벽이다(방을 지으면 그 자리 장식은 내려진다).
+    if (!open.contains(d.a) || !open.contains(d.b)) continue;
+    for (final t in d.tiles) {
+      if (t.$2 < r.y || t.$2 >= r.floorTop || t.$1 < r.left || t.$1 > r.right) continue;
+      if (a < (t.$1 + 1) * houseTile && b > t.$1 * houseTile) return false;
+    }
+  }
+  for (final e in wall.entries) {
+    if (e.key == slot) continue;
+    final o = houseWallSlotById(e.key);
+    if (o == null || o.room != s.room) continue;
+    final oh = houseWallWidth(e.value) / 2;
+    if (a < o.cx + oh + 2 && b > o.cx - oh - 2) return false;
+  }
+  return true;
+}
 
 final List<HouseWallSlot> houseWallSlots = () {
   final out = <HouseWallSlot>[];

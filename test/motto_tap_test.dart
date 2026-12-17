@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(HaruApp(controller: c));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('구름네 집'), findsOneWidget);
-    final frame = find.byKey(const Key('mottoFrame-h6-18'));
+    final frame = find.byKey(const Key('mottoFrame-h6-motto'));
     expect(frame, findsOneWidget);
     await tester.tap(frame, warnIfMissed: true);
     await tester.pump(const Duration(milliseconds: 500));

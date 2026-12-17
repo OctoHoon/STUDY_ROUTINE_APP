@@ -4,6 +4,7 @@ import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/hall.dart';
+import 'package:haru_sprout/domain/house.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
 
@@ -36,11 +37,9 @@ void main() {
     expect(g.days, 1);
     expect(g.top, '학습');
     expect([for (final p in g.pets) p.name], ['콩이', '구름']);
-    // 거실은 기본 가구가 벽 앞을 막아 저절로는 안 건다. 명예의 전당에서 직접 건다.
-    expect(c.lastDoneHung, isFalse);
-    expect(c.doneHung(0), isFalse);
-    await c.toggleDoneOnWall(0);
-    expect(c.state.wall.containsValue(doneWallId(0)), isTrue);
+    // 이룬 가훈은 거실 트로피 자리에 저절로 걸린다.
+    expect(c.lastDoneHung, isTrue);
+    expect(c.state.wall[trophySlotId], doneWallId(0));
     // 두 번 눌러도 한 번만.
     await c.achieveGoal();
     expect(c.doneGoals.length, 1);
@@ -69,6 +68,17 @@ void main() {
     expect(c.state.petLog.single['name'], '나비');
   });
 
+  test('예전 저장본은 가훈 액자를 새 자리로, 화분을 비켜 트로피 자리를 만든다', () async {
+    final st = AppState(goal: '옛 목표', species: Species.cat, petName: '나비', wall: {'h6-18': 'motto_wood'}, owned: {'mottoInit'});
+    final storage = MemoryStorage();
+    await storage.save(st);
+    final c = AppController(storage: storage, clock: () => DateTime(2026, 12, 7, 9));
+    await c.load();
+    expect(c.state.wall, {mottoSlotId: 'motto_wood'});
+    final plant = c.state.house.firstWhere((p) => p.itemId == 'plant');
+    expect((plant.x, plant.y), (23, 22));
+  });
+
   testWidgets('도감 탭에서 명예의 전당을 볼 수 있다', (tester) async {
     var now = DateTime(2026, 12, 7, 9);
     final c = AppController(storage: MemoryStorage(), clock: () => now);
@@ -82,8 +92,6 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(HaruApp(controller: c));
     await tester.pump(const Duration(seconds: 1));
-    await c.toggleDoneOnWall(0);
-    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('doneFrame-0')), findsOneWidget); // 집 벽 금색 액자
     await tester.tap(find.text('도감'));
     await tester.pump(const Duration(milliseconds: 500));

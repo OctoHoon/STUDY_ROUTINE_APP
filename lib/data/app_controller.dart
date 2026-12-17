@@ -104,6 +104,7 @@ class AppController extends ChangeNotifier {
     }
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
     _hangFirstMotto();
+    _makeTrophyWall();
     _fillHallStart();
     notifyListeners();
   }
@@ -262,44 +263,15 @@ class AppController extends ChangeNotifier {
   /// 방금 이룬 가훈 액자를 집 벽에 저절로 걸었나(가리지 않는 빈 벽이 없으면 못 건다).
   bool lastDoneHung = false;
 
-  /// 마지막으로 건 이룬 가훈 액자가 가구에 가려질 수 있는 자리인가.
-  bool lastDoneCovered = false;
 
   /// 이룬 가훈 액자가 벽에 걸려 있나.
   bool doneHung(int index) => state.wall.containsValue(doneWallId(index));
 
-  /// 열린 방의 빈 벽(시작 방부터)에 건다. 빈 자리가 없으면 false.
+  /// 거실 트로피 자리에 건다(먼저 걸려 있던 이룬 가훈은 내려간다).
   bool _hangDone(int index, {bool strict = false}) {
     final id = doneWallId(index);
-    if (state.wall.containsValue(id)) return true;
-    // 넓은 액자(가훈·이룬 가훈)는 옆 자리까지 차지한다.
-    bool wide(String v) => doneIndexOf(v) != null || (wallItemById(v)?.motto ?? false);
-    bool overlaps(HouseWallSlot x) => state.wall.entries.any((e) {
-          final o = houseWallSlotById(e.key);
-          if (o == null || o.room != x.room) return false;
-          final need = wide(e.value) ? 112.0 : 86.0;
-          return (o.cx - x.cx).abs() < need;
-        });
-    // 바로 아래 바닥 첫 줄에 가구가 있으면 가려진다.
-    bool covered(HouseWallSlot x) {
-      final room = houseRoomById(x.room);
-      final col = x.cx ~/ houseTile;
-      return state.house.any((p) => p.tiles.any((t) => t.$2 <= room.floorTop + 1 && (t.$1 - col).abs() <= 1));
-    }
-
-    final free = [
-      for (final x in houseWallSlots)
-        if (x.room == startRoomId && !state.wall.containsKey(x.id)) x,
-      for (final x in houseWallSlots)
-        if (x.room != startRoomId && roomOpen(x.room) && !state.wall.containsKey(x.id)) x,
-    ];
-    if (free.isEmpty) return false;
-    final good = free.where((x) => !overlaps(x) && !covered(x)).firstOrNull;
-    // 저절로 걸 때는 가리지 않는 자리에만.
-    if (strict && good == null) return false;
-    final pick = good ?? free.where((x) => !overlaps(x)).firstOrNull ?? free.first;
-    state.wall[pick.id] = id;
-    lastDoneCovered = good == null;
+    state.wall.removeWhere((_, v) => v == id);
+    state.wall[trophySlotId] = id;
     return true;
   }
 
@@ -860,6 +832,25 @@ class AppController extends ChangeNotifier {
         if (s.room == startRoomId) s.id,
     ].where((id) => !state.wall.containsKey(id));
     if (free.isNotEmpty) state.wall[free.first] = freeMottoId;
+  }
+
+  /// 예전 저장본: 가훈 액자를 새 자리로 옮기고, 기본 자리의 화분을 비켜 트로피 자리를 만든다(한 번만).
+  void _makeTrophyWall() {
+    if (state.owned.contains('trophyInit')) return;
+    state.owned.add('trophyInit');
+    if (state.wall['h6-18'] == freeMottoId && !state.wall.containsKey(mottoSlotId)) {
+      state.wall.remove('h6-18');
+      state.wall[mottoSlotId] = freeMottoId;
+    }
+    final plant = state.house.where((p) => p.itemId == 'plant' && p.x == 15 && p.y == 17).firstOrNull;
+    if (plant != null) {
+      final busy = {for (final p in state.house) if (p != plant) ...p.tiles};
+      if (!busy.contains((23, 22)) && !busy.contains((24, 22))) {
+        plant
+          ..x = 23
+          ..y = 22;
+      }
+    }
   }
 
   /// 걸려 있는 가훈 액자가 있나.

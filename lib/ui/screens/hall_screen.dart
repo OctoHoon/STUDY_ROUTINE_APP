@@ -212,15 +212,11 @@ class _DoneCard extends StatelessWidget {
                 SfxPlayer.play(Sfx.tap);
                 final ok = await controller.toggleDoneOnWall(g.index);
                 if (!context.mounted) return;
-                final msg = !ok
-                    ? '빈 벽이 없어요. 상점에서 벽 장식을 하나 떼어 주세요.'
-                    : controller.doneHung(g.index) && controller.lastDoneCovered
-                        ? '벽에 걸었어요. 앞의 가구에 조금 가려지면 상점에서 가구를 옮겨 주세요.'
-                        : null;
+                final msg = ok && controller.doneHung(g.index) ? '거실 트로피 자리에 걸었어요.' : null;
                 if (msg != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
               },
               icon: Icon(hung ? Icons.check : Icons.photo_outlined, size: 16),
-              label: Text(hung ? '집 벽에 걸려 있어요 (내리기)' : '집 벽에 걸기'),
+              label: Text(hung ? '거실 트로피 자리에 걸려 있어요 (내리기)' : '거실 트로피 자리에 걸기'),
             ),
           ),
         ]),

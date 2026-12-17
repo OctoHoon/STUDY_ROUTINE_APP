@@ -72,4 +72,4 @@ List<WallSlot> wallSlotsFor(String roomId) =>
 const freeMottoId = 'motto_wood';
 
 /// 가훈 액자를 처음 거는 자리(거실 창문 사이 벽).
-const defaultMottoSlot = 'h6-18';
+const defaultMottoSlot = 'h6-motto';

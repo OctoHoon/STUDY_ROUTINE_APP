@@ -547,16 +547,20 @@ class HouseStageState extends State<HouseStage> {
           final rig = hasRigFor(widget.species, widget.stage);
           final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
           final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
-          // 침대 가운데(베개 쪽으로 아주 조금).
-          final center = Offset(b.dx + (bed.flipped ? 1 : -1) * iw * 0.06, b.dy - ih + head.dy + 6);
+          // 머리는 베개 쪽, 위아래로는 베개 두 개 사이(침대 가운데 높이).
+          final px = b.dx - iw / 2 + (bed.flipped ? iw - head.dx : head.dx);
+          final center = Offset(px + (bed.flipped ? -1 : 1) * boxPx * 0.22, b.dy - ih / 2);
           final spin = bed.flipped ? math.pi / 2 : -math.pi / 2;
           pos = center + Offset(0, feetPx - boxPx / 2);
           return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, over: bed, spin: spin);
         } else {
           // 이불 위에 누워 잔다(베개 옆, 머리 쪽으로 조금).
-          const along = 24.0, down = 10.0;
+          const along = 24.0, down = 10.0; // down: 몸 가운데 어림 보정
           final hx = bed.flipped ? iw - head.dx - along : head.dx + along;
-          pos = Offset(b.dx - iw / 2 + hx, b.dy - ih + head.dy + down);
+          // 위아래로는 베개 두 개 사이(침대 가운데 높이)에 몸 가운데가 오게.
+          final rig = hasRigFor(widget.species, widget.stage);
+          final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
+          pos = Offset(b.dx - iw / 2 + hx, b.dy - ih / 2 + boxPx * 20 / 96 + down - 10);
         }
         return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped != headRight, over: bed);
       }

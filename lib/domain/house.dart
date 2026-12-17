@@ -258,6 +258,9 @@ const houseSideFootprints = <String, (int, int)>{
   'easel': (1, 2),
 };
 
+/// 책상은 앞·뒤로만 돌린다(옆으로 앉은 공부 모습이 없어서, 12-17 사용자 결정).
+bool houseFrontBackOnly(String id) => id.startsWith('desk_') && houseTurnFour.contains(id);
+
 HouseTurn houseTurnOf(String id) {
   if (houseTurnFour.contains(id)) return HouseTurn.four;
   if (id.startsWith('bed_')) return HouseTurn.bed;
@@ -344,7 +347,8 @@ class HousePlacement {
   static HousePlacement? fromJson(Map<String, dynamic> j) {
     final id = j['id'] as String;
     if (furnitureById(id) == null || !hasHouseArt(id)) return null;
-    final r = ((j['r'] as int?) ?? 0) % houseTurnCount(id);
+    var r = ((j['r'] as int?) ?? 0) % houseTurnCount(id);
+    if (houseFrontBackOnly(id) && r.isOdd) r = 0;
     return HousePlacement(itemId: id, x: j['x'] as int, y: j['y'] as int, rot: r, flipped: (j['f'] as bool?) ?? false);
   }
 }

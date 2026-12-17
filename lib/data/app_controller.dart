@@ -1120,7 +1120,7 @@ class AppController extends ChangeNotifier {
     final p = placementOf(itemId);
     if (p == null) return false;
     final n = houseTurnCount(itemId);
-    for (var k = 1; k < n; k++) {
+    for (final k in houseFrontBackOnly(itemId) ? const [2] : [for (var k = 1; k < n; k++) k]) {
       final r = (p.rot + k) % n;
       final t = p.copyWith(rot: r);
       // 아래 가운데를 유지한다.

@@ -250,20 +250,17 @@ void main() {
     expect(again.rooms, {startRoomId, 1, yardRoomId});
   });
 
-  test('집 가구 돌리기: 책상은 앞·옆·뒤·옆(거울), 침대는 세로로도 놓인다', () async {
+  test('집 가구 돌리기: 책상은 앞·뒤만, 책장은 네 방향, 침대는 세로로도 놓인다', () async {
     final desk = c.placementOf('desk_wood')!;
     expect((desk.w, desk.h), (3, 1));
     expect(await c.rotate('desk_wood'), isTrue);
-    expect(desk.side, isTrue);
-    expect((desk.w, desk.h), (1, 2));
-    expect(desk.artId, 'desk_wood_side');
-    expect(await c.rotate('desk_wood'), isTrue);
     expect(desk.back, isTrue);
+    expect((desk.w, desk.h), (3, 1));
     expect(desk.artId, 'desk_wood_back');
     expect(await c.rotate('desk_wood'), isTrue);
-    expect(desk.flipped, isTrue);
-    expect(await c.rotate('desk_wood'), isTrue);
     expect(desk.rot, 0);
+    // 예전에 옆으로 놓은 책상은 불러올 때 앞으로.
+    expect(HousePlacement.fromJson({'id': 'desk_wood', 'x': 0, 'y': 0, 'r': 1})!.rot, 0);
     // 놓인 칸이 겹치지 않는다.
     for (final p in c.state.house) {
       expect(c.houseMap.canPlace(p, ignore: p), isTrue, reason: p.itemId);

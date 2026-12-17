@@ -10,7 +10,7 @@ import '../widgets/pet_sprite.dart';
 import 'evolve_scene.dart' show iGa;
 
 /// 목표를 이뤘을 때: 팻말에 "이룸" 도장이 쾅 찍히고 꽃가루가 날린다.
-Future<void> showGoalAchieved(BuildContext context, String goal, {bool hung = false}) {
+Future<void> showGoalAchieved(BuildContext context, String goal) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: false,
@@ -65,7 +65,7 @@ Future<void> showGoalAchieved(BuildContext context, String goal, {bool hung = fa
               ),
           ]),
           const SizedBox(height: 34),
-          Text('정말 대단해요. 그동안 쌓은 하루하루가 해냈어요!\n${hung ? '명예의 전당에 남고, 금색 액자가 집 벽에 걸렸어요.' : '명예의 전당(도감 탭)에 남았어요.'}',
+          Text('정말 대단해요. 그동안 쌓은 하루하루가 해냈어요!\n도감 탭 명예의 전당에 남았어요.',
               textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14)),
         ]);
       },

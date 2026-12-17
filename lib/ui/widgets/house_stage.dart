@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../../domain/chatter.dart';
 import '../../domain/furniture.dart';
-import '../../domain/hall.dart';
 import '../../domain/house.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
@@ -132,7 +131,6 @@ class HouseStage extends StatefulWidget {
     this.onEntered,
     this.doorPlate,
     this.wall = const {},
-    this.doneGoals = const {},
     this.wallPick = false,
     this.onWallSlotTap,
   });
@@ -181,9 +179,6 @@ class HouseStage extends StatefulWidget {
 
   /// 현관 옆 팻말 글(목표).
   final String? doorPlate;
-
-  /// 이룬 가훈(번호 → 글). 벽 값 'done#번호'로 걸린 금색 액자에 쓴다.
-  final Map<int, String> doneGoals;
 
   /// 벽 자리 id → 벽 장식 id.
   final Map<String, String> wall;
@@ -987,39 +982,7 @@ class HouseStageState extends State<HouseStage> {
             child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
           for (final e in widget.wall.entries)
-            if ((houseWallSlotById(e.key), doneIndexOf(e.value)) case (final slot?, final di?)
-                when widget.rooms.contains(slot.room) && widget.doneGoals.containsKey(di))
-              Positioned(
-                key: Key('doneFrame-$di'),
-                left: slot.cx - _doneW / 2,
-                top: slot.top - 4,
-                width: _doneW,
-                height: _doneH,
-                child: IgnorePointer(
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Positioned.fill(child: _MottoFrame(asset: 'assets/house/wall/motto_gold.png', text: widget.doneGoals[di]!)),
-                    Positioned(
-                      right: -4,
-                      top: -4,
-                      child: Transform.rotate(
-                        angle: -0.3,
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xDDFFF4F0),
-                            border: Border.all(color: const Color(0xFFD94A3A), width: 1.8),
-                          ),
-                          child: const Text('이룸', style: TextStyle(fontSize: 7, color: Color(0xFFD94A3A), fontWeight: FontWeight.w900)),
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              )
-            else if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
+            if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))
               if (item.motto)
                 Positioned(
@@ -1299,9 +1262,6 @@ class _RoundButton extends StatelessWidget {
 
 /// 가훈 액자 크기(집 그림 좌표).
 const _mottoW = 112.0, _mottoH = 72.0;
-
-/// 트로피 자리 이룬 가훈 액자(책상에 덜 가리게 조금 작게).
-const _doneW = 104.0, _doneH = 64.0;
 
 /// 벽에 걸린 가훈 액자: 그림 가운데 종이에 목표 글을 쓴다.
 class _MottoFrame extends StatelessWidget {

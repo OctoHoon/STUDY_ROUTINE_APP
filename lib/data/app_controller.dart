@@ -256,36 +256,7 @@ class AppController extends ChangeNotifier {
       'pets': PetMark.encodeList(petsBetween(since, today)),
       if ((state.notes[today] ?? '').isNotEmpty) 'note': state.notes[today]!,
     });
-    lastDoneHung = _hangDone(state.goalsDone.length - 1, strict: true);
     await _commit();
-  }
-
-  /// 방금 이룬 가훈 액자를 집 벽에 저절로 걸었나(가리지 않는 빈 벽이 없으면 못 건다).
-  bool lastDoneHung = false;
-
-
-  /// 이룬 가훈 액자가 벽에 걸려 있나.
-  bool doneHung(int index) => state.wall.containsValue(doneWallId(index));
-
-  /// 거실 트로피 자리에 건다(먼저 걸려 있던 이룬 가훈은 내려간다).
-  bool _hangDone(int index, {bool strict = false}) {
-    final id = doneWallId(index);
-    state.wall.removeWhere((_, v) => v == id);
-    state.wall[trophySlotId] = id;
-    return true;
-  }
-
-  /// 명예의 전당에서 집 벽에 걸거나 내린다. 걸 자리가 없으면 false.
-  Future<bool> toggleDoneOnWall(int index) async {
-    final id = doneWallId(index);
-    var ok = true;
-    if (state.wall.containsValue(id)) {
-      state.wall.removeWhere((_, v) => v == id);
-    } else {
-      ok = _hangDone(index);
-    }
-    await _commit();
-    return ok;
   }
 
   Future<void> updateGoal(String goal) async {
@@ -836,6 +807,8 @@ class AppController extends ChangeNotifier {
 
   /// 예전 저장본: 가훈 액자를 새 자리로 옮기고, 기본 자리의 화분을 비켜 트로피 자리를 만든다(한 번만).
   void _makeTrophyWall() {
+    // 이룬 가훈은 집에 걸지 않는다(사용자 12-17). 예전에 걸린 것은 내린다.
+    state.wall.removeWhere((_, v) => doneIndexOf(v) != null);
     if (state.owned.contains('trophyInit')) return;
     state.owned.add('trophyInit');
     if (state.wall['h6-18'] == freeMottoId && !state.wall.containsKey(mottoSlotId)) {

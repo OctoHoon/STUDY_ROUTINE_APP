@@ -156,7 +156,6 @@ class _DoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = goal;
-    final hung = controller.doneHung(g.index);
     final stats = [
       if (g.minutes != null) '기록 ${_hours(g.minutes!)}',
       if (g.days != null && g.days! > 0) '출석 ${g.days}일',
@@ -204,21 +203,7 @@ class _DoneCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text('“${g.note}”', style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: inkColor)),
           ],
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              key: Key('doneWall-${g.index}'),
-              onPressed: () async {
-                SfxPlayer.play(Sfx.tap);
-                final ok = await controller.toggleDoneOnWall(g.index);
-                if (!context.mounted) return;
-                final msg = ok && controller.doneHung(g.index) ? '거실 트로피 자리에 걸었어요.' : null;
-                if (msg != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-              },
-              icon: Icon(hung ? Icons.check : Icons.photo_outlined, size: 16),
-              label: Text(hung ? '거실 트로피 자리에 걸려 있어요 (내리기)' : '거실 트로피 자리에 걸기'),
-            ),
-          ),
+          const SizedBox(height: 6),
         ]),
         Positioned(
           right: -2,

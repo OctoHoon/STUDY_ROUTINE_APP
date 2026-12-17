@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
-import 'package:haru_sprout/domain/hall.dart';
 import 'package:haru_sprout/domain/house.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
@@ -37,9 +36,8 @@ void main() {
     expect(g.days, 1);
     expect(g.top, '학습');
     expect([for (final p in g.pets) p.name], ['콩이', '구름']);
-    // 이룬 가훈은 거실 트로피 자리에 저절로 걸린다.
-    expect(c.lastDoneHung, isTrue);
-    expect(c.state.wall[trophySlotId], doneWallId(0));
+    // 집에는 걸지 않고 명예의 전당에만 남는다.
+    expect(c.state.wall.values.any((v) => v.startsWith('done#')), isFalse);
     // 두 번 눌러도 한 번만.
     await c.achieveGoal();
     expect(c.doneGoals.length, 1);
@@ -47,11 +45,6 @@ void main() {
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.goalsDone.single['pets'], contains('구름'));
     expect(again.petLog.length, 2);
-    // 내리고 다시 걸기.
-    await c.toggleDoneOnWall(0);
-    expect(c.doneHung(0), isFalse);
-    await c.toggleDoneOnWall(0);
-    expect(c.doneHung(0), isTrue);
     // 새 가훈은 새 시작일.
     now = DateTime(2026, 12, 10, 10);
     await c.updateGoal('매일 달리기');
@@ -92,15 +85,11 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(HaruApp(controller: c));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('doneFrame-0')), findsOneWidget); // 집 벽 금색 액자
     await tester.tap(find.text('도감'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('album-1')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const Key('doneCard-0')), findsOneWidget);
     expect(find.text('콩이'), findsWidgets);
-    await tester.tap(find.byKey(const Key('doneWall-0')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(c.doneHung(0), isFalse);
   });
 }

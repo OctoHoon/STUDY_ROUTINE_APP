@@ -509,19 +509,14 @@ final List<HouseWallSlot> houseWallSlots = () {
       out.add(HouseWallSlot('h${r.id}-$k', r.id, k * houseTile + houseTile / 2, r.y * houseTile + 12));
     }
   }
-  // 거실 위쪽 벽의 두 자리: 가훈 액자(책장과 책상 사이)·트로피(책상 위, 이룬 가훈).
+  // 거실 위쪽 벽 가훈 액자 자리(책장과 책상 사이).
   final lr = houseRooms.firstWhere((r) => r.id == startRoomId);
-  out
-    ..add(HouseWallSlot(mottoSlotId, startRoomId, 17.0 * houseTile, lr.y * houseTile + 12))
-    ..add(HouseWallSlot(trophySlotId, startRoomId, 21.5 * houseTile, lr.y * houseTile + 12));
+  out.add(HouseWallSlot(mottoSlotId, startRoomId, 17.0 * houseTile, lr.y * houseTile + 12));
   return out;
 }();
 
 /// 거실 가훈 액자 자리.
 const mottoSlotId = 'h6-motto';
-
-/// 거실 트로피 자리(이룬 가훈 금색 액자).
-const trophySlotId = 'h6-trophy';
 
 HouseWallSlot? houseWallSlotById(String id) {
   for (final s in houseWallSlots) {

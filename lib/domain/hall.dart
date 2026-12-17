@@ -14,7 +14,7 @@ class DoneGoal {
     this.note,
   });
 
-  /// goalsDone 안의 순서(벽에 거는 열쇠 'done#<index>').
+  /// goalsDone 안의 순서.
   final int index;
   final String goal;
 
@@ -64,8 +64,7 @@ class PetMark {
   static String encodeList(List<PetMark> l) => l.map((p) => p.encode()).join('|');
 }
 
-/// 벽에 건 이룬 가훈 액자의 값.
-String doneWallId(int index) => 'done#$index';
+/// 예전(12-17 잠깐) 벽에 걸었던 이룬 가훈 액자 값. 불러올 때 내린다.
 int? doneIndexOf(String wallValue) =>
     wallValue.startsWith('done#') ? int.tryParse(wallValue.substring(5)) : null;
 

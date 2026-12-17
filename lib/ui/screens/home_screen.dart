@@ -273,6 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
               wall: st.wall,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
+              doneGoals: {for (final g in c.doneGoals) g.index: g.goal},
               doorPlate: '${(st.petName ?? '').trim().isEmpty ? species.label : st.petName!.trim()}네 집',
               entrance: !st.entered,
               onEntered: c.markEntered,
@@ -392,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final goal = controller.state.goal ?? '';
       await controller.achieveGoal();
       if (!context.mounted) return;
-      await showGoalAchieved(context, goal);
+      await showGoalAchieved(context, goal, hung: controller.lastDoneHung);
       if (!context.mounted) return;
       final t2 = TextEditingController();
       final next = await showDialog<String>(

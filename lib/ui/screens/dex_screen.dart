@@ -5,6 +5,7 @@ import '../../domain/species.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
+import 'hall_screen.dart' show petRecordsFor;
 
 const _silhouette = Color(0xFF5A4C40);
 
@@ -104,8 +105,9 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
   return showModalBottomSheet(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (ctx) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(st == null ? '???' : s.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -135,6 +137,7 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
                     : '다음 모습은 더 자라면 볼 수 있어요.',
             style: const TextStyle(fontSize: 13),
           ),
+          petRecordsFor(c, s),
         ]),
       ),
     ),

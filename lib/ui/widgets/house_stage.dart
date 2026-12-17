@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/chatter.dart';
 import '../../domain/furniture.dart';
+import '../../domain/hall.dart';
 import '../../domain/house.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
@@ -131,6 +132,7 @@ class HouseStage extends StatefulWidget {
     this.onEntered,
     this.doorPlate,
     this.wall = const {},
+    this.doneGoals = const {},
     this.wallPick = false,
     this.onWallSlotTap,
   });
@@ -179,6 +181,9 @@ class HouseStage extends StatefulWidget {
 
   /// 현관 옆 팻말 글(목표).
   final String? doorPlate;
+
+  /// 이룬 가훈(번호 → 글). 벽 값 'done#번호'로 걸린 금색 액자에 쓴다.
+  final Map<int, String> doneGoals;
 
   /// 벽 자리 id → 벽 장식 id.
   final Map<String, String> wall;
@@ -982,7 +987,39 @@ class HouseStageState extends State<HouseStage> {
             child: IgnorePointer(child: Image.asset(houseShadeAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
           for (final e in widget.wall.entries)
-            if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
+            if ((houseWallSlotById(e.key), doneIndexOf(e.value)) case (final slot?, final di?)
+                when widget.rooms.contains(slot.room) && widget.doneGoals.containsKey(di))
+              Positioned(
+                key: Key('doneFrame-$di'),
+                left: slot.cx - _mottoW / 2,
+                top: slot.top - 2,
+                width: _mottoW,
+                height: _mottoH,
+                child: IgnorePointer(
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned.fill(child: _MottoFrame(asset: 'assets/house/wall/motto_gold.png', text: widget.doneGoals[di]!)),
+                    Positioned(
+                      right: 4,
+                      bottom: 2,
+                      child: Transform.rotate(
+                        angle: -0.3,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0x22D94A3A),
+                            border: Border.all(color: const Color(0xFFD94A3A), width: 1.6),
+                          ),
+                          child: const Text('이룸', style: TextStyle(fontSize: 6.5, color: Color(0xFFD94A3A), fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              )
+            else if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))
               if (item.motto)
                 Positioned(

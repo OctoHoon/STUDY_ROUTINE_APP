@@ -5,7 +5,7 @@ import '../domain/models.dart';
 import 'screens/day_close_sheet.dart';
 import 'screens/decorate_screen.dart';
 import 'widgets/tutorial.dart';
-import 'screens/dex_screen.dart';
+import 'screens/hall_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/tasks_screen.dart';
@@ -185,7 +185,7 @@ class _MainShellState extends State<MainShell> {
               onGoShop: () => setState(() => _index = 1),
             ),
       DecorateScreen(controller: c, embedded: true),
-      DexScreen(controller: c),
+      AlbumScreen(controller: c),
       if (c.state.testMode) TestScreen(controller: c),
     ];
     if (_index >= pages.length) _index = 0;

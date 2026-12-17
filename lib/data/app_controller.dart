@@ -7,6 +7,7 @@ import '../domain/branch.dart';
 import '../domain/events.dart';
 import '../domain/fortunes.dart';
 import '../domain/furniture.dart';
+import '../domain/hall.dart';
 import '../domain/house.dart';
 import '../domain/models.dart';
 import '../domain/mood.dart';
@@ -103,6 +104,7 @@ class AppController extends ChangeNotifier {
     }
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
     _hangFirstMotto();
+    _fillHallStart();
     notifyListeners();
   }
 
@@ -147,7 +149,11 @@ class AppController extends ChangeNotifier {
       ..petName = petName.trim().isEmpty ? species.label : petName.trim()
       ..tutorialDone = false
       ..entered = false
-      ..petSince = todayKey;
+      ..petSince = todayKey
+      ..goalSince = todayKey;
+    state.petLog
+      ..clear()
+      ..add({'sp': species.name, 'name': state.petName!, 'from': todayKey});
     _hangFirstMotto();
     if (state.tasks.isEmpty) {
       state.tasks.addAll([
@@ -171,16 +177,149 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
-  /// 목표를 이뤘다: 이룬 목표 목록에 남긴다(새 목표는 [updateGoal]로).
+  // ---------- 명예의 전당 ----------
+  /// 예전 저장본: 가훈 건 날·펫 기록이 없으면 어림해 채운다.
+  void _fillHallStart() {
+    if (state.species == null) return;
+    String firstDay() {
+      if (state.sessions.isEmpty) return todayKey;
+      return state.sessions.map((x) => logicalDayKey(x.start)).reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    }
+
+    state.goalSince ??= state.petSince ?? firstDay();
+    if (state.petLog.isEmpty) {
+      state.petLog.add({
+        'sp': state.species!.name,
+        'name': state.petName ?? state.species!.label,
+        'from': state.petSince ?? firstDay(),
+      });
+    }
+  }
+
+  /// 지금 함께하는 펫 기록 줄(없으면 null).
+  Map<String, String>? get _openPetEntry {
+    for (final e in state.petLog.reversed) {
+      if (e['to'] == null) return e;
+    }
+    return null;
+  }
+
+  /// [from]~[to](하루 키, 둘 다 포함) 사이에 인정된 기록.
+  Iterable<SessionRecord> sessionsBetween(String from, String to) => state.sessions.where((x) {
+        final d = logicalDayKey(x.end);
+        return d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
+      });
+
+  int minutesBetween(String from, String to) => sessionsBetween(from, to).fold(0, (a, x) => a + x.creditedMinutes);
+
+  /// [from]~[to] 사이에 함께한 펫들(지금 펫은 지금 단계로).
+  List<PetMark> petsBetween(String from, String to) => [
+        for (final e in state.petLog)
+          if ((e['from'] ?? '').compareTo(to) <= 0 && (e['to'] == null || e['to']!.compareTo(from) >= 0))
+            PetMark(
+              Species.fromName(e['sp'] ?? ''),
+              e['name'] ?? '',
+              e['to'] == null ? stage : (int.tryParse(e['stage'] ?? '') ?? 0),
+            ),
+      ];
+
+  /// 펫 한 줄의 함께한 기간 기록 분.
+  int petEntryMinutes(Map<String, String> e) => minutesBetween(e['from'] ?? '', e['to'] ?? todayKey);
+
+  /// 이룬 가훈들(오래된 것부터).
+  List<DoneGoal> get doneGoals => [for (var i = 0; i < state.goalsDone.length; i++) DoneGoal.fromMap(i, state.goalsDone[i])];
+
+  /// 목표를 이뤘다: 기간·기록·함께한 펫을 명예의 전당에 남기고, 금색 액자를 집 벽에 건다(새 목표는 [updateGoal]로).
   Future<void> achieveGoal() async {
     final g = state.goal?.trim() ?? '';
     if (g.isEmpty) return;
-    state.goalsDone.add({'goal': g, 'day': todayKey});
+    final today = todayKey;
+    final since = state.goalSince ?? state.petSince ?? today;
+    // 같은 가훈을 두 번 이루지 않게(새 가훈을 '나중에'로 미룬 경우).
+    if (state.goalsDone.isNotEmpty && state.goalsDone.last['goal'] == g && state.goalsDone.last['since'] == since) return;
+    final by = <TaskCategory, int>{};
+    for (final x in sessionsBetween(since, today)) {
+      final cat = taskById(x.taskId)?.category ?? TaskCategory.life;
+      by[cat] = (by[cat] ?? 0) + x.creditedMinutes;
+    }
+    final top = by.entries.where((e) => e.value > 0).fold<MapEntry<TaskCategory, int>?>(
+        null, (a, e) => a == null || e.value > a.value ? e : a);
+    final days = state.stamps.where((d) => d.compareTo(since) >= 0 && d.compareTo(today) <= 0).length;
+    state.goalsDone.add({
+      'goal': g,
+      'day': today,
+      'since': since,
+      'minutes': '${minutesBetween(since, today)}',
+      'days': '$days',
+      if (top != null) 'top': top.key.label,
+      'pets': PetMark.encodeList(petsBetween(since, today)),
+      if ((state.notes[today] ?? '').isNotEmpty) 'note': state.notes[today]!,
+    });
+    lastDoneHung = _hangDone(state.goalsDone.length - 1, strict: true);
     await _commit();
   }
 
+  /// 방금 이룬 가훈 액자를 집 벽에 저절로 걸었나(가리지 않는 빈 벽이 없으면 못 건다).
+  bool lastDoneHung = false;
+
+  /// 마지막으로 건 이룬 가훈 액자가 가구에 가려질 수 있는 자리인가.
+  bool lastDoneCovered = false;
+
+  /// 이룬 가훈 액자가 벽에 걸려 있나.
+  bool doneHung(int index) => state.wall.containsValue(doneWallId(index));
+
+  /// 열린 방의 빈 벽(시작 방부터)에 건다. 빈 자리가 없으면 false.
+  bool _hangDone(int index, {bool strict = false}) {
+    final id = doneWallId(index);
+    if (state.wall.containsValue(id)) return true;
+    // 넓은 액자(가훈·이룬 가훈)는 옆 자리까지 차지한다.
+    bool wide(String v) => doneIndexOf(v) != null || (wallItemById(v)?.motto ?? false);
+    bool overlaps(HouseWallSlot x) => state.wall.entries.any((e) {
+          final o = houseWallSlotById(e.key);
+          if (o == null || o.room != x.room) return false;
+          final need = wide(e.value) ? 112.0 : 86.0;
+          return (o.cx - x.cx).abs() < need;
+        });
+    // 바로 아래 바닥 첫 줄에 가구가 있으면 가려진다.
+    bool covered(HouseWallSlot x) {
+      final room = houseRoomById(x.room);
+      final col = x.cx ~/ houseTile;
+      return state.house.any((p) => p.tiles.any((t) => t.$2 <= room.floorTop + 1 && (t.$1 - col).abs() <= 1));
+    }
+
+    final free = [
+      for (final x in houseWallSlots)
+        if (x.room == startRoomId && !state.wall.containsKey(x.id)) x,
+      for (final x in houseWallSlots)
+        if (x.room != startRoomId && roomOpen(x.room) && !state.wall.containsKey(x.id)) x,
+    ];
+    if (free.isEmpty) return false;
+    final good = free.where((x) => !overlaps(x) && !covered(x)).firstOrNull;
+    // 저절로 걸 때는 가리지 않는 자리에만.
+    if (strict && good == null) return false;
+    final pick = good ?? free.where((x) => !overlaps(x)).firstOrNull ?? free.first;
+    state.wall[pick.id] = id;
+    lastDoneCovered = good == null;
+    return true;
+  }
+
+  /// 명예의 전당에서 집 벽에 걸거나 내린다. 걸 자리가 없으면 false.
+  Future<bool> toggleDoneOnWall(int index) async {
+    final id = doneWallId(index);
+    var ok = true;
+    if (state.wall.containsValue(id)) {
+      state.wall.removeWhere((_, v) => v == id);
+    } else {
+      ok = _hangDone(index);
+    }
+    await _commit();
+    return ok;
+  }
+
   Future<void> updateGoal(String goal) async {
-    state.goal = goal.trim();
+    final g = goal.trim();
+    if (g != (state.goal ?? '').trim()) state.goalSince = todayKey;
+    state.goal = g;
     await _commit();
   }
   /// 지금 펫 이름 바꾸기.
@@ -188,6 +327,7 @@ class AppController extends ChangeNotifier {
     final n = name.trim();
     if (n.isEmpty) return;
     state.petName = n.length > Rules.maxPetNameChars ? n.substring(0, Rules.maxPetNameChars) : n;
+    _openPetEntry?['name'] = state.petName!;
     await _commit();
   }
 
@@ -818,6 +958,11 @@ class AppController extends ChangeNotifier {
         if (state.petName != null) 'name': state.petName,
         if (state.petSince != null) 'since': state.petSince,
       };
+      final open = _openPetEntry;
+      if (open != null) {
+        open['to'] = todayKey;
+        open['stage'] = '$stage';
+      }
     }
     final back = state.parked.remove(s.name);
     state
@@ -826,6 +971,7 @@ class AppController extends ChangeNotifier {
       ..branch = back?['branch'] == null ? null : TaskCategory.fromName(back!['branch'] as String)
       ..petName = (back?['name'] as String?) ?? s.label
       ..petSince = (back?['since'] as String?) ?? todayKey;
+    state.petLog.add({'sp': s.name, 'name': state.petName!, 'from': todayKey});
     await _commit();
     return true;
   }

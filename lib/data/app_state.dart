@@ -37,6 +37,8 @@ class AppState {
     Set<String>? eventsClaimed,
     this.birthday,
     this.petSince,
+    this.goalSince,
+    List<Map<String, String>>? petLog,
     this.testMode = false,
     this.soundOn = true,
     this.musicOn = true,
@@ -65,6 +67,7 @@ class AppState {
         roomThemes = roomThemes ?? {},
         fortunes = fortunes ?? {},
         goalsDone = goalsDone ?? [],
+        petLog = petLog ?? [],
         eventsClaimed = eventsClaimed ?? {};
 
   String? goal;
@@ -130,6 +133,12 @@ class AppState {
 
   /// 지금 펫을 처음 맞은 날('yyyy-MM-dd').
   String? petSince;
+
+  /// 지금 가훈을 건 날('yyyy-MM-dd').
+  String? goalSince;
+
+  /// 함께한 펫 기록({sp, name, from, to?, stage?}). 펫을 바꿀 때마다 한 줄씩.
+  final List<Map<String, String>> petLog;
 
   /// 시험용 탭을 보여 줄지(?test=1 로 켠다).
   bool testMode;
@@ -199,6 +208,8 @@ class AppState {
         if (eventsClaimed.isNotEmpty) 'events': eventsClaimed.toList(),
         if (birthday != null) 'birthday': birthday,
         if (petSince != null) 'petSince': petSince,
+        if (goalSince != null) 'goalSince': goalSince,
+        if (petLog.isNotEmpty) 'petLog': petLog,
         if (roomThemes.isNotEmpty) 'roomThemes': {for (final e in roomThemes.entries) '${e.key}': e.value},
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
@@ -269,9 +280,13 @@ class AppState {
       eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
       birthday: j['birthday'] as String?,
       petSince: j['petSince'] as String?,
+      goalSince: j['goalSince'] as String?,
+      petLog: j['petLog'] == null
+          ? null
+          : [for (final e in (j['petLog'] as List)) (e as Map).map((k, v) => MapEntry(k as String, '$v'))],
       goalsDone: j['goalsDone'] == null
           ? null
-          : [for (final e in (j['goalsDone'] as List)) (e as Map).map((k, v) => MapEntry(k as String, v as String))],
+          : [for (final e in (j['goalsDone'] as List)) (e as Map).map((k, v) => MapEntry(k as String, '$v'))],
       fortunes: j['fortunes'] == null ? null : (j['fortunes'] as Map).map((k, v) => MapEntry(k as String, v as int)),
       roomThemes: j['roomThemes'] != null
           ? {for (final e in (j['roomThemes'] as Map).entries) int.parse(e.key as String): e.value as String}

@@ -258,6 +258,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               roomThemes: st.roomThemes,
               focusTile: _tab == ShopTab.theme ? houseRoomById(_themeRoom).middle : null,
               wall: st.wall,
+              motto: st.goal,
               wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!),
               onWallSlotTap: (slot) async {
                 final id = _wallSel;

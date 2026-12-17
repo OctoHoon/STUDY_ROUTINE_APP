@@ -1,8 +1,11 @@
 /// 벽 장식(창문·액자·시계 등). 방 벽의 정해진 자리(슬롯)에 건다.
 /// 그림은 오른쪽 벽 방향으로 그려져 있고, 왼쪽 벽에 걸면 좌우를 뒤집는다.
 class WallItem {
-  const WallItem({required this.id, required this.name, required this.price, this.window = false});
+  const WallItem({required this.id, required this.name, required this.price, this.window = false, this.motto = false});
   final String id;
+
+  /// 가훈 액자: 가운데에 목표 글이 써지고, 누르면 가훈을 고친다.
+  final bool motto;
   final String name;
   final int price;
 
@@ -27,6 +30,9 @@ const wallCatalog = <WallItem>[
   WallItem(id: 'win_mermaid', name: '진주 둥근 창', price: 900, window: true),
   WallItem(id: 'win_sky', name: '구름 창문', price: 900, window: true),
   WallItem(id: 'win_luxury', name: '금장 창문', price: 1000, window: true),
+  WallItem(id: 'motto_wood', name: '나무 가훈 액자', price: 100, motto: true),
+  WallItem(id: 'motto_scroll', name: '가훈 족자', price: 500, motto: true),
+  WallItem(id: 'motto_gold', name: '금테 가훈 액자', price: 700, motto: true),
   WallItem(id: 'dec_frame', name: '언덕 그림 액자', price: 200),
   WallItem(id: 'dec_clock', name: '나무 벽시계', price: 250),
   WallItem(id: 'dec_shelf', name: '작은 벽 선반', price: 300),
@@ -61,3 +67,9 @@ const wallSlots = <WallSlot>[
 /// 방마다 쓸 수 있는 자리(기본 방은 원래 창문이 있는 R1·L3 자리를 뺀다).
 List<WallSlot> wallSlotsFor(String roomId) =>
     roomId == 'basic' ? wallSlots.where((s) => s.id != 'R1' && s.id != 'L3').toList() : wallSlots;
+
+/// 처음부터 하나 가지고 있는 가훈 액자.
+const freeMottoId = 'motto_wood';
+
+/// 가훈 액자를 처음 거는 자리(거실 창문 사이 벽).
+const defaultMottoSlot = 'h6-18';

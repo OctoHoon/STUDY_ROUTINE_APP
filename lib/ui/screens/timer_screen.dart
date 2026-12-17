@@ -105,6 +105,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 rooms: c.state.rooms,
                 roomThemes: c.state.roomThemes,
                 wall: c.state.wall,
+                motto: c.state.goal,
                 buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
                 activity: c.onBreak ? null : cat,
                 bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : _bubbleFor(cat),

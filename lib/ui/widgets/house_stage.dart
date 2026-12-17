@@ -984,16 +984,33 @@ class HouseStageState extends State<HouseStage> {
           for (final e in widget.wall.entries)
             if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))
-              Positioned(
-                key: Key('wallHung-${e.key}'),
-                left: slot.cx - houseWallArt / 2,
-                top: slot.top,
-                width: houseWallArt,
-                height: houseWallArt,
-                child: IgnorePointer(
-                  child: Image.asset(item.asset, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+              if (item.motto)
+                Positioned(
+                  key: Key('wallHung-${e.key}'),
+                  left: slot.cx - _mottoW / 2,
+                  top: slot.top + 4,
+                  width: _mottoW,
+                  height: _mottoH,
+                  child: IgnorePointer(
+                    ignoring: widget.edit || widget.wallPick || widget.onMottoTap == null,
+                    child: GestureDetector(
+                      key: Key('mottoFrame-${e.key}'),
+                      onTap: widget.onMottoTap,
+                      child: _MottoFrame(asset: item.asset, text: widget.motto ?? ''),
+                    ),
+                  ),
+                )
+              else
+                Positioned(
+                  key: Key('wallHung-${e.key}'),
+                  left: slot.cx - houseWallArt / 2,
+                  top: slot.top,
+                  width: houseWallArt,
+                  height: houseWallArt,
+                  child: IgnorePointer(
+                    child: Image.asset(item.asset, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+                  ),
                 ),
-              ),
           if (widget.doorPlate case final plate? when plate.isNotEmpty)
             Positioned(
               key: const Key('doorPlate'),
@@ -1102,13 +1119,6 @@ class HouseStageState extends State<HouseStage> {
                 ),
               ),
               if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!)),
-              if (widget.motto != null)
-                Positioned(
-                  top: 6,
-                  left: 0,
-                  right: 0,
-                  child: Center(child: _Motto(text: widget.motto!, onTap: widget.onMottoTap)),
-                ),
               if (bubble != null)
                 Positioned(
                   left: (petScreen.dx - 16).clamp(4, math.max(4.0, vw - 180)),
@@ -1250,34 +1260,32 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-class _Motto extends StatelessWidget {
-  const _Motto({required this.text, this.onTap});
-  final String text;
-  final VoidCallback? onTap;
+/// 가훈 액자 크기(집 그림 좌표).
+const _mottoW = 76.0, _mottoH = 50.0;
+
+/// 벽에 걸린 가훈 액자: 그림 가운데 종이에 목표 글을 쓴다.
+class _MottoFrame extends StatelessWidget {
+  const _MottoFrame({required this.asset, required this.text});
+  final String asset, text;
 
   @override
   Widget build(BuildContext context) {
-    const wood = Color(0xFF7A4A22);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 300),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFDF5),
-          border: Border.all(color: wood, width: 2),
-          borderRadius: BorderRadius.circular(6),
-          boxShadow: const [BoxShadow(offset: Offset(0, 2), color: wood)],
-        ),
-        child: Text(
-          '가훈 · $text',
-          maxLines: 2,
-          textAlign: TextAlign.center,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF5A3412)),
+    return Stack(fit: StackFit.expand, children: [
+      Image.asset(asset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(11, 10, 11, 8),
+        child: Center(
+          child: Text(
+            // 한국어 낱말이 중간에서 끊기지 않게 글자 사이를 붙인다.
+            text.isEmpty ? '가훈' : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
+            maxLines: 3,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 8.5, height: 1.15, color: Color(0xFF4A2A10), fontWeight: FontWeight.w700),
+          ),
         ),
       ),
-    );
+    ]);
   }
 }
 

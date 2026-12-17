@@ -30,7 +30,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('startButton')));
     await tester.pump();
-    expect(find.text('가훈 · 임용고시 합격'), findsOneWidget); // 가훈 액자
+    expect(find.byKey(const Key('mottoFrame-h6-18')), findsOneWidget); // 거실 벽 가훈 액자
     // 처음엔 새싹이 안내가 뜬다: 몇 장 넘겨 보고 건너뛴다.
     // 펫이 집에 걸어 들어오는 장면이 먼저 나온 뒤에 뜬다.
     await tester.pump(const Duration(milliseconds: 500));
@@ -144,6 +144,35 @@ void main() {
     // 저장 형식 호환: 다시 읽어도 일기가 남는다.
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.notes['2026-12-07'], '단어 100개 외움');
+  });
+
+  testWidgets('낮에 목표 전 마감은 한 번 묻는다', (tester) async {
+    var now = DateTime(2026, 12, 7, 10);
+    final c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름');
+    await c.setTutorialDone(true);
+    await c.start(c.state.tasks.first.id);
+    now = now.add(const Duration(minutes: 10));
+    await c.stop();
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(HaruApp(controller: c));
+    await reveal(tester, find.text('하루 마감'));
+    await tester.tap(find.text('하루 마감'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('earlyCloseDialog')), findsOneWidget);
+    await tester.tap(find.text('나중에'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('closeAsk')), findsNothing);
+    await tester.tap(find.text('하루 마감'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('earlyCloseOk')));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('closeAsk')), findsOneWidget);
   });
 
   testWidgets('하루 마감: 캐릭터가 묻고, 한 줄 일기를 남기면 도장 쾅과 연속 출석', (tester) async {

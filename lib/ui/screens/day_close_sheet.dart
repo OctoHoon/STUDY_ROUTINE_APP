@@ -13,8 +13,26 @@ import '../widgets/pet_sprite.dart';
 import '../widgets/pet_stamp.dart';
 
 /// 하루 마감: 캐릭터가 오늘 어땠는지 묻고, 한 줄 일기(비워도 됨)를 남기면 출석 도장을 찍는다.
-Future<void> showDayCloseSheet(BuildContext context, AppController c) {
+Future<void> showDayCloseSheet(BuildContext context, AppController c) async {
   SfxPlayer.play(Sfx.tap);
+  // 낮에 목표도 못 채웠는데 도장을 찍으려 하면 한 번 묻는다(실수로 일찍 닫지 않게).
+  final h = c.clock().hour;
+  if (c.canStampToday && h >= 4 && h < 18 && c.creditedToday < c.todayGoalMinutes) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('earlyCloseDialog'),
+        title: const Text('아직 낮인데 마감할까요?'),
+        content: const Text('마감해도 오늘 기록은 계속 쌓여요.\n저녁에 마감하면 하루를 다 담을 수 있어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('나중에')),
+          FilledButton(
+              key: const Key('earlyCloseOk'), onPressed: () => Navigator.pop(ctx, true), child: const Text('지금 마감')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+  }
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -55,7 +73,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
     final species = c.state.species!;
     final pet = petStageAsset(species, c.stage);
     final ask = stamped
-        ? '오늘 도장은 이미 찍었어! 일기는 고쳐도 돼.'
+        ? '오늘 도장은 이미 찍었어! 일기는 고쳐도 되고, 지금부터 하는 기록도 오늘에 계속 쌓여.'
         : canStamp
             ? _praise(c.creditedToday, c.todayGoalMinutes)
             : '오늘은 아직 기록이 없네. 5분만 해도 도장 찍을 수 있어!';

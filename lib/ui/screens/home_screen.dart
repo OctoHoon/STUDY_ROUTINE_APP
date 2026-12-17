@@ -172,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextButton(
                   key: TutorialKeys.close,
                   onPressed: () => showDayCloseSheet(context, c),
-                  child: Text(c.state.stamps.contains(c.todayKey) ? '마감 완료' : '하루 마감'),
+                  child: Text(c.state.stamps.contains(c.todayKey) ? '마감 완료 ✓' : '하루 마감'),
                 ),
             ],
           ),
@@ -273,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
               wall: st.wall,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
-              doorPlate: st.goal,
+              doorPlate: '${(st.petName ?? '').trim().isEmpty ? species.label : st.petName!.trim()}네 집',
               entrance: !st.entered,
               onEntered: c.markEntered,
               onMottoTap: () => _editGoal(context),

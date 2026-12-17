@@ -102,6 +102,7 @@ class AppController extends ChangeNotifier {
       state.petSince = dayKey(first ?? clock());
     }
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
+    _hangFirstMotto();
     notifyListeners();
   }
 
@@ -147,6 +148,7 @@ class AppController extends ChangeNotifier {
       ..tutorialDone = false
       ..entered = false
       ..petSince = todayKey;
+    _hangFirstMotto();
     if (state.tasks.isEmpty) {
       state.tasks.addAll([
         TaskItem(id: _newId(), title: '공부하기', category: TaskCategory.study, targetMinutes: 90),
@@ -707,10 +709,27 @@ class AppController extends ChangeNotifier {
   }
 
   // ---------- 벽 장식 ----------
+  /// 가훈은 처음 한 번 거실 벽 액자에 걸어 둔다(예전 저장본도). 뗀 뒤엔 다시 걸지 않는다.
+  void _hangFirstMotto() {
+    if (state.owned.contains('mottoInit')) return;
+    state.owned.add('mottoInit');
+    if (state.wall.values.any((v) => wallItemById(v)?.motto ?? false)) return;
+    final free = [
+      defaultMottoSlot,
+      for (final s in houseWallSlots)
+        if (s.room == startRoomId) s.id,
+    ].where((id) => !state.wall.containsKey(id));
+    if (free.isNotEmpty) state.wall[free.first] = freeMottoId;
+  }
+
+  /// 걸려 있는 가훈 액자가 있나.
+  bool get mottoHung => state.wall.values.any((v) => wallItemById(v)?.motto ?? false);
+
   /// 가진 개수(예전 저장본은 산 장식을 1개로 본다).
   int wallCount(String id) {
     final n = state.wallOwned[id];
     if (n != null) return n;
+    if (id == freeMottoId) return 1;
     final w = wallItemById(id);
     return w != null && state.owned.contains(w.ownKey) ? 1 : 0;
   }

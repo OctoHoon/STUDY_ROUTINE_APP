@@ -1275,7 +1275,7 @@ class HouseStageState extends State<HouseStage> {
                   child: world,
                 ),
               ),
-              if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!)),
+              if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!, lightsOn: !widget.sleeping || widget.activity != null)),
               if (bubble != null)
                 Positioned(
                   left: _bubbleLeft(bubble, petScreen.dx, vw),
@@ -1516,16 +1516,17 @@ class _OutsideViewState extends State<_OutsideView> {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
-      // 폭에 맞추고, 남는 높이는 집 가운데를 중심으로 자른다.
-      final k = math.max(box.maxWidth / houseOutsideSize, box.maxHeight / houseOutsideSize);
+      // 굴뚝부터 앞 울타리까지 통째로 보이게 맞추고(잘리지 않게), 남는 옆은 같은 잔디색.
+      const top = 0.0, bottom = 362.0;
+      final k = math.min(box.maxWidth / houseOutsideSize, box.maxHeight / (bottom - top));
       final ox = (box.maxWidth - houseOutsideSize * k) / 2;
-      // 굴뚝 위 조금부터 마당 울타리까지 보이게(남는 높이는 아래 덤불을 자른다).
-      final oy = (-36 * k).clamp(box.maxHeight - houseOutsideSize * k, 0.0);
+      final oy = (box.maxHeight - (bottom - top) * k) / 2 - top * k;
       Offset toScreen(Offset p) => Offset(ox + p.dx * k, oy + p.dy * k);
       final petW = 62.0 * k;
       final order = [..._walkers]..sort((a, b) => a.$3.pos.dy.compareTo(b.$3.pos.dy));
       return ClipRect(
         child: Stack(children: [
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF8DBA67))),
           Positioned(
             left: ox,
             top: oy,

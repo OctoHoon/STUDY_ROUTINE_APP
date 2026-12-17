@@ -192,8 +192,11 @@ class _SkyPainter extends CustomPainter {
 
 /// 방을 시간대에 맞춰 물들이는 덮개(밤엔 푸르게 어둡게, 노을엔 주황빛).
 class RoomTint extends StatelessWidget {
-  const RoomTint({super.key, required this.clock});
+  const RoomTint({super.key, required this.clock, this.lightsOn = false});
   final DateTime Function() clock;
+
+  /// 깨어 있거나 활동 중이면 집에 불이 켜져 있다: 밤 어둠을 훨씬 옅게, 등불 빛은 넓고 밝게.
+  final bool lightsOn;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +205,10 @@ class RoomTint extends StatelessWidget {
     return IgnorePointer(
       child: Stack(fit: StackFit.expand, children: [
         DecoratedBox(
-          decoration: BoxDecoration(color: s.tint, backgroundBlendMode: BlendMode.multiply),
+          decoration: BoxDecoration(
+            color: lightsOn ? Color.lerp(s.tint, const Color(0xFFFFFFFF), 0.7 * s.night)! : s.tint,
+            backgroundBlendMode: BlendMode.multiply,
+          ),
         ),
         // 밤엔 방 가운데에 따뜻한 등불 빛을 살짝.
         if (s.night > 0.05)
@@ -210,8 +216,8 @@ class RoomTint extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: const Alignment(0, 0.15),
-                radius: 0.75,
-                colors: [const Color(0xFFFFC874).withValues(alpha: 0.22 * s.night), const Color(0x00FFC874)],
+                radius: lightsOn ? 1.1 : 0.75,
+                colors: [const Color(0xFFFFC874).withValues(alpha: (lightsOn ? 0.16 : 0.22) * s.night), const Color(0x00FFC874)],
               ),
             ),
           ),

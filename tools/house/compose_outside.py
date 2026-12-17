@@ -57,14 +57,30 @@ dark_lawn=Image.eval(lawn,lambda v:int(v*0.86))
 TREE=[(58,112,52,255),(76,138,62,255),(104,166,80,255)]
 OUTL=(36,40,26,255)
 def backyard(im):
-    px=im.load(); dp=dark_lawn.load()
+    # 원래 어두운 바탕 자리: 같은 잔디를 위로 갈수록 살짝 어둡게(경계 줄 없이)
+    px=im.load(); lp=lawn.load()
+    was=set()
     for y in range(H):
         for x in range(W):
             p=px[x,y]
+            if abs(p[0]-42)<=3 and abs(p[1]-43)<=3 and abs(p[2]-44)<=3: was.add((x,y))
+    for y in range(H):
+        f=0.80+0.20*min(1,y/150)
+        for x in range(W):
+            p=px[x,y]
             if abs(p[0]-42)<=3 and abs(p[1]-43)<=3 and abs(p[2]-44)<=3:
-                px[x,y]=dp[x%80,y%40]
-    d=ImageDraw.Draw(im)
-    rnd=random.Random(5)
+                q=lp[(x-60)%80,(y-282)%40]
+                px[x,y]=(int(q[0]*f),int(q[1]*f),int(q[2]*f),255)
+    # 뒤쪽 울타리(집 뒤로 지나가게, 원래 바탕 자리에만)
+    seg=src.crop((284,330,372,374)); sp=seg.load()
+    top=104
+    for x0 in range(-40,W,88):
+        for yy in range(seg.height):
+            for xx in range(seg.width):
+                q=sp[xx,yy]; X,Y=x0+xx,top+yy
+                if 12<=X<392 and (X,Y) in was and q[3]>0 and not (abs(q[0]-42)<=3 and abs(q[1]-43)<=3):
+                    if q[1]>q[0] and q[1]>150: continue  # 잔디 픽셀은 건너뜀
+                    px[X,Y]=q
     return im
 def trees(im,shapes):
     d=ImageDraw.Draw(im)
@@ -86,7 +102,6 @@ for k,im in enumerate(outs):
     for y in range(H):
         for x in range(W):
             p=outs[k].getpixel((x,y)) if False else None
-    im.alpha_composite(tr)
     im.save(os.path.join(OUT,f'outside_{k}.png'),optimize=True)
 o=Image.new('RGBA',(1600,400))
 for k in range(4): o.paste(Image.open(os.path.join(OUT,f'outside_{k}.png')),(k*400,0))

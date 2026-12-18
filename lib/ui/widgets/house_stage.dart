@@ -833,8 +833,8 @@ class HouseStageState extends State<HouseStage> {
   }
 
   /// 방 하나씩 보기에서 보이는 칸(집 그림 좌표): 방 + 둘레 벽(바깥 벽은 20px) + 앞 문지방·계단.
-  Rect _roomHoleWorld(HouseRoom r) => Rect.fromLTRB(r.rect.left - houseTile * 0.7, r.rect.top - houseTile * 0.7,
-      r.rect.right + houseTile * 0.7, r.rect.bottom + houseTile * (r.id == startRoomId ? 1.5 : 0.8));
+  Rect _roomHoleWorld(HouseRoom r) => Rect.fromLTRB(r.rect.left - houseTile * 0.6, r.rect.top - houseTile * 0.6,
+      r.rect.right + houseTile * 0.6, r.rect.bottom + houseTile * (r.id == startRoomId ? 1.5 : 0.8));
 
   Rect _doorRect(HouseDoor d) {
     final xs = d.tiles.map((t) => t.$1), ys = d.tiles.map((t) => t.$2);
@@ -898,6 +898,33 @@ class HouseStageState extends State<HouseStage> {
   void _onDragMove(Offset global) {
     if (_drag == null) return;
     setState(() => _drag = _globalToWorld(global));
+    _dragThroughDoor();
+  }
+
+  /// 방 하나씩 보기에서 펫을 들고 문에 닿으면 문 너머 방에 내려놓는다(화면이 어두워졌다 그 방으로).
+  void _dragThroughDoor() {
+    final d = _drag;
+    if (d == null || !_roomMode || _fadeTo != null) return;
+    final feet = d + const Offset(0, 30);
+    final here = _viewRoom ?? startRoomId;
+    for (final door in houseDoors) {
+      if (door.a == door.b || (door.a != here && door.b != here)) continue;
+      final other = door.a == here ? door.b : door.a;
+      if (!widget.rooms.contains(other)) continue;
+      if (!_doorRect(door).inflate(houseTile * 0.3).contains(feet)) continue;
+      final otherRoom = houseRoomById(other);
+      final to = door.front.where((t) => otherRoom.hasFloor(t.$1, t.$2) && _map.walkable(t.$1, t.$2)).firstOrNull ??
+          _map.nearestWalkable(door.front.firstWhere((t) => otherRoom.hasFloor(t.$1, t.$2), orElse: () => otherRoom.middle));
+      SfxPlayer.play(Sfx.drop);
+      setState(() {
+        _wanderTile = to;
+        _me.pos = tileFeet(to);
+        _goal = _target;
+        _drag = null;
+        _dropUntil = _frame + 5;
+      });
+      return;
+    }
   }
 
   void _onDrop() {

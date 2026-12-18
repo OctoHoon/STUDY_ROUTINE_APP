@@ -94,7 +94,8 @@ class _TimerScreenState extends State<TimerScreen> {
         child: LayoutBuilder(builder: (context, box) {
         // 작은 폰에서도 끝내기 버튼이 화면 안에 보이게 시계 크기를 남은 높이에 맞춘다.
         final houseH = box.maxWidth * (336 / 480) + 24;
-        final pomoH = (cat == TaskCategory.study || a.pomodoro) ? 64.0 : 0.0;
+        // 뽀모도로는 뺐다(12-18). 예전에 켠 채 진행 중인 기록만 막대를 보여 끌 수 있게 한다.
+        final pomoH = a.pomodoro ? 64.0 : 0.0;
         final ring = (box.maxHeight - houseH - 72 - pomoH - 96).clamp(150.0, 260.0);
         return ListView(padding: EdgeInsets.zero, children: [
           Stack(children: [
@@ -151,7 +152,7 @@ class _TimerScreenState extends State<TimerScreen> {
               CurrencyChip(icon: seedIcon, value: e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
             ]),
           ),
-          if (cat == TaskCategory.study || c.state.active!.pomodoro) _PomodoroBar(controller: c),
+          if (c.state.active!.pomodoro) _PomodoroBar(controller: c),
           // 기록 중엔 하루 시계 대신 이 활동 목표 한 바퀴짜리 타이머(사용자 제안).
           Padding(
             padding: const EdgeInsets.only(top: 8),

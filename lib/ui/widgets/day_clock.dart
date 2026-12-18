@@ -180,13 +180,15 @@ class _ClockPainter extends CustomPainter {
       canvas.drawArc(bandRect, angOf(p.startHour) - math.pi / 2, math.max(spanOf(h), 0.02), false, paint);
     }
 
-    // 한 시간 칸 실선(시간이 차면 칸이 하나씩 채워지는 느낌). 6시간마다 조금 굵게.
+    // 시계 눈금: 바깥 테두리에서 안으로 짧은 눈금(1시간), 3시간마다 길게, 6시간마다 가장 굵고 길게.
     for (var hh = 0; hh < 24; hh++) {
       final a = angOf(hh.toDouble());
-      final big = hh % 6 == 0;
-      canvas.drawLine(at(inner, a), at(r, a), Paint()
-        ..color = inkColor.withValues(alpha: big ? 0.75 : 0.35)
-        ..strokeWidth = big ? 2 : 1.2);
+      final major = hh % 6 == 0, mid3 = hh % 3 == 0;
+      final len = bandW * (major ? 0.55 : (mid3 ? 0.38 : 0.24));
+      canvas.drawLine(at(r - 1, a), at(r - len, a), Paint()
+        ..color = inkColor.withValues(alpha: major ? 0.9 : (mid3 ? 0.7 : 0.45))
+        ..strokeWidth = major ? 3 : (mid3 ? 2 : 1.4)
+        ..strokeCap = StrokeCap.round);
     }
 
     // 안쪽 판.
@@ -206,29 +208,40 @@ class _ClockPainter extends CustomPainter {
       }
     }
 
-    // 0·6·12·18 숫자(띠 바깥 아님, 띠 안쪽 판 가장자리 바로 안).
+    // 주요 시각(낮 12시 위, 밤 12시 아래, 좌우 오전·오후 6시): 고리 안쪽 판 가장자리.
     for (final hh in [0, 6, 12, 18]) {
-      final nearPet = nowHour != null && ((hh - nowHour! + 36) % 24 - 12).abs() < 1.2;
-      if (nearPet) continue;
       final tp = TextPainter(
         text: TextSpan(
-            text: hh == 12 ? '☀' : (hh == 0 ? '☾' : '$hh'),
+            text: const {0: '12AM', 6: '6AM', 12: '12PM', 18: '6PM'}[hh],
             style: TextStyle(
-                fontSize: s.width * (hh % 12 == 0 ? 0.06 : 0.05),
-                color: hh == 12 ? const Color(0xFFF0A020) : (hh == 0 ? const Color(0xFF8C7BD0) : const Color(0xFF8A7A6A)),
-                fontWeight: FontWeight.w700)),
+                fontSize: s.width * 0.042,
+                color: hh == 12 ? const Color(0xFFE08A10) : (hh == 0 ? const Color(0xFF7A68C4) : const Color(0xFF8A7A6A)),
+                fontWeight: FontWeight.w800)),
         textDirection: TextDirection.ltr,
       )..layout();
-      final rr = progress != null ? inner - bandW * 0.85 : inner - bandW * 0.45;
+      final rr = (progress != null ? inner - bandW * 0.62 : inner - bandW * 0.3) - (hh % 12 == 0 ? 0 : tp.width * 0.42);
       tp.paint(canvas, at(rr, angOf(hh.toDouble())) - Offset(tp.width / 2, tp.height / 2));
     }
 
-    // 지금 시각: 띠 위 작은 노란 표시.
+    // 지금 시각: 시침(안쪽 목표 고리 바로 안에서 바깥 테두리 밖까지, 끝이 뾰족).
     if (nowHour != null) {
       final a = angOf(nowHour!);
-      final m = at(mid, a);
-      canvas.drawCircle(m, bandW * 0.30, Paint()..color = const Color(0xFFFFD24A));
-      canvas.drawCircle(m, bandW * 0.30, stroke(inkColor, 2));
+      final from = inner - bandW * 0.55, to = r + bandW * 0.12;
+      final perp = Offset(math.cos(a), math.sin(a)); // 시침 방향에 수직
+      final base = at(from, a), tip = at(to, a), neck = at(to - bandW * 0.35, a);
+      final w = bandW * 0.16;
+      final hand = Path()
+        ..moveTo(base.dx + perp.dx * w * 0.6, base.dy + perp.dy * w * 0.6)
+        ..lineTo(neck.dx + perp.dx * w, neck.dy + perp.dy * w)
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(neck.dx - perp.dx * w, neck.dy - perp.dy * w)
+        ..lineTo(base.dx - perp.dx * w * 0.6, base.dy - perp.dy * w * 0.6)
+        ..close();
+      canvas.drawPath(hand.shift(const Offset(0, 2)), Paint()..color = inkColor.withValues(alpha: 0.35));
+      canvas.drawPath(hand, Paint()..color = const Color(0xFFE0533D));
+      canvas.drawPath(hand, stroke(inkColor, 2)..strokeJoin = StrokeJoin.round);
+      canvas.drawCircle(base, w * 0.9, Paint()..color = const Color(0xFFE0533D));
+      canvas.drawCircle(base, w * 0.9, stroke(inkColor, 2));
     }
   }
 

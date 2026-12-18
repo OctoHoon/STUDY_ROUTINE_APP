@@ -77,15 +77,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _maybeEvent();
     final stage = c.stage;
     final next = species.nextThreshold(st.sunshine);
-    final segs = c.todaySegments();
-    final byCat = <TaskCategory, int>{};
-    for (final (cat, m) in segs) {
-      byCat[cat] = (byCat[cat] ?? 0) + m;
-    }
-    final goalByCat = <TaskCategory, int>{};
-    for (final t in st.tasks) {
-      goalByCat[t.category] = (goalByCat[t.category] ?? 0) + t.targetMinutes;
-    }
     String hm(int m) =>
         m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : '$m분';
     final sub = [
@@ -163,11 +154,6 @@ class _HomeScreenState extends State<HomeScreen> {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
               final clockSize = math.min(box.maxWidth * 0.88, 340.0);
               final done = c.creditedToday >= c.todayGoalMinutes;
-              final cats = [
-                for (final cat in TaskCategory.values)
-                  if (goalByCat.containsKey(cat) || byCat.containsKey(cat)) cat,
-              ];
-              final barW = (box.maxWidth - 12) / 2;
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700)),
@@ -178,9 +164,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
                   ),
                 ]),
-                Center(
+                Align(
+                  alignment: Alignment.topCenter,
+                  // 시계 그림 아래쪽 빈 띠(펫이 밤에 걸을 자리)는 카드 여백과 겹치게 줄인다.
+                  heightFactor: 0.93,
                   child: Padding(
-                    padding: EdgeInsets.only(top: clockSize * 0.10, bottom: 6),
+                    padding: EdgeInsets.only(top: clockSize * 0.03, bottom: 0),
                     child: DayClock(
                       key: TutorialKeys.clock,
                       size: clockSize,
@@ -195,18 +184,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                Wrap(spacing: 12, runSpacing: 0, children: [
-                  for (final cat in cats)
-                    SizedBox(
-                      width: barW,
-                      child: _CatBar(
-                        label: cat.label,
-                        color: categoryColors[cat]!,
-                        done: byCat[cat] ?? 0,
-                        goal: goalByCat[cat] ?? 0,
-                      ),
-                    ),
-                ]),
               ]);
             }),
           ),
@@ -499,16 +476,36 @@ class _TaskChip extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
                   Text(
-                    complete
-                        ? '완료 · $doneMinutes분'
-                        : '$doneMinutes / ${task.targetMinutes}분',
+                    complete ? '완료 · $doneMinutes분' : '$doneMinutes / ${task.targetMinutes}분',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF8A7A6A),
                     ),
                   ),
+                  const SizedBox(height: 3),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      key: Key('taskPct-${task.id}'),
+                      value: task.targetMinutes == 0 ? 0 : (doneMinutes / task.targetMinutes).clamp(0.0, 1.0),
+                      minHeight: 5,
+                      color: complete ? const Color(0xFFFFC533) : col,
+                      backgroundColor: const Color(0xFFF0E8D8),
+                    ),
+                  ),
                 ],
               ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: complete ? const Color(0xFFC98A00) : inkColor,
+                ),
               ),
             ],
           ),
@@ -598,55 +595,6 @@ class EvolveBar extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// 분류 하나: 이름과 "N/M분", 그 아래 얇은 막대.
-class _CatBar extends StatelessWidget {
-  const _CatBar({required this.label, required this.color, required this.done, required this.goal});
-  final String label;
-  final Color color;
-  final int done;
-  final int goal;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = goal <= 0 ? (done > 0 ? 1.0 : 0.0) : (done / goal).clamp(0.0, 1.0);
-    final ok = goal > 0 && done >= goal;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
-            Expanded(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: inkColor)),
-            ),
-            Text('$done/$goal분${ok ? ' ✓' : ''}',
-                style: TextStyle(fontSize: 12, color: ok ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A))),
-          ]),
-          const SizedBox(height: 3),
-          Container(
-            height: 9,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3ECDD),
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: inkColor, width: 1.5),
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: p,
-                child: Container(
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -529,4 +529,18 @@ void main() {
     await c2.load();
     expect(c2.state.house.firstWhere((p) => p.itemId == 'bed_quilt').x, 32); // 한 번만
   });
+
+  test('기록 중 쉬기: 쉬는 시간은 기록에 안 들어간다', () async {
+    final t = c.state.tasks.first;
+    await c.start(t.id);
+    now = now.add(const Duration(minutes: 10));
+    await c.pauseActive();
+    expect(c.onBreak, isTrue);
+    now = now.add(const Duration(minutes: 20));
+    expect(c.activeElapsed.inMinutes, 10);
+    await c.resumeActive();
+    now = now.add(const Duration(minutes: 5));
+    expect(c.onBreak, isFalse);
+    expect(c.activeElapsed.inMinutes, 15);
+  });
 }

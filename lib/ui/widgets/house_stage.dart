@@ -145,6 +145,7 @@ class HouseStage extends StatefulWidget {
     this.showPet = true,
     this.edit = false,
     this.preview,
+    this.blockedTiles,
     this.selected,
     this.onTileTap,
     this.onRoomTap,
@@ -187,6 +188,9 @@ class HouseStage extends StatefulWidget {
   /// 화면 높이 배율(상점은 물건이 더 보이게 조금 낮춘다).
   final double heightFactor;
   final HousePreview? preview;
+
+  /// 가구 놓기 중 고른 가구를 못 놓는 칸(빨간 표시).
+  final Set<(int, int)>? blockedTiles;
   final String? selected;
   final void Function(int x, int y)? onTileTap;
 
@@ -1254,6 +1258,25 @@ class HouseStageState extends State<HouseStage> {
           ),
         if (widget.showPet && cover != null) (cover.depth + 0.4, _furniture(cover, cover: true)),
         if (pv != null) (pv.placement.depth + 0.5, _furniture(pv.placement, opacity: 0.85)),
+        // 가구 놓기: 고른 가구를 못 놓는 칸은 빨갛게(가구 위에도 얹어 막힌 걸 알 수 있게).
+        if (widget.blockedTiles != null)
+          (
+            1e8,
+            Positioned.fill(
+              child: IgnorePointer(
+              child: Stack(clipBehavior: Clip.none, children: [
+                for (final (tx, ty) in widget.blockedTiles!)
+                  Positioned(
+                    left: tx * houseTile + 1.0,
+                    top: ty * houseTile + 1.0,
+                    width: houseTile - 2.0,
+                    height: houseTile - 2.0,
+                    child: const DecoratedBox(decoration: BoxDecoration(color: Color(0x80E5483A))),
+                  ),
+              ]),
+            ),
+            ),
+          ),
       ]..sort((a, b) => a.$1.compareTo(b.$1));
 
       final world = SizedBox(

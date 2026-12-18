@@ -168,7 +168,16 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
             ),
           ),
-          if (e.inMinutes < Rules.minCreditedMinutes)
+          if (c.onBreak && !a.pomodoro)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                  '쉬는 중 ${c.breakElapsed.inMinutes}:${(c.breakElapsed.inSeconds % 60).toString().padLeft(2, '0')} · 쉬는 시간은 기록에 안 들어가요',
+                  key: const Key('breakNote'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E46))),
+            )
+          else if (e.inMinutes < Rules.minCreditedMinutes)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text('${Rules.minCreditedMinutes}분부터 보상이 쌓여요',
@@ -180,10 +189,25 @@ class _TimerScreenState extends State<TimerScreen> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => c.cancelActive(),
-                  child: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('기록 취소', maxLines: 1)),
+                  child: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('취소', maxLines: 1)),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
+              // 잠깐 쉬기(일시정지): 쉬는 동안은 기록에 안 들어가고 펫도 쉰다.
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('pauseButton'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: c.onBreak ? const Color(0xFFE6F4E2) : null,
+                    side: const BorderSide(color: inkColor, width: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                  ),
+                  onPressed: () => c.onBreak ? c.resumeActive() : c.pauseActive(),
+                  icon: Icon(c.onBreak ? Icons.play_arrow : Icons.pause, size: 18, color: inkColor),
+                  label: Text(c.onBreak ? '이어서' : '쉬기', maxLines: 1, style: const TextStyle(color: inkColor)),
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 flex: 2,
                 child: FilledButton(
@@ -207,7 +231,7 @@ class _TimerScreenState extends State<TimerScreen> {
 
   String _bubbleFor(TaskCategory c) => switch (c) {
         TaskCategory.study => '집중 중… 방해 금지!',
-        TaskCategory.exercise => '헉헉, 같이 달려요!',
+        TaskCategory.exercise => '헉헉, 같이 운동해요!',
         TaskCategory.hobby => '오늘도 즐겁게!',
         TaskCategory.life => '하나씩 해치우자!',
       };

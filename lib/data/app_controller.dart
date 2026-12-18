@@ -495,6 +495,28 @@ class AppController extends ChangeNotifier {
     a.breakStart = null;
   }
 
+  /// 기록 중 잠깐 쉬기(일시정지). 쉬는 시간은 기록에 안 들어간다.
+  Future<void> pauseActive() async {
+    final a = state.active;
+    if (a == null || a.breakStart != null) return;
+    a.breakStart = clock();
+    await _commit();
+  }
+
+  /// 쉬기를 끝내고 이어서 기록.
+  Future<void> resumeActive() async {
+    final a = state.active;
+    if (a == null || a.breakStart == null) return;
+    _endBreak(a);
+    await _commit();
+  }
+
+  /// 지금 쉬고 있는 시간.
+  Duration get breakElapsed {
+    final b = state.active?.breakStart;
+    return b == null ? Duration.zero : clock().difference(b);
+  }
+
   /// 쉬는 시간을 건너뛰고 바로 집중으로.
   Future<void> skipBreak() async {
     final a = state.active;

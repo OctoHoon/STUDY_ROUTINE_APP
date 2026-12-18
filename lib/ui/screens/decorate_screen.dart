@@ -106,12 +106,41 @@ class _DecorateScreenState extends State<DecorateScreen> {
       ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(milliseconds: 1600)));
   }
 
+  /// 고른 가구를 그 칸을 눌러 놓을 수 없는 칸들(지은 방 바닥만 따짐).
+  Set<(int, int)>? _blockedTiles() {
+    final id = _selected;
+    if (id == null || !c.owns(id) || !hasHouseArt(id)) return null;
+    final cur = c.placementOf(id);
+    final rot = cur?.rot ?? 0;
+    final (w, h) = HousePlacement(itemId: id, x: 0, y: 0, rot: rot).size;
+    final map = c.houseMap;
+    final out = <(int, int)>{};
+    for (final r in houseRooms) {
+      if (!c.roomOpen(r.id)) continue;
+      for (var x = r.left; x <= r.right; x++) {
+        for (var y = r.floorTop; y <= r.floorBottom; y++) {
+          final p = HousePlacement(itemId: id, x: x - (w - 1) ~/ 2, y: y - (h - 1), rot: rot);
+          if (!map.canPlace(p, ignore: cur)) out.add((x, y));
+        }
+      }
+    }
+    return out;
+  }
+
   Future<void> _tapCell(int tx, int ty) async {
     final id = _selected;
     if (id == null) {
       // 고른 가구가 없으면 누른 칸의 가구를 고른다(가구 먼저, 없으면 러그).
       for (final p in c.state.house.reversed) {
         if (p.tiles.contains((tx, ty)) && !p.item.flat) {
+          setState(() => _selected = p.itemId);
+          return;
+        }
+      }
+      // 키 큰 가구(책장 등)는 그림이 위 칸까지 솟아 있어, 그 그림을 눌러도 고른다.
+      for (final p in c.state.house.reversed) {
+        if (p.item.flat) continue;
+        if ([1, 2, 3].any((k) => p.tiles.contains((tx, ty + k)))) {
           setState(() => _selected = p.itemId);
           return;
         }
@@ -258,6 +287,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               edit: true,
               selected: _selected,
               preview: _preview,
+              blockedTiles: _blockedTiles(),
               onTileTap: _tapCell,
               onRoomTap: _buyRoom,
               wideView: _tab == ShopTab.rooms,
@@ -316,9 +346,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
                             label: const Text('넣기'),
                           ),
                         ],
-                        IconButton(
+                        FilledButton.icon(
+                          key: const Key('placeDone'),
+                          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                           onPressed: () => setState(() => _selected = null),
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.check, size: 18),
+                          label: const Text('완료'),
                         ),
                       ]),
                     ),
@@ -731,7 +764,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
             onPressed: () => c.takeDownWall(w.id),
             child: const Text('모두 떼기'),
           ),
-        IconButton(onPressed: () => setState(() => _wallSel = null), icon: const Icon(Icons.close)),
+        FilledButton.icon(
+          key: const Key('wallDone'),
+          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+          onPressed: () => setState(() => _wallSel = null),
+          icon: const Icon(Icons.check, size: 18),
+          label: const Text('완료'),
+        ),
       ]),
     );
   }

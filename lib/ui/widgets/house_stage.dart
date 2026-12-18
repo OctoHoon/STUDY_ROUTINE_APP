@@ -1554,7 +1554,7 @@ class _MottoFrame extends StatelessWidget {
         child: Center(
           child: Text(
             // 한국어 낱말이 중간에서 끊기지 않게 글자 사이를 붙인다.
-            text.isEmpty ? '가훈' : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
+            text.isEmpty ? '다짐' : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,

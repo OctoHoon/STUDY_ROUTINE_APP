@@ -127,10 +127,10 @@ class HallScreen extends StatelessWidget {
             Row(children: [
               Text('명예의 전당', style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
-              Text('이룬 가훈 ${done.length}', style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
+              Text('이룬 다짐 ${done.length}', style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
             ]),
             const SizedBox(height: 4),
-            const Text('이룬 가훈과 그때 함께한 친구가 여기 남아요.', style: TextStyle(fontSize: 12, color: _sub)),
+            const Text('이룬 다짐과 그때 함께한 친구가 여기 남아요.', style: TextStyle(fontSize: 12, color: _sub)),
             const SizedBox(height: 12),
             if ((st.goal ?? '').isNotEmpty)
               Container(
@@ -146,7 +146,7 @@ class HallScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('지금 걸린 가훈 · D+$dPlus', style: const TextStyle(fontSize: 12, color: _sub)),
+                      Text('지금 걸린 다짐 · D+$dPlus', style: const TextStyle(fontSize: 12, color: _sub)),
                       const SizedBox(height: 2),
                       Text(st.goal!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: inkColor)),
                       const SizedBox(height: 4),
@@ -163,7 +163,7 @@ class HallScreen extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Text(
-                  '아직 이룬 가훈이 없어요.\n목표를 이루면 거실 가훈 액자를 눌러 \'이뤘어요!\'를 골라 주세요.\n여기에 금색 카드로 남아요.',
+                  '아직 이룬 다짐이 없어요.\n다짐을 이루면 거실 다짐 액자를 눌러 \'이뤘어요!\'를 골라 주세요.\n여기에 금색 카드로 남아요.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.5, color: _sub),
                 ),

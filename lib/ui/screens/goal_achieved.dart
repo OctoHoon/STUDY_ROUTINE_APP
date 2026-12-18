@@ -21,7 +21,7 @@ Future<void> showGoalAchieved(BuildContext context, String goal) {
       builder: (t) {
         final stamp = Curves.easeOutBack.transform(((t - 0.25) / 0.25).clamp(0.0, 1.0));
         return Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('목표를 이뤘어요!', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          const Text('다짐을 이뤘어요!', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             Container(

@@ -41,7 +41,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           children: [
-            // 앞으로 살 집을 미리 보여 준다. 쓰는 목표가 벽 가훈 액자에, 이름이 문패에 바로 보인다.
+            // 앞으로 살 집을 미리 보여 준다. 쓰는 목표가 벽 다짐 액자에, 이름이 문패에 바로 보인다.
             ClipRRect(
               key: const Key('onboardHouse'),
               borderRadius: BorderRadius.circular(14),
@@ -67,7 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 20),
             Text('어떤 목표를 이루고 싶나요?', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
-            const Text('이 문장이 집 벽의 가훈 액자에 걸려요.'),
+            const Text('이 문장이 집 벽의 다짐 액자에 걸려요.'),
             const SizedBox(height: 16),
             TextField(
               key: const Key('goalField'),

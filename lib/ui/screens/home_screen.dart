@@ -371,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final v = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('가훈 바꾸기'),
+        title: const Text('다짐 바꾸기'),
         content: TextField(controller: t, maxLength: Rules.maxGoalChars, autofocus: true),
         actions: [
           TextButton(
@@ -400,12 +400,12 @@ class _HomeScreenState extends State<HomeScreen> {
       final next = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('새 목표를 걸까요?'),
+          title: const Text('새 다짐을 걸까요?'),
           content: TextField(
             controller: t2,
             maxLength: Rules.maxGoalChars,
             autofocus: true,
-            decoration: const InputDecoration(hintText: '다음 목표'),
+            decoration: const InputDecoration(hintText: '다음 다짐'),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('나중에')),

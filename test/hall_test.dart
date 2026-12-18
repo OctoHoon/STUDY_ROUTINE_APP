@@ -9,7 +9,7 @@ import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
 
 void main() {
-  test('가훈을 이루면 기간·기록·함께한 펫이 명예의 전당에 남고 금색 액자가 벽에 걸린다', () async {
+  test('다짐을 이루면 기간·기록·함께한 펫이 명예의 전당에 남고 금색 액자가 벽에 걸린다', () async {
     var now = DateTime(2026, 12, 7, 9);
     final c = AppController(storage: MemoryStorage(), clock: () => now);
     await c.load();
@@ -46,13 +46,13 @@ void main() {
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.goalsDone.single['pets'], contains('구름'));
     expect(again.petLog.length, 2);
-    // 새 가훈은 새 시작일.
+    // 새 다짐은 새 시작일.
     now = DateTime(2026, 12, 10, 10);
     await c.updateGoal('매일 달리기');
     expect(c.state.goalSince, '2026-12-10');
   });
 
-  test('예전 저장본은 가훈 시작일과 펫 기록을 어림해 채운다', () async {
+  test('예전 저장본은 다짐 시작일과 펫 기록을 어림해 채운다', () async {
     final st = AppState(goal: '옛 목표', species: Species.cat, petName: '나비', petSince: '2026-12-01');
     final storage = MemoryStorage();
     await storage.save(st);
@@ -62,7 +62,7 @@ void main() {
     expect(c.state.petLog.single['name'], '나비');
   });
 
-  test('예전 저장본은 가훈 액자를 새 자리로, 화분을 비켜 트로피 자리를 만든다', () async {
+  test('예전 저장본은 다짐 액자를 새 자리로, 화분을 비켜 트로피 자리를 만든다', () async {
     final st = AppState(goal: '옛 목표', species: Species.cat, petName: '나비', wall: {'h6-18': 'motto_wood'}, owned: {'mottoInit'});
     final storage = MemoryStorage();
     await storage.save(st);

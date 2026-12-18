@@ -11,8 +11,8 @@ void main() {
     final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 7, 9));
     await c.load();
     await c.onboard(goal: 'x', species: Species.cat, petName: '');
-    // 처음엔 나무 가훈 액자가 거실 벽에 걸려 있다(공짜 1개).
-    // 거실 바깥 벽엔 기본 창문도 벽 장식으로 달려 있다(가훈 액자에 가리는 자리는 비움).
+    // 처음엔 나무 다짐 액자가 거실 벽에 걸려 있다(공짜 1개).
+    // 거실 바깥 벽엔 기본 창문도 벽 장식으로 달려 있다(다짐 액자에 가리는 자리는 비움).
     final wins = {for (final e in c.state.wall.entries) if (e.value == houseWindowId) e.key};
     expect(wins, isNotEmpty);
     expect(c.wallCount(houseWindowId), greaterThanOrEqualTo(wins.length));

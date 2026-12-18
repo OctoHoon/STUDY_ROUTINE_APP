@@ -6,7 +6,7 @@ import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
 
 void main() {
-  testWidgets('거실 벽 가훈 액자를 누르면 가훈을 고칠 수 있다', (tester) async {
+  testWidgets('거실 벽 다짐 액자를 누르면 다짐을 고칠 수 있다', (tester) async {
     final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 7, 9));
     await c.load();
     await c.onboard(goal: '매일 한 걸음', species: Species.cat, petName: '구름');
@@ -22,6 +22,6 @@ void main() {
     expect(frame, findsOneWidget);
     await tester.tap(frame, warnIfMissed: true);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('가훈 바꾸기'), findsOneWidget);
+    expect(find.text('다짐 바꾸기'), findsOneWidget);
   });
 }

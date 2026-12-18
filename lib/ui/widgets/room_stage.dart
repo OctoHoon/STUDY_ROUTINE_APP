@@ -839,7 +839,7 @@ class _Motto extends StatelessWidget {
           boxShadow: const [BoxShadow(offset: Offset(0, 2), color: wood)],
         ),
         child: Text(
-          '가훈 · $text',
+          '다짐 · $text',
           maxLines: 2,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,

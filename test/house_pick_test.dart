@@ -17,7 +17,7 @@ void main() {
     expect(map.pick(FurnitureRole.exercise, title: '운동', from: (32, 24)), same(yoga));
     expect(houseItemsForTitle('저녁 러닝'), {'treadmill'});
   });
-  test('가훈 액자는 넓어서 옆 장식과 겹치는 자리엔 못 건다', () {
+  test('다짐 액자는 넓어서 옆 장식과 겹치는 자리엔 못 건다', () {
     final open = {6};
     expect(houseCanHang({}, open, freeMottoId, mottoSlotId), isTrue);
     final near = houseWallSlots.where((s) => s.room == 6 && (s.cx - 17 * houseTile).abs() < 80 && s.id != mottoSlotId).map((s) => s.id).toList();

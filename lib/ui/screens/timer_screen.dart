@@ -111,7 +111,8 @@ class _TimerScreenState extends State<TimerScreen> {
                 activity: c.onBreak ? null : cat,
                 activityTitle: task?.title,
                 bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : _bubbleFor(cat),
-                skyClock: c.skyNow),
+                skyClock: c.skyNow,
+                camMode: c.state.houseCam),
             // 기록 중에도 음악을 바로 끌 수 있게.
             Positioned(
               left: 6,

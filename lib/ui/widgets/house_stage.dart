@@ -161,7 +161,15 @@ class HouseStage extends StatefulWidget {
     this.onWallSlotTap,
     this.wallPickId,
     this.wideView = false,
+    this.camMode = 'room',
+    this.onCamMode,
   });
+
+  /// 시점: room(방 하나씩)·follow(펫 따라가기)·free(손가락으로 둘러보기).
+  final String camMode;
+
+  /// 시점 버튼을 눌렀을 때(없으면 버튼을 숨긴다).
+  final ValueChanged<String>? onCamMode;
 
   final Species species;
   final int stage;
@@ -372,7 +380,34 @@ class HouseStageState extends State<HouseStage> {
   }
 
   /// 방 하나만 꽉 차게 보고, 다른 방은 가린다(집 화면·기록 화면). 상점·편집·전체 보기는 집 전체.
-  bool get _roomMode => !overview && !widget.edit && widget.onRoomTap == null;
+  bool get _roomMode => !overview && !widget.edit && widget.onRoomTap == null && widget.camMode == 'room';
+  bool get _follow => !overview && !widget.edit && widget.onRoomTap == null && widget.camMode == 'follow';
+  bool get _free => !overview && !widget.edit && widget.onRoomTap == null && widget.camMode == 'free';
+
+  /// 둘러보기 시점에서 손가락으로 옮긴 화면 가운데(없으면 펫).
+  Offset? _freeCenter;
+
+  /// 시점을 바꾼 뒤 잠깐 보여 줄 이름.
+  String? _camToast;
+  Timer? _camToastTimer;
+
+  static const camModes = ['room', 'follow', 'free'];
+  static const camLabels = {'room': '방 하나씩 보기', 'follow': '펫 따라가기', 'free': '손가락으로 둘러보기'};
+
+  void _nextCam() {
+    final i = camModes.indexOf(widget.camMode);
+    final next = camModes[(i + 1) % camModes.length];
+    _freeCenter = _me.pos;
+    overview = false;
+    _userZoom = 1.0;
+    _cam = null;
+    widget.onCamMode?.call(next);
+    _camToastTimer?.cancel();
+    setState(() => _camToast = camLabels[next]);
+    _camToastTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _camToast = null);
+    });
+  }
 
   /// 지금 화면에 보이는 방. 펫이 다른 방 바닥에 들어서면 바뀐다.
   int? _viewRoom;
@@ -419,6 +454,8 @@ class HouseStageState extends State<HouseStage> {
     if (overview) return _overviewRect.center;
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
     if (_drag != null && !_roomMode) return _drag!;
+    if (_free) return _freeCenter ?? _me.pos;
+    if (_follow) return _me.pos;
     // 손가락으로 크게 확대했으면 방 가운데 대신 펫을 따라간다.
     if (_userZoom > 1.05) return _me.pos;
     // 방 하나씩 보기: 지금 보는 방 가운데(방이 바뀔 땐 화면이 어두워졌다가 넘어간다).
@@ -455,6 +492,7 @@ class HouseStageState extends State<HouseStage> {
     _move?.cancel();
     _wanderTimer?.cancel();
     _enterTimer?.cancel();
+    _camToastTimer?.cancel();
     super.dispose();
   }
 
@@ -812,7 +850,8 @@ class HouseStageState extends State<HouseStage> {
         break;
       }
     }
-    return math.max(fit, _roomFit(room) * (widget.edit ? 1.0 : _userZoom));
+    // 펫 따라가기는 방보다 조금 더 가까이.
+    return math.max(fit, _roomFit(room) * (widget.edit ? 1.0 : _userZoom) * (_follow ? 1.3 : 1.0));
   }
 
   /// 집 전체 보기: 지은 방(+ 상점이면 다음 방 자리)과 현관 앞 길까지.
@@ -1084,14 +1123,43 @@ class HouseStageState extends State<HouseStage> {
     return hit.width > 0 && hit.height > 0 && hit.width * hit.height > body.width * body.height * 0.35;
   }
 
-  (int, int) _drawSize(HousePlacement p) {
+  /// 가구마다 조금씩 움직이는 효과. 효과는 그림 크기 비율로 잡아 줄여 그린 그림에도 맞는다.
+  Widget _alive(HousePlacement p, Widget img, double ow, double oh) {
+    final id = p.itemId;
+    final ph = (p.x * 7 + p.y * 13) % 17; // 가구마다 박자를 조금 어긋나게
+    final t = _frame + ph;
+    final night = !_daylight;
+    if (houseSwayItems.contains(id)) {
+      final a = 0.035 * math.sin(t * 0.22);
+      img = Transform(alignment: Alignment.bottomCenter, transform: Matrix4.skewX(a), child: img);
+    }
+    if (id == 'sky_island') img = Transform.translate(offset: Offset(0, 2.0 * math.sin(t * 0.18)), child: img);
+    if (!houseFxItems.contains(id)) return img;
+    return SizedBox(
+      width: ow,
+      height: oh,
+      child: Stack(clipBehavior: Clip.none, children: [
+        img,
+        Positioned.fill(child: CustomPaint(painter: _FurnitureFx(id, t, night, ow, oh))),
+      ]),
+    );
+  }
+
+  /// 그림 크기(너무 큰 그림은 houseArtTweak 만큼 줄인다).
+  (double, double) _artSize(HousePlacement p) {
     final (w, h) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (16, 16);
+    final k = houseArtTweak[p.itemId] ?? 1.0;
+    return ((w * k).roundToDouble(), (h * k).roundToDouble());
+  }
+
+  (double, double) _drawSize(HousePlacement p) {
+    final (w, h) = _artSize(p);
     return p.quarterTurns.isOdd ? (h, w) : (w, h);
   }
 
   Widget _furniture(HousePlacement p, {double opacity = 1, bool cover = false}) {
     final (iw, ih) = _drawSize(p);
-    final (ow, oh) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (16, 16);
+    final (ow, oh) = _artSize(p);
     final b = p.base;
     final asset = houseFurnitureAsset(p.artId);
     Widget img = Image.asset(
@@ -1101,6 +1169,8 @@ class HouseStageState extends State<HouseStage> {
       fit: BoxFit.fill,
       filterQuality: FilterQuality.none,
     );
+    // 살아 있는 가구: 솥 거품·레코드 음표·밤 스탠드 불빛·흔들리는 화분 등(그림 좌표로 그린다).
+    if (!cover && opacity >= 1) img = _alive(p, img, ow, oh);
     if (p.quarterTurns != 0) img = RotatedBox(quarterTurns: p.quarterTurns, child: img);
     if (p.flipped) img = Transform.flip(flipX: true, child: img);
     if (opacity < 1) img = Opacity(opacity: opacity, child: img);
@@ -1348,16 +1418,18 @@ class HouseStageState extends State<HouseStage> {
               if (item.motto)
                 Positioned(
                   key: Key('wallHung-${e.key}'),
-                  left: slot.cx - _mottoW / 2,
+                  left: slot.cx - houseMottoSize.width / 2,
                   top: slot.top - 2,
-                  width: _mottoW,
-                  height: _mottoH,
+                  width: houseMottoSize.width,
+                  height: houseMottoSize.height,
                   child: IgnorePointer(
                     ignoring: widget.edit || widget.wallPick || widget.onMottoTap == null,
                     child: GestureDetector(
                       key: Key('mottoFrame-${e.key}'),
                       onTap: widget.onMottoTap,
-                      child: _MottoFrame(asset: item.asset, text: widget.motto ?? ''),
+                      child: FittedBox(
+                        child: SizedBox(width: _mottoW, height: _mottoH, child: _MottoFrame(asset: item.asset, text: widget.motto ?? '')),
+                      ),
                     ),
                   ),
                 )
@@ -1469,6 +1541,12 @@ class HouseStageState extends State<HouseStage> {
                 _editCenter = c;
                 _cam = c;
               });
+            } else if (_free && _drag == null) {
+              setState(() {
+                final c = _camClamped() - d.focalPointDelta / z;
+                _freeCenter = c;
+                _cam = c;
+              });
             }
           },
           child: Listener(
@@ -1518,6 +1596,36 @@ class HouseStageState extends State<HouseStage> {
                   left: petScreen.dx + petBox * 0.1,
                   top: petScreen.dy - petBox * 0.9,
                   child: const IgnorePointer(child: _SulkBubble(size: 12)),
+                ),
+              if (widget.onCamMode != null && widget.showPet && !widget.edit)
+                Positioned(
+                  right: 8,
+                  bottom: 60,
+                  child: _RoundButton(
+                    key: const Key('houseCam'),
+                    icon: switch (widget.camMode) {
+                      'follow' => Icons.pets,
+                      'free' => Icons.open_with,
+                      _ => Icons.meeting_room_outlined,
+                    },
+                    onTap: _nextCam,
+                  ),
+                ),
+              if (_camToast case final t?)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 10,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Container(
+                        key: const Key('houseCamToast'),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(color: const Color(0xE62A1E1C), borderRadius: BorderRadius.circular(14)),
+                        child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
                 ),
               if (widget.showPet || widget.edit || widget.onRoomTap != null)
               Positioned(
@@ -1905,4 +2013,159 @@ class _RoomMask extends CustomPainter {
 
   @override
   bool shouldRepaint(_RoomMask old) => old.hole != hole || old.color != color;
+}
+
+/// 흔들리는 화분·나무.
+const houseSwayItems = {'plant', 'monstera', 'palm', 'sunflower', 'tomato', 'flower_shelf', 'mushrooms'};
+
+/// 따로 그리는 움직임이 있는 가구.
+const houseFxItems = {'cauldron', 'record', 'lamp', 'treasure', 'mushrooms', 'sky_island', 'aquarium', 'fireplace', 'grandfather_clock', 'piano'};
+
+/// 가구 위에 얹는 작은 움직임(도트 느낌으로 네모 점만 쓴다). 좌표는 그림 원본 크기 비율.
+const _clockGlass = Color(0xFF292330);
+
+class _FurnitureFx extends CustomPainter {
+  _FurnitureFx(this.id, this.t, this.night, this.w, this.h);
+  final String id;
+  final int t;
+  final bool night;
+  final double w, h;
+
+  void _dot(Canvas c, double x, double y, double s, Color col) =>
+      c.drawRect(Rect.fromLTWH(x.roundToDouble(), y.roundToDouble(), s, s), Paint()..color = col);
+
+  void _glow(Canvas c, Offset at, double r, Color col) {
+    c.drawCircle(
+      at,
+      r,
+      Paint()
+        ..shader = RadialGradient(colors: [col, col.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: at, radius: r))
+        ..blendMode = BlendMode.plus,
+    );
+  }
+
+  /// 아래에서 위로 떠오르는 것(거품·음표·불씨) 한 개의 위치: 0..1 진행.
+  double _life(int i, int period) => ((t + i * period ~/ 3) % period) / period;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final sx = w / _base.width, sy = h / _base.height;
+    c.save();
+    c.scale(sx, sy);
+    switch (id) {
+      case 'cauldron':
+        // 초록 거품이 보글보글 올라와 톡 터진다.
+        for (var i = 0; i < 4; i++) {
+          final l = _life(i, 22);
+          final x = 22.0 + i * 11 + 2 * math.sin((t + i * 5) * 0.4);
+          final y = 14 - l * 30;
+          final s = l > 0.85 ? 4.0 : (l < 0.15 ? 2.0 : 3.0);
+          _dot(c, x, y, s, Color.fromRGBO(140, 255, 120, l > 0.85 ? 0.4 : 0.95));
+          _dot(c, x + 1, y, 1, const Color(0xFFE8FFD8));
+        }
+        _glow(c, const Offset(39, 16), 26, Color.fromRGBO(110, 255, 90, 0.22 + 0.06 * math.sin(t * 0.3)));
+      case 'record':
+        // 레코드가 돌며 음표가 둥실.
+        final a = t * 0.6;
+        c.drawLine(Offset(20 + 5 * math.cos(a), 8 + 2 * math.sin(a)), Offset(20 - 5 * math.cos(a), 8 - 2 * math.sin(a)),
+            Paint()..color = const Color(0x88FFFFFF)..strokeWidth = 1);
+        for (var i = 0; i < 2; i++) {
+          final l = _life(i, 30);
+          final x = 26.0 + i * 8 + 4 * math.sin((t + i * 9) * 0.2);
+          final y = 2 - l * 26;
+          final col = Color.fromRGBO(70, 50, 120, (1 - l) * 0.9);
+          _dot(c, x, y, 3, col);
+          c.drawRect(Rect.fromLTWH(x + 2, y - 6, 1, 6), Paint()..color = col);
+          c.drawRect(Rect.fromLTWH(x + 2, y - 6, 3, 1), Paint()..color = col);
+        }
+      case 'lamp':
+        if (night) {
+          _glow(c, const Offset(20, 16), 64, const Color(0x88FFD36A));
+          _glow(c, const Offset(20, 112), 40, const Color(0x55FFC850)); // 바닥에 떨어진 불빛
+        }
+      case 'fireplace':
+        // 난로 창 안 불길이 일렁이고, 밤엔 둘레가 따뜻하게 밝다.
+        _glow(c, const Offset(30, 56), (night ? 30 : 18) + 3 * math.sin(t * 0.7), Color.fromRGBO(255, 150, 60, night ? 0.5 : 0.28));
+        for (var i = 0; i < 4; i++) {
+          final l = _life(i, 10);
+          _dot(c, 24.0 + i * 4 + 2 * math.sin((t + i * 3) * 0.9), 61 - l * 10, 2, Color.fromRGBO(255, 220, 110, 1 - l));
+        }
+      case 'treasure':
+        for (var i = 0; i < 3; i++) {
+          final k = (t + i * 7) % 21;
+          if (k > 6) continue;
+          final x = 22.0 + ((i * 17 + (t ~/ 21) * 11) % 28), y = 26.0 + ((i * 5 + (t ~/ 21) * 3) % 8);
+          final r = k < 3 ? k + 1.0 : 7.0 - k;
+          final p = Paint()..color = const Color(0xFFFFF6C0);
+          c.drawRect(Rect.fromLTWH(x - r, y, r * 2 + 1, 1), p);
+          c.drawRect(Rect.fromLTWH(x, y - r, 1, r * 2 + 1), p);
+        }
+      case 'mushrooms':
+        if (night) {
+          for (final (x, y) in const [(30.0, 18.0), (52.0, 14.0), (16.0, 52.0), (66.0, 60.0)]) {
+            _glow(c, Offset(x, y), 10 + 2 * math.sin(t * 0.25 + x), const Color(0x55FFE9A0));
+          }
+        }
+      case 'sky_island':
+        // 폭포 물줄기가 흘러내린다.
+        for (var i = 0; i < 3; i++) {
+          final l = _life(i, 12);
+          _dot(c, 46.0 + i * 2, 50 + l * 38, 1, Color.fromRGBO(255, 255, 255, 0.9 - l * 0.6));
+        }
+      case 'aquarium':
+        // 금붕어 두 마리가 좌우로 헤엄치고 거품이 오른다.
+        for (var i = 0; i < 2; i++) {
+          final u = (t * (0.07 + i * 0.03) + i * 1.7);
+          final x = _base.width * (0.5 + 0.28 * math.sin(u));
+          final y = _base.height * (0.30 + i * 0.12) + 2 * math.sin(u * 2.3);
+          final right = math.cos(u) > 0;
+          final p = Paint()..color = const Color(0xFFFF8A2A);
+          c.drawRect(Rect.fromLTWH(x - 3, y - 2, 6, 4), p);
+          c.drawRect(Rect.fromLTWH(right ? x - 6 : x + 3, y - 2, 3, 4), Paint()..color = const Color(0xFFFFB35A));
+          _dot(c, right ? x + 1 : x - 2, y - 1, 1, const Color(0xFF2A1712));
+        }
+        for (var i = 0; i < 3; i++) {
+          final l = _life(i, 20);
+          _dot(c, _base.width * (0.3 + i * 0.2), _base.height * (0.55 - l * 0.35), 2, Color.fromRGBO(230, 250, 255, 0.9 - l * 0.6));
+        }
+      case 'grandfather_clock':
+        // 추가 똑딱똑딱 흔들린다.
+        final a = 0.35 * math.sin(t * 0.52);
+        // 그림에 그려진 멈춘 추는 유리색으로 덮고 그 위에 흔들리는 추를 그린다.
+        c.drawRect(const Rect.fromLTWH(20, 50, 16, 27), Paint()..color = _clockGlass);
+        const top = Offset(28, 51);
+        final bob = top + Offset(math.sin(a) * 17, math.cos(a) * 17);
+        c.drawLine(top, bob, Paint()..color = const Color(0xFF8A6A2A)..strokeWidth = 1.5);
+        c.drawCircle(bob, 4, Paint()..color = const Color(0xFFE8B83A));
+        c.drawCircle(bob, 4, Paint()..color = const Color(0xFF6A4A1A)..style = PaintingStyle.stroke..strokeWidth = 1);
+      case 'piano':
+        for (var i = 0; i < 2; i++) {
+          final l = _life(i, 34);
+          final x = _base.width * (0.35 + i * 0.3) + 4 * math.sin((t + i * 9) * 0.2);
+          final y = 8 - l * 24;
+          final col = Color.fromRGBO(70, 50, 120, (1 - l) * 0.8);
+          _dot(c, x, y, 3, col);
+          c.drawRect(Rect.fromLTWH(x + 2, y - 6, 1, 6), Paint()..color = col);
+        }
+    }
+    c.restore();
+  }
+
+  /// 효과 좌표를 잡은 원본 그림 크기.
+  Size get _base => switch (id) {
+        'cauldron' => const Size(78, 79),
+        'record' => const Size(50, 74),
+        'lamp' => const Size(40, 114),
+        'treasure' => const Size(69, 72),
+        'mushrooms' => const Size(79, 96),
+        'sky_island' => const Size(62, 93),
+        'fireplace' => const Size(48, 81),
+        'grandfather_clock' => const Size(47, 107),
+        'aquarium' => const Size(56, 65),
+        'piano' => const Size(90, 85),
+        _ => Size(w, h),
+      };
+
+  @override
+  bool shouldRepaint(_FurnitureFx o) => o.t != t || o.night != night || o.w != w || o.h != h;
 }

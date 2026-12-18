@@ -7,8 +7,9 @@ import 'models.dart';
 import 'wall.dart';
 
 /// 리모델링 집(위에서 내려다본 네모 격자, 앞벽 없이 트인 방). 그림은 tools/house/compose.py 가 넓히기 단계마다
-/// 만든 assets/house/house_<k>.png. 숫자는 compose.py 의 ROOMS·DOORS·ORDER 와 맞춘다: 칸 32px, 위 3칸은 벽지, 벽 1칸.
-const houseTile = 32.0;
+/// 만든 assets/house/house_<k>.png. 숫자는 compose.py 의 ROOMS·DOORS·ORDER 와 맞춘다: 위 3칸은 벽지, 벽 1칸.
+/// 바탕 그림은 칸 32px로 그려 두고 앱에서 칸 24px로 줄여 깐다(12-18): 펫·가구 그림은 그대로라 방에 비해 4/3배 커 보인다.
+const houseTile = 24.0;
 const houseCols = 46;
 const houseRows = 38;
 const houseW = houseCols * houseTile;
@@ -54,7 +55,7 @@ Set<int> houseSunnyRooms(Set<int> open) => {
 
 /// 창문 그림(앱이 바깥으로 난 벽에 얹는다).
 const houseWindowAsset = 'assets/house/window.png';
-const houseWindowSize = Size(62, 53);
+const houseWindowSize = Size(52, 44);
 
 /// 위쪽이 바깥인(위에 지은 방이 없는) 방의 창문: 벽 자리 id와 그림 왼쪽 위.
 List<(String, Offset)> houseWindowsFor(Set<int> open) {
@@ -64,7 +65,7 @@ List<(String, Offset)> houseWindowsFor(Set<int> open) {
     final above = houseRooms.any((o) => o.id != r.id && open.contains(o.id) && o.y + o.h == r.y - 1 && o.x < r.x + r.w && r.x < o.x + o.w);
     if (above) continue;
     for (final c in houseWindowCols(r)) {
-      out.add(('h${r.id}-$c', Offset(c * houseTile + houseTile / 2 - houseWindowSize.width / 2, r.y * houseTile + 14)));
+      out.add(('h${r.id}-$c', Offset(c * houseTile + houseTile / 2 - houseWindowSize.width / 2, r.y * houseTile + 18)));
     }
   }
   return out;
@@ -195,69 +196,83 @@ final List<HouseDoor> houseDoors = [
   _door(startRoomId, startRoomId, houseFrontDoor.$1, houseFrontDoor.$2, 2, 1),
 ];
 
-/// 집 격자에서 가구가 차지하는 칸(가로, 세로). 그림은 아래쪽을 맞춰 위로 솟는다.
+/// 집 격자(칸 24px)에서 가구가 차지하는 칸(가로, 세로). 그림은 아래쪽을 맞춰 위로 솟는다. 폭은 그림 폭/24를 반올림.
 const houseFootprints = <String, (int, int)>{
-  'desk_wood': (3, 1),
-  'desk_pink': (3, 1),
-  'desk_log': (3, 1),
-  'desk_white': (3, 1),
-  'treadmill': (3, 1),
-  'bike': (2, 1),
-  'yoga': (3, 1),
-  'punchbag': (2, 1),
-  'bed_quilt': (4, 2),
-  'bed_cloud': (4, 2),
-  'bed_basket': (3, 2),
-  'bed_canopy': (4, 2),
+  'desk_wood': (4, 1),
+  'desk_pink': (4, 1),
+  'desk_log': (4, 1),
+  'desk_white': (4, 1),
+  'treadmill': (4, 1),
+  'bike': (3, 1),
+  'yoga': (4, 1),
+  'punchbag': (3, 1),
+  'bed_quilt': (5, 3),
+  'bed_cloud': (5, 3),
+  'bed_basket': (4, 3),
+  'bed_canopy': (5, 3),
   'bookshelf': (2, 1),
   'easel': (2, 1),
   'guitar': (2, 1),
   'record': (2, 1),
   'plant': (2, 1),
-  'monstera': (3, 1),
-  'rug_round': (3, 2),
+  'monstera': (4, 1),
+  'rug_round': (4, 2),
   'lamp': (1, 1),
-  'desk_farm': (3, 1),
-  'desk_wizard': (3, 1),
-  'desk_luxury': (3, 1),
-  'desk_beach': (3, 1),
-  'desk_coral': (3, 1),
-  'desk_stump': (3, 1),
-  'desk_star': (3, 1),
-  'bed_farm': (3, 2),
-  'bed_wizard': (4, 2),
-  'bed_luxury': (4, 2),
-  'bed_beach': (4, 2),
-  'bed_clam': (4, 2),
-  'bed_log': (4, 2),
-  'bed_wings': (4, 2),
-  'hay': (2, 1),
-  'veg_basket': (2, 1),
-  'cauldron': (2, 1),
+  'desk_farm': (4, 1),
+  'desk_wizard': (4, 1),
+  'desk_luxury': (4, 1),
+  'desk_beach': (4, 1),
+  'desk_coral': (4, 1),
+  'desk_stump': (4, 1),
+  'desk_star': (4, 1),
+  'bed_farm': (4, 3),
+  'bed_wizard': (5, 3),
+  'bed_luxury': (5, 3),
+  'bed_beach': (5, 3),
+  'bed_clam': (4, 3),
+  'bed_log': (5, 3),
+  'bed_wings': (5, 3),
+  'hay': (3, 1),
+  'veg_basket': (3, 1),
+  'cauldron': (3, 1), // 줄여 그려도(62px) 3칸
   'mirror_gold': (1, 1),
-  'beach_umbrella': (2, 1),
+  'beach_umbrella': (3, 1),
   'palm': (2, 1),
-  'treasure': (2, 1),
-  'mushrooms': (2, 1),
-  'sky_island': (2, 1),
-  'rug_stars': (3, 2),
-  'rug_red': (3, 2),
-  'rug_sea': (3, 2),
-  'rug_moss': (3, 2),
-  'rug_rainbow': (3, 2),
-  'bathtub': (4, 2),
-  'sink': (2, 1),
-  'towel_shelf': (2, 1),
+  'treasure': (3, 1),
+  'mushrooms': (3, 1),
+  'sky_island': (3, 1),
+  'rug_stars': (5, 2),
+  'rug_red': (4, 2),
+  'rug_sea': (5, 2),
+  'rug_moss': (5, 2),
+  'rug_rainbow': (5, 2),
+  'bathtub': (5, 3),
+  'sink': (3, 1),
+  'towel_shelf': (3, 1),
   'stove': (2, 1),
   'fridge': (2, 1),
-  'counter': (3, 1),
-  'dining_table': (3, 2),
-  'flower_shelf': (2, 1),
+  'counter': (4, 1),
+  'dining_table': (4, 3),
+  'flower_shelf': (3, 1),
   'sunflower': (2, 1),
   'tomato': (2, 1),
-  'watering': (2, 1),
-  'garden_bench': (3, 1),
+  'watering': (3, 1),
+  'garden_bench': (4, 1),
+  // 12-18 새 가구
+  'sofa': (4, 1),
+  'coffee_table': (2, 1),
+  'beanbag': (2, 1),
+  'wardrobe': (2, 1),
+  'fireplace': (2, 1),
+  'piano': (4, 1),
+  'aquarium': (2, 1),
+  'grandfather_clock': (2, 1),
+  'globe': (2, 1),
+  'cat_tower': (2, 1),
 };
+
+/// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
+const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'cauldron': 0.8};
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);
@@ -299,18 +314,18 @@ const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk
 
 /// 옆으로 돌렸을 때 차지하는 칸(가로, 세로).
 const houseSideFootprints = <String, (int, int)>{
-  'desk_wood': (1, 2),
-  'desk_pink': (1, 2),
-  'desk_log': (1, 2),
-  'desk_white': (1, 2),
-  'desk_beach': (1, 2),
-  'desk_coral': (1, 2),
-  'desk_luxury': (1, 2),
-  'desk_farm': (1, 2),
-  'desk_wizard': (1, 2),
-  'desk_star': (1, 2),
-  'bookshelf': (1, 2),
-  'easel': (1, 2),
+  'desk_wood': (2, 3),
+  'desk_pink': (2, 3),
+  'desk_log': (2, 3),
+  'desk_white': (2, 3),
+  'desk_beach': (2, 3),
+  'desk_coral': (2, 3),
+  'desk_luxury': (2, 3),
+  'desk_farm': (2, 3),
+  'desk_wizard': (2, 3),
+  'desk_star': (2, 3),
+  'bookshelf': (1, 3),
+  'easel': (2, 3),
 };
 
 /// 책상은 앞·뒤로만 돌린다(옆으로 앉은 공부 모습이 없어서, 12-17 사용자 결정).
@@ -410,13 +425,13 @@ class HousePlacement {
 
 /// 처음 받는 집 배치(거실 하나에 공부·운동·잠 가구).
 List<HousePlacement> starterHouse() => [
-      HousePlacement(itemId: 'bookshelf', x: 15, y: 17),
-      // 화분은 아래 오른쪽: 위쪽 벽을 다짐 액자 자리로 비워 둔다.
-      HousePlacement(itemId: 'plant', x: 25, y: 22),
+      HousePlacement(itemId: 'bookshelf', x: 14, y: 17),
+      // 다짐 액자(19칸)는 책장과 책상 사이 벽에. 25·26칸 맨 윗줄은 공부방 문 앞이라 비운다.
       HousePlacement(itemId: 'desk_wood', x: 21, y: 17),
-      HousePlacement(itemId: 'rug_round', x: 19, y: 20),
-      HousePlacement(itemId: 'treadmill', x: 16, y: 23),
-      HousePlacement(itemId: 'bed_quilt', x: 22, y: 23),
+      HousePlacement(itemId: 'plant', x: 27, y: 17),
+      HousePlacement(itemId: 'rug_round', x: 18, y: 20),
+      HousePlacement(itemId: 'treadmill', x: 14, y: 23),
+      HousePlacement(itemId: 'bed_quilt', x: 23, y: 22),
     ];
 
 /// 집의 걸을 수 있는 칸과 가구 놓기 규칙.
@@ -589,7 +604,8 @@ const houseTitleWords = <String, List<String>>{
   'punchbag': ['복싱', '권투', '샌드백', '킥복싱', '펀치', '격투', '태권도', '주짓수'],
   'guitar': ['기타', '우쿨렐레', '악기', '노래', '작곡', '베이스'],
   'easel': ['그림', '드로잉', '스케치', '미술', '색칠', '수채화', '일러스트', '디자인'],
-  'record': ['음악', '감상', '듣기', '피아노', '플레이리스트'],
+  'record': ['음악', '감상', '듣기', '플레이리스트'],
+  'piano': ['피아노', '건반', '연주', '반주'],
   'bookshelf': ['독서', '책', '읽기', '소설', '필사', '신문'],
 };
 
@@ -609,13 +625,16 @@ class HouseWallSlot {
 }
 
 /// 벽 장식 그림 한 변(집 그림 좌표).
-const houseWallArt = 56.0;
+const houseWallArt = 46.0;
+
+/// 다짐 액자 크기(벽지 띠 높이에 맞춤). 그림은 112×72로 짜서 줄여 그린다.
+const houseMottoSize = Size(90, 58);
 
 /// 벽 장식이 벽에서 차지하는 폭(가훈 액자는 넓다).
 double houseWallWidth(String id) {
   final w = wallItemById(id);
   if (w == null) return houseWallArt;
-  if (w.motto) return 112;
+  if (w.motto) return houseMottoSize.width;
   if (id == houseWindowId) return houseWindowSize.width;
   return houseWallArt;
 }
@@ -666,12 +685,12 @@ final List<HouseWallSlot> houseWallSlots = () {
     }
     cols.sort();
     for (final k in cols) {
-      out.add(HouseWallSlot('h${r.id}-$k', r.id, k * houseTile + houseTile / 2, r.y * houseTile + 12));
+      out.add(HouseWallSlot('h${r.id}-$k', r.id, k * houseTile + houseTile / 2, r.y * houseTile + 16));
     }
   }
   // 거실 위쪽 벽 가훈 액자 자리(책장과 책상 사이).
   final lr = houseRooms.firstWhere((r) => r.id == startRoomId);
-  out.add(HouseWallSlot(mottoSlotId, startRoomId, 19.0 * houseTile, lr.y * houseTile + 12));
+  out.add(HouseWallSlot(mottoSlotId, startRoomId, 19.0 * houseTile, lr.y * houseTile + 16));
   return out;
 }();
 

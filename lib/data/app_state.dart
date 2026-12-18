@@ -44,6 +44,7 @@ class AppState {
     this.musicOn = true,
     this.focusMusicOn = true,
     this.focusSound = 'music',
+    this.houseCam = 'room',
     this.tutorialDone = true,
     this.entered = true,
     this.room = 'basic',
@@ -155,6 +156,9 @@ class AppState {
   /// 기록 중 소리: music(활동 음악)·fire·rain·birds·waves.
   String focusSound;
 
+  /// 집 화면 시점: room(방 하나씩)·follow(펫 따라가기)·free(손가락으로 둘러보기).
+  String houseCam;
+
   /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
   bool tutorialDone;
 
@@ -216,6 +220,7 @@ class AppState {
         if (!musicOn) 'music': false,
         if (!focusMusicOn) 'focusMusic3': false,
         if (focusSound != 'music') 'focusSound': focusSound,
+        if (houseCam != 'room') 'houseCam': houseCam,
         if (!tutorialDone) 'tutorial': false,
         if (!entered) 'entered': false,
         if (room != 'basic') 'room': room,
@@ -261,6 +266,7 @@ class AppState {
       // 12-15 사용자: 활동 중에도 음악은 나오되 끌 수 있게 → 기본 켜짐(예전 키는 버림).
       focusMusicOn: (j['focusMusic3'] as bool?) ?? true,
       focusSound: (j['focusSound'] as String?) ?? 'music',
+      houseCam: (j['houseCam'] as String?) ?? 'room',
       tutorialDone: (j['tutorial'] as bool?) ?? true,
       entered: (j['entered'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',

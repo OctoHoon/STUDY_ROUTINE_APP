@@ -96,11 +96,16 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'easel', name: '이젤', role: FurnitureRole.hobby, price: 360, w: 1, h: 1),
   FurnitureItem(id: 'guitar', name: '통기타', role: FurnitureRole.hobby, price: 300, w: 1, h: 1),
   FurnitureItem(id: 'record', name: '레코드 플레이어', role: FurnitureRole.hobby, price: 400, w: 1, h: 1),
+  FurnitureItem(id: 'piano', name: '나무 업라이트 피아노', role: FurnitureRole.hobby, price: 1500, w: 1, h: 1),
   // 꾸미기
   FurnitureItem(id: 'plant', name: '작은 화분', role: FurnitureRole.decor, price: 0, w: 1, h: 1),
   FurnitureItem(id: 'monstera', name: '몬스테라', role: FurnitureRole.decor, price: 220, w: 1, h: 1),
   FurnitureItem(id: 'rug_round', name: '동그란 러그', role: FurnitureRole.rug, price: 0, w: 2, h: 2),
   FurnitureItem(id: 'lamp', name: '스탠드 조명', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
+  FurnitureItem(id: 'aquarium', name: '금붕어 어항', role: FurnitureRole.decor, price: 700, w: 1, h: 1),
+  FurnitureItem(id: 'grandfather_clock', name: '똑딱 괘종시계', role: FurnitureRole.decor, price: 1000, w: 1, h: 1),
+  FurnitureItem(id: 'globe', name: '지구본', role: FurnitureRole.decor, price: 350, w: 1, h: 1),
+  FurnitureItem(id: 'cat_tower', name: '캣타워', role: FurnitureRole.decor, price: 800, w: 1, h: 1),
   // 생활(욕실·부엌·온실)
   FurnitureItem(id: 'bathtub', name: '거품 욕조', role: FurnitureRole.decor, price: 600, w: 1, h: 1, living: true),
   FurnitureItem(id: 'sink', name: '민트 세면대', role: FurnitureRole.decor, price: 350, w: 1, h: 1, living: true),
@@ -114,6 +119,11 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'tomato', name: '토마토 화분', role: FurnitureRole.decor, price: 200, w: 1, h: 1, living: true),
   FurnitureItem(id: 'watering', name: '물뿌리개와 새싹', role: FurnitureRole.decor, price: 120, w: 1, h: 1, living: true),
   FurnitureItem(id: 'garden_bench', name: '정원 벤치', role: FurnitureRole.decor, price: 300, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'sofa', name: '폭신한 소파', role: FurnitureRole.decor, price: 600, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'coffee_table', name: '찻잔 탁자', role: FurnitureRole.decor, price: 300, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'beanbag', name: '말랑 빈백', role: FurnitureRole.decor, price: 300, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'wardrobe', name: '나무 옷장', role: FurnitureRole.decor, price: 500, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'fireplace', name: '장작 난로', role: FurnitureRole.decor, price: 900, w: 1, h: 1, living: true),
   // 농장 테마
   FurnitureItem(id: 'desk_farm', name: '농가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'farm'),
   FurnitureItem(id: 'bed_farm', name: '농가 퀼트 침대', role: FurnitureRole.bed, price: 900, w: 2, h: 2, theme: 'farm'),

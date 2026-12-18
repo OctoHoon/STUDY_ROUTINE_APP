@@ -113,6 +113,7 @@ class AppController extends ChangeNotifier {
     _makeTrophyWall();
     _widenHouse();
     _remodelHouse();
+    _refitTile24();
     _fitHouseWindows();
     _fillHallStart();
     notifyListeners();
@@ -790,6 +791,11 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  Future<void> setHouseCam(String mode) async {
+    state.houseCam = mode;
+    await _commit();
+  }
+
   Future<void> setMusic({bool? on, bool? focus, String? sound}) async {
     if (on != null) state.musicOn = on;
     if (focus != null) state.focusMusicOn = focus;
@@ -943,6 +949,54 @@ class AppController extends ChangeNotifier {
     state.house
       ..clear()
       ..addAll(kept);
+  }
+
+  /// 칸을 32px에서 24px로 줄이며(12-18) 가구가 차지하는 칸이 늘었다. 예전 배치에서 겹치는 가구는
+  /// 가까운 빈자리로 옮기고, 자리가 없으면 넣어 둔다. 벽 장식도 다시 맞춰 보고 안 들어가면 내린다.
+  void _refitTile24() {
+    if (state.owned.contains('tile24')) return;
+    state.owned.add('tile24');
+    final kept = <HousePlacement>[];
+    // 큰 가구부터 자리를 잡는다(러그는 다른 가구와 겹쳐도 되니 마지막).
+    final order = [...state.house]..sort((a, b) {
+        if (a.item.flat != b.item.flat) return a.item.flat ? 1 : -1;
+        return (b.w * b.h).compareTo(a.w * a.h);
+      });
+    for (final p in order) {
+      final map = HouseMap(state.rooms, kept);
+      if (map.canPlace(p)) {
+        kept.add(p);
+        continue;
+      }
+      final room = houseRooms.where((r) => state.rooms.contains(r.id) && r.hasFloor(p.x, p.y)).firstOrNull;
+      HousePlacement? best;
+      var bestD = 1 << 30;
+      if (room != null) {
+        for (var y = room.floorTop; y <= room.floorBottom; y++) {
+          for (var x = room.left; x <= room.right; x++) {
+            final d = (x - p.x).abs() + (y - p.y).abs();
+            if (d >= bestD) continue;
+            final q = p.copyWith(x: x, y: y);
+            if (map.canPlace(q)) {
+              best = q;
+              bestD = d;
+            }
+          }
+        }
+      }
+      if (best != null) kept.add(best);
+    }
+    // 놓은 순서는 그대로(나중에 놓은 가구를 먼저 고르는 규칙이 있다).
+    final idx = {for (var i = 0; i < state.house.length; i++) state.house[i].itemId: i};
+    kept.sort((a, b) => idx[a.itemId]!.compareTo(idx[b.itemId]!));
+    state.house
+      ..clear()
+      ..addAll(kept);
+    final old = Map.of(state.wall);
+    state.wall.clear();
+    for (final e in old.entries) {
+      if (houseCanHang(state.wall, state.rooms, e.value, e.key)) state.wall[e.key] = e.value;
+    }
   }
 
   /// 걸려 있는 가훈 액자가 있나.

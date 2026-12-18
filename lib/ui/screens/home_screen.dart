@@ -294,6 +294,8 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               sleeping: c.petSleepingNow,
               skyClock: c.skyNow,
+              camMode: st.houseCam,
+              onCamMode: c.setHouseCam,
             ),
             Positioned(
               left: 6,

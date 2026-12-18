@@ -792,8 +792,23 @@ class AppController extends ChangeNotifier {
   }
 
   /// 펫이 자는 시간(밤 11시~아침 6시, 휴가일).
+  /// 시험용: 하늘 시각을 고정(null이면 실제 시각). 저장하지 않는다.
+  int? skyHourOverride;
+
+  void setSkyHour(int? h) {
+    skyHourOverride = h;
+    notifyListeners();
+  }
+
+  /// 집 하늘·불빛에 쓰는 시각(시험용으로 고정했으면 그 시각).
+  DateTime skyNow() {
+    final t = clock();
+    final h = skyHourOverride;
+    return h == null ? t : DateTime(t.year, t.month, t.day, h, 30);
+  }
+
   bool get petSleepingNow {
-    final h = clock().hour;
+    final h = skyNow().hour;
     return isVacationToday || h >= 23 || h < 6;
   }
 

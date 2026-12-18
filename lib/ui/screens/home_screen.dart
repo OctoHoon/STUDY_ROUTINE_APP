@@ -274,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
               bubbleLines: petLines(ChatterContext(
                 seed: st.species == Species.sprout,
                 mood: c.mood,
-                hour: c.clock().hour,
+                hour: c.skyNow().hour,
                 stage: stage,
                 lastStage: species.lastStage,
                 creditedToday: c.creditedToday,
@@ -293,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _ => null,
               },
               sleeping: c.petSleepingNow,
-              skyClock: c.clock,
+              skyClock: c.skyNow,
             ),
             Positioned(
               left: 6,

@@ -33,6 +33,27 @@ class TestScreen extends StatelessWidget {
       Text('시험용', style: t.headlineSmall),
       Text('이 탭은 주소 뒤에 ?test=1 을 붙여 연 기기에서만 보여요.', style: t.bodySmall),
       const SizedBox(height: 8),
+      // 집 하늘 시각 고르기(낮·노을·밤). 앱을 다시 열면 실제 시각으로 돌아간다.
+      Text('집 하늘', style: t.titleSmall),
+      const SizedBox(height: 4),
+      ListenableBuilder(
+        listenable: c,
+        builder: (context, _) => SegmentedButton<int>(
+          key: const Key('skyHourPick'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: -1, label: Text('실제')),
+            ButtonSegment(value: 9, label: Text('아침')),
+            ButtonSegment(value: 13, label: Text('낮')),
+            ButtonSegment(value: 18, label: Text('노을')),
+            ButtonSegment(value: 21, label: Text('밤')),
+            ButtonSegment(value: 1, label: Text('잘 때')),
+          ],
+          selected: {c.skyHourOverride ?? -1},
+          onSelectionChanged: (v) => c.setSkyHour(v.first < 0 ? null : v.first),
+        ),
+      ),
+      const SizedBox(height: 12),
       Wrap(spacing: 8, children: [
         OutlinedButton(
           key: const Key('previewEvolve'),

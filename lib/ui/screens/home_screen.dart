@@ -154,22 +154,18 @@ class _HomeScreenState extends State<HomeScreen> {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
               final clockSize = math.min(box.maxWidth * 0.88, 340.0);
               final done = c.creditedToday >= c.todayGoalMinutes;
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  Text(
-                    done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
-                    key: const Key('goalLeft'),
-                    style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
-                  ),
-                ]),
-                Align(
+              // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).
+              return Stack(clipBehavior: Clip.none, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 20),
+                // 시계 위쪽 빈 띠(낮에 펫이 걷는 자리)는 제목 줄과 겹치게 올리고, 아래 빈 띠도 줄인다.
+                Transform.translate(
+                  offset: Offset(0, -clockSize * 0.07),
+                  child: Align(
                   alignment: Alignment.topCenter,
-                  // 시계 그림 아래쪽 빈 띠(펫이 밤에 걸을 자리)는 카드 여백과 겹치게 줄인다.
-                  heightFactor: 0.93,
+                  heightFactor: 0.86,
                   child: Padding(
-                    padding: EdgeInsets.only(top: clockSize * 0.03, bottom: 0),
+                    padding: EdgeInsets.zero,
                     child: DayClock(
                       key: TutorialKeys.clock,
                       size: clockSize,
@@ -184,6 +180,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+                ),
+              ]),
+              Positioned(left: 0, right: 0, top: 0, child: Row(children: [
+                  const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
+                  const Spacer(),
+                  Text(
+                    done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+                    key: const Key('goalLeft'),
+                    style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
+                  ),
+                ])),
               ]);
             }),
           ),

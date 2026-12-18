@@ -229,25 +229,13 @@ class _ClockPainter extends CustomPainter {
       tp.paint(canvas, at(rr, angOf(hh.toDouble())) - Offset(tp.width / 2, tp.height / 2));
     }
 
-    // 지금 시각: 시침(가운데 축에서 바깥 테두리 밖까지, 끝이 뾰족). 가운데 글자는 시침 위에 얹힌다.
+    // 지금 시각: 펫 발밑 고리에 진한 눈금 하나(펫이 시각을 가리킨다).
     if (nowHour != null) {
       final a = angOf(nowHour!);
-      final from = 0.0, to = r + bandW * 0.12;
-      final perp = Offset(math.cos(a), math.sin(a)); // 시침 방향에 수직
-      final base = at(from, a), tip = at(to, a), neck = at(to - bandW * 0.35, a);
-      final w = bandW * 0.12;
-      final hand = Path()
-        ..moveTo(base.dx + perp.dx * w * 0.6, base.dy + perp.dy * w * 0.6)
-        ..lineTo(neck.dx + perp.dx * w, neck.dy + perp.dy * w)
-        ..lineTo(tip.dx, tip.dy)
-        ..lineTo(neck.dx - perp.dx * w, neck.dy - perp.dy * w)
-        ..lineTo(base.dx - perp.dx * w * 0.6, base.dy - perp.dy * w * 0.6)
-        ..close();
-      canvas.drawPath(hand.shift(const Offset(0, 2)), Paint()..color = inkColor.withValues(alpha: 0.35));
-      canvas.drawPath(hand, Paint()..color = const Color(0xFFE0533D));
-      canvas.drawPath(hand, stroke(inkColor, 2)..strokeJoin = StrokeJoin.round);
-      canvas.drawCircle(base, w * 1.4, Paint()..color = const Color(0xFFE0533D));
-      canvas.drawCircle(base, w * 1.4, stroke(inkColor, 2));
+      canvas.drawLine(at(r + 1, a), at(inner + bandW * 0.15, a), Paint()
+        ..color = const Color(0xFFE0533D)
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round);
     }
   }
 

@@ -120,13 +120,14 @@ class _DayClockState extends State<DayClock> {
             FittedBox(
               child: Text(widget.label,
                   key: const Key('clockLabel'),
-                  style: TextStyle(fontSize: size * 0.11, color: inkColor, fontWeight: FontWeight.w800, height: 1.1)),
+                  style: TextStyle(fontSize: size * 0.11, color: inkColor, fontWeight: FontWeight.w800, height: 1.1, shadows: _halo)),
             ),
             FittedBox(
               child: Text(widget.done ? '목표 달성!' : widget.sublabel,
                   style: TextStyle(
                       fontSize: size * 0.062,
                       fontWeight: FontWeight.w600,
+                      shadows: _halo,
                       color: widget.done ? const Color(0xFFC98A00) : const Color(0xFF8A7A6A))),
             ),
           ]),
@@ -141,6 +142,9 @@ class _DayClockState extends State<DayClock> {
     );
   }
 }
+
+/// 시침 위에 얹힌 가운데 글자가 잘 읽히게 두르는 흰 테두리.
+const _halo = [Shadow(color: Colors.white, blurRadius: 3), Shadow(color: Colors.white, blurRadius: 6), Shadow(color: Colors.white, blurRadius: 10)];
 
 class _ClockPainter extends CustomPainter {
   _ClockPainter(this.parts, this.nowHour, this.done, this.progress);
@@ -169,7 +173,9 @@ class _ClockPainter extends CustomPainter {
     canvas.drawCircle(c + const Offset(0, 4), r + 2, Paint()..color = inkColor);
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFFFFF6DA));
     final bandRect = Rect.fromCircle(center: c, radius: mid);
-    canvas.drawArc(bandRect, angOf(18) - math.pi / 2, spanOf(12), false, stroke(const Color(0xFFE6DEF8), bandW));
+    // 낮(6~18시, 위 반)은 노랑, 밤(아래 반)은 보라로 또렷하게.
+    canvas.drawArc(bandRect, angOf(6) - math.pi / 2, spanOf(12), false, stroke(const Color(0xFFFFE49A), bandW));
+    canvas.drawArc(bandRect, angOf(18) - math.pi / 2, spanOf(12), false, stroke(const Color(0xFFD5C8F4), bandW));
 
     // 기록한 시간대(띠 위에 둥근 끝 막대).
     for (final p in parts) {
@@ -208,28 +214,28 @@ class _ClockPainter extends CustomPainter {
       }
     }
 
-    // 주요 시각(낮 12시 위, 밤 12시 아래, 좌우 오전·오후 6시): 고리 안쪽 판 가장자리.
+    // 주요 시각: 위 해(낮 12시), 아래 달(밤 12시), 좌우 6(오전·오후 6시).
     for (final hh in [0, 6, 12, 18]) {
       final tp = TextPainter(
         text: TextSpan(
-            text: const {0: '12AM', 6: '6AM', 12: '12PM', 18: '6PM'}[hh],
+            text: hh == 12 ? '☀' : (hh == 0 ? '☾' : '6'),
             style: TextStyle(
-                fontSize: s.width * 0.042,
-                color: hh == 12 ? const Color(0xFFE08A10) : (hh == 0 ? const Color(0xFF7A68C4) : const Color(0xFF8A7A6A)),
+                fontSize: s.width * (hh % 12 == 0 ? 0.065 : 0.055),
+                color: hh == 12 ? const Color(0xFFF0A020) : (hh == 0 ? const Color(0xFF7A68C4) : const Color(0xFF8A7A6A)),
                 fontWeight: FontWeight.w800)),
         textDirection: TextDirection.ltr,
       )..layout();
-      final rr = (progress != null ? inner - bandW * 0.62 : inner - bandW * 0.3) - (hh % 12 == 0 ? 0 : tp.width * 0.42);
+      final rr = progress != null ? inner - bandW * 0.85 : inner - bandW * 0.45;
       tp.paint(canvas, at(rr, angOf(hh.toDouble())) - Offset(tp.width / 2, tp.height / 2));
     }
 
-    // 지금 시각: 시침(안쪽 목표 고리 바로 안에서 바깥 테두리 밖까지, 끝이 뾰족).
+    // 지금 시각: 시침(가운데 축에서 바깥 테두리 밖까지, 끝이 뾰족). 가운데 글자는 시침 위에 얹힌다.
     if (nowHour != null) {
       final a = angOf(nowHour!);
-      final from = inner - bandW * 0.55, to = r + bandW * 0.12;
+      final from = 0.0, to = r + bandW * 0.12;
       final perp = Offset(math.cos(a), math.sin(a)); // 시침 방향에 수직
       final base = at(from, a), tip = at(to, a), neck = at(to - bandW * 0.35, a);
-      final w = bandW * 0.16;
+      final w = bandW * 0.12;
       final hand = Path()
         ..moveTo(base.dx + perp.dx * w * 0.6, base.dy + perp.dy * w * 0.6)
         ..lineTo(neck.dx + perp.dx * w, neck.dy + perp.dy * w)
@@ -240,8 +246,8 @@ class _ClockPainter extends CustomPainter {
       canvas.drawPath(hand.shift(const Offset(0, 2)), Paint()..color = inkColor.withValues(alpha: 0.35));
       canvas.drawPath(hand, Paint()..color = const Color(0xFFE0533D));
       canvas.drawPath(hand, stroke(inkColor, 2)..strokeJoin = StrokeJoin.round);
-      canvas.drawCircle(base, w * 0.9, Paint()..color = const Color(0xFFE0533D));
-      canvas.drawCircle(base, w * 0.9, stroke(inkColor, 2));
+      canvas.drawCircle(base, w * 1.4, Paint()..color = const Color(0xFFE0533D));
+      canvas.drawCircle(base, w * 1.4, stroke(inkColor, 2));
     }
   }
 

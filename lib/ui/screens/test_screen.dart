@@ -33,8 +33,8 @@ class TestScreen extends StatelessWidget {
       Text('시험용', style: t.headlineSmall),
       Text('이 탭은 주소 뒤에 ?test=1 을 붙여 연 기기에서만 보여요.', style: t.bodySmall),
       const SizedBox(height: 8),
-      // 집 하늘 시각 고르기(낮·노을·밤). 앱을 다시 열면 실제 시각으로 돌아간다.
-      Text('집 하늘', style: t.titleSmall),
+      // 앱이 아는 시각 바꾸기(잠·음악·하늘·말풍선이 모두 따라감). 앱을 다시 열면 실제 시각으로 돌아간다.
+      Text('앱 시각 (시험용)', style: t.titleSmall),
       const SizedBox(height: 4),
       ListenableBuilder(
         listenable: c,

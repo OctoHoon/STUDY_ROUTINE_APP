@@ -83,10 +83,16 @@ class StampResult {
 
 class AppController extends ChangeNotifier {
   AppController({required this.storage, Clock? clock})
-      : clock = clock ?? DateTime.now;
+      : _realClock = clock ?? DateTime.now;
 
   final Storage storage;
-  final Clock clock;
+  final Clock _realClock;
+
+  /// 시험용으로 앞뒤로 옮긴 시간(기본 0).
+  Duration _skew = Duration.zero;
+
+  /// 앱이 아는 지금 시각. 시험 탭에서 시간을 고르면 그만큼 옮겨진다.
+  DateTime clock() => _realClock().add(_skew);
   AppState state = AppState();
   bool loaded = false;
   int _idSeq = 0;
@@ -795,17 +801,23 @@ class AppController extends ChangeNotifier {
   /// 시험용: 하늘 시각을 고정(null이면 실제 시각). 저장하지 않는다.
   int? skyHourOverride;
 
+  /// 앱 전체 시각을 오늘(새벽 4시 기준 하루) 안의 h시로 옮긴다. 잠·음악·하늘·말이 모두 따라간다.
   void setSkyHour(int? h) {
     skyHourOverride = h;
+    if (h == null) {
+      _skew = Duration.zero;
+    } else {
+      final real = _realClock();
+      final r4 = real.subtract(const Duration(hours: 4));
+      final dayStart = DateTime(r4.year, r4.month, r4.day, 4);
+      final target = dayStart.add(Duration(hours: (h - 4) % 24, minutes: real.minute, seconds: real.second));
+      _skew = target.difference(real);
+    }
     notifyListeners();
   }
 
-  /// 집 하늘·불빛에 쓰는 시각(시험용으로 고정했으면 그 시각).
-  DateTime skyNow() {
-    final t = clock();
-    final h = skyHourOverride;
-    return h == null ? t : DateTime(t.year, t.month, t.day, h, 30);
-  }
+  /// 집 하늘·불빛에 쓰는 시각(= 앱 시각).
+  DateTime skyNow() => clock();
 
   bool get petSleepingNow {
     final h = skyNow().hour;

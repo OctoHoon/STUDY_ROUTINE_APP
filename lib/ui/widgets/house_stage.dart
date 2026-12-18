@@ -368,7 +368,7 @@ class HouseStageState extends State<HouseStage> {
   }
 
   /// 방 하나만 꽉 차게 보고, 다른 방은 가린다(집 화면·기록 화면). 상점·편집·전체 보기는 집 전체.
-  bool get _roomMode => !overview && !widget.edit && widget.onRoomTap == null && _drag == null;
+  bool get _roomMode => !overview && !widget.edit && widget.onRoomTap == null;
 
   /// 지금 화면에 보이는 방. 펫이 다른 방 바닥에 들어서면 바뀐다.
   int? _viewRoom;
@@ -414,11 +414,11 @@ class HouseStageState extends State<HouseStage> {
   Offset _camWant() {
     if (overview) return _overviewRect.center;
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
-    if (_drag != null) return _drag!;
+    if (_drag != null && !_roomMode) return _drag!;
     // 손가락으로 크게 확대했으면 방 가운데 대신 펫을 따라간다.
     if (_userZoom > 1.05) return _me.pos;
     // 방 하나씩 보기: 지금 보는 방 가운데(방이 바뀔 땐 화면이 어두워졌다가 넘어간다).
-    if (_roomMode) return houseRoomById(_viewRoom ?? startRoomId).rect.center;
+    if (_roomMode) return _roomHoleWorld(houseRoomById(_viewRoom ?? startRoomId)).center;
     // 펫이 있는 방이 통째로 보이게 방 가운데를 본다.
     final tile = _myTile;
     for (final r in houseRooms) {
@@ -794,7 +794,11 @@ class HouseStageState extends State<HouseStage> {
     final ov = _overviewRect;
     final fit = math.min(_view.width / ov.width, _view.height / ov.height);
     if (overview) return fit;
-    if (_roomMode) return math.max(fit, _roomFit(houseRoomById(_viewRoom ?? startRoomId)) * _userZoom);
+    if (_roomMode) {
+      // 방이 화면에 꽉 차게(보이는 칸이 화면 폭·높이 중 먼저 닿는 쪽에 맞춤).
+      final h = _roomHoleWorld(houseRoomById(_viewRoom ?? startRoomId));
+      return math.max(fit, math.min(_view.width / h.width, _view.height / h.height) * _userZoom);
+    }
     final c = _cam ?? _camWant();
     var room = houseRoomById(startRoomId);
     final ct = ((c.dx / houseTile).floor(), (c.dy / houseTile).floor());
@@ -823,11 +827,14 @@ class HouseStageState extends State<HouseStage> {
 
   /// 방 하나씩 보기에서 보이는 구멍(화면 좌표): 방 + 둘레 벽 윗면 한 칸 + 앞 문지방·계단.
   Rect _roomHole(HouseRoom r) {
-    final w = Rect.fromLTRB(r.rect.left - houseTile, r.rect.top - houseTile, r.rect.right + houseTile,
-        r.rect.bottom + houseTile * (r.id == startRoomId ? 1.6 : 0.9));
+    final w = _roomHoleWorld(r);
     final a = _toScreen(w.topLeft), b = _toScreen(w.bottomRight);
     return Rect.fromPoints(a, b);
   }
+
+  /// 방 하나씩 보기에서 보이는 칸(집 그림 좌표): 방 + 둘레 벽(바깥 벽은 20px) + 앞 문지방·계단.
+  Rect _roomHoleWorld(HouseRoom r) => Rect.fromLTRB(r.rect.left - houseTile * 0.7, r.rect.top - houseTile * 0.7,
+      r.rect.right + houseTile * 0.7, r.rect.bottom + houseTile * (r.id == startRoomId ? 1.5 : 0.8));
 
   Rect _doorRect(HouseDoor d) {
     final xs = d.tiles.map((t) => t.$1), ys = d.tiles.map((t) => t.$2);
@@ -897,7 +904,25 @@ class HouseStageState extends State<HouseStage> {
     final d = _drag;
     if (d == null) return;
     final map = _map;
-    final t = map.nearestWalkable((d.dx ~/ houseTile, (d.dy + 40) ~/ houseTile));
+    var t = map.nearestWalkable((d.dx ~/ houseTile, (d.dy + 40) ~/ houseTile));
+    // 방 하나씩 보기에선 보고 있는 방 안에만 내려놓는다.
+    final vr = _roomMode ? houseRoomById(_viewRoom ?? startRoomId) : null;
+    if (vr != null && !vr.hasFloor(t.$1, t.$2)) {
+      final want = (d.dx ~/ houseTile, (d.dy + 40) ~/ houseTile);
+      (int, int)? best;
+      var bd = 1 << 30;
+      for (var x = vr.left; x <= vr.right; x++) {
+        for (var y = vr.floorTop; y <= vr.floorBottom; y++) {
+          if (!map.walkable(x, y)) continue;
+          final dd = (x - want.$1) * (x - want.$1) + (y - want.$2) * (y - want.$2);
+          if (dd < bd) {
+            bd = dd;
+            best = (x, y);
+          }
+        }
+      }
+      if (best != null) t = best;
+    }
     SfxPlayer.play(Sfx.drop);
     setState(() {
       _wanderTile = t;

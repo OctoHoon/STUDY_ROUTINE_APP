@@ -70,7 +70,7 @@ void main() {
     await c.load();
     expect({for (final e in c.state.wall.entries) if (e.value != houseWindowId) e.key: e.value}, {mottoSlotId: 'motto_wood'});
     final plant = c.state.house.firstWhere((p) => p.itemId == 'plant');
-    expect((plant.x, plant.y), (23, 22));
+    expect((plant.x, plant.y), (25, 22));
   });
 
   testWidgets('도감 탭에서 명예의 전당을 볼 수 있다', (tester) async {

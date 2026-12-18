@@ -201,7 +201,7 @@ class AppState {
         if (wall.isNotEmpty) 'wall': wall,
         if (wallOwned.isNotEmpty) 'wallN': wallOwned,
         'placements': placements.map((p) => p.toJson()).toList(),
-        'house3': house.map((p) => p.toJson()).toList(),
+        'house4': house.map((p) => p.toJson()).toList(),
         'rooms': rooms.toList(),
         if (fortunes.isNotEmpty) 'fortunes': fortunes,
         if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
@@ -228,6 +228,9 @@ class AppState {
     List<T> list<T>(String k, T Function(Map<String, dynamic>) f) =>
         ((j[k] as List?) ?? []).map((e) => f(e as Map<String, dynamic>)).toList();
     Set<String> set(String k) => ((j[k] as List?) ?? []).cast<String>().toSet();
+    // 거실·공부방을 넓히기 전 저장본(house3)은 컨트롤러가 칸을 옮긴다('widenOld').
+    final houseKey = j['house4'] != null ? 'house4' : 'house3';
+    final widen = houseKey == 'house3' && j['house3'] != null;
     return AppState(
       goal: j['goal'] as String?,
       species: j['species'] == null ? null : Species.fromName(j['species'] as String),
@@ -263,17 +266,17 @@ class AppState {
       room: (j['room'] as String?) ?? 'basic',
       reminderOn: (j['remind'] as bool?) ?? true,
       reminderMinutes: (j['remindAt'] as int?) ?? 21 * 60 + 30,
-      owned: j['owned'] == null ? null : {...starterOwned(), ...set('owned')},
+      owned: j['owned'] == null ? null : {...starterOwned(), ...set('owned'), if (widen) 'widenOld'},
       placements: j['placements'] == null
           ? null
           : [
               for (final e in (j['placements'] as List))
                 if (Placement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
-      house: j['house3'] == null
+      house: j[houseKey] == null
           ? null
           : [
-              for (final e in (j['house3'] as List))
+              for (final e in (j[houseKey] as List))
                 if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
             ],
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},

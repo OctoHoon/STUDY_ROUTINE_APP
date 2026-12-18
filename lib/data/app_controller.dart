@@ -105,6 +105,7 @@ class AppController extends ChangeNotifier {
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
     _hangFirstMotto();
     _makeTrophyWall();
+    _widenHouse();
     _remodelHouse();
     _fitHouseWindows();
     _fillHallStart();
@@ -831,6 +832,40 @@ class AppController extends ChangeNotifier {
           ..x = 23
           ..y = 22;
       }
+    }
+  }
+
+  /// 거실·공부방을 12칸에서 16칸으로 넓힌 집(12-18)으로 예전 저장본을 옮긴다: 가구는 가로로 밀고,
+  /// 창문 자리에 걸린 것은 새 창문 자리로, 나머지 벽 장식은 밀린 칸으로(못 걸면 내림).
+  void _widenHouse() {
+    if (!state.owned.remove('widenOld')) return;
+    for (final p in state.house) {
+      p.x += houseWidenShift(p.x);
+    }
+    const oldWinCols = {6: [16, 21], 1: [16, 21], 4: [30], 0: [30], 2: [7], 5: [7]};
+    final slotRe = RegExp(r'^h(\d+)-(\d+)$');
+    String? moved(String slot) {
+      final m = slotRe.firstMatch(slot);
+      if (m == null) return slot == mottoSlotId ? slot : null;
+      final rid = int.parse(m.group(1)!), k = int.parse(m.group(2)!);
+      if (!houseRooms.any((r) => r.id == rid)) return null;
+      final idx = oldWinCols[rid]?.indexOf(k) ?? -1;
+      final newWins = houseWindowCols(houseRoomById(rid));
+      final nk = idx >= 0 && idx < newWins.length ? newWins[idx] : k + houseWidenShift(k);
+      return 'h$rid-$nk';
+    }
+
+    final old = Map.of(state.wall);
+    state.wall.clear();
+    for (final e in old.entries) {
+      final slot = moved(e.key);
+      if (slot == null || houseWallSlotById(slot) == null) continue;
+      if (houseCanHang(state.wall, state.rooms, e.value, slot)) state.wall[slot] = e.value;
+    }
+    for (final k in state.owned.where((k) => k.startsWith('winGiven:')).toList()) {
+      state.owned.remove(k);
+      final slot = moved(k.substring('winGiven:'.length));
+      if (slot != null) state.owned.add('winGiven:$slot');
     }
   }
 

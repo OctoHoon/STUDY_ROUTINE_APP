@@ -161,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: LayoutBuilder(builder: (context, box) {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
-              final clockSize = math.min(box.maxWidth * 0.68, 250.0);
+              final clockSize = math.min(box.maxWidth * 0.88, 340.0);
               final done = c.creditedToday >= c.todayGoalMinutes;
               final cats = [
                 for (final cat in TaskCategory.values)

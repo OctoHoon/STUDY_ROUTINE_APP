@@ -213,16 +213,16 @@ void main() {
     expect(await c.buy('bed_canopy'), isFalse); // 씨앗 부족
     expect(await c.buy('bed_cloud'), isFalse); // 이미 있음
 
-    // 기본 침대(20,23)~(23,24)와 겹치는 자리는 안 된다.
-    expect(await c.place('bed_cloud', 20, 23), isFalse);
+    // 기본 침대(22,23)~(25,24)와 겹치는 자리는 안 된다.
+    expect(await c.place('bed_cloud', 22, 23), isFalse);
     // 아직 안 지은 방(공부방)도 안 된다.
     expect(await c.place('bed_cloud', 16, 6), isFalse);
     // 문 앞(13,21)도 막지 않는다.
     expect(await c.place('bed_cloud', 13, 21), isFalse);
     await c.putAway('bed_quilt');
-    expect(await c.place('bed_cloud', 20, 23), isTrue);
+    expect(await c.place('bed_cloud', 22, 23), isTrue);
     // 러그는 가구와 겹쳐도 된다(바닥에 깔림).
-    expect(await c.place('rug_round', 20, 23), isTrue);
+    expect(await c.place('rug_round', 22, 23), isTrue);
     expect(await c.rotate('treadmill'), isTrue);
 
     // 방 붙이기: 정해진 순서(침실 → 부엌 → 공부방)로만, 씨앗이 모자라면 안 된다.
@@ -234,10 +234,10 @@ void main() {
     expect(c.state.seeds, 2000);
     expect(houseNextRoom(c.state.rooms)?.id, 2);
     expect(houseStageOf(c.state.rooms), 1);
-    expect(await c.place('bed_canopy', 28, 20), isFalse); // 안 산 가구
-    expect(await c.place('bookshelf', 28, 20), isTrue);
+    expect(await c.place('bed_canopy', 32, 20), isFalse); // 안 산 가구
+    expect(await c.place('bookshelf', 32, 20), isTrue);
     // 거실과 새 침실 사이 문으로 걸어갈 수 있다.
-    expect(c.houseMap.path((19, 18), (30, 21)), isNotNull);
+    expect(c.houseMap.path((19, 18), (34, 21)), isNotNull);
 
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.owned, contains('bed_cloud'));
@@ -505,5 +505,28 @@ void main() {
     final c2 = AppController(storage: storage, clock: () => now);
     await c2.load();
     expect(c2.state.focusSound, 'rain');
+  });
+
+  test('거실을 넓히기 전 저장본: 가구는 가로로 밀고, 창문은 새 창문 자리로 옮긴다', () async {
+    final old = AppState.fromJsonString(c.state.toJsonString());
+    old.rooms.add(4);
+    old.house
+      ..clear()
+      ..addAll([
+        HousePlacement(itemId: 'desk_wood', x: 19, y: 17),
+        HousePlacement(itemId: 'bed_quilt', x: 28, y: 22),
+      ]);
+    old.wall
+      ..clear()
+      ..addAll({'h6-16': 'win_house', 'h4-30': 'win_house'});
+    final json = old.toJsonString().replaceAll('"house4"', '"house3"');
+    final st = MemoryStorage()..saved = AppState.fromJsonString(json);
+    final c2 = AppController(storage: st, clock: () => now);
+    await c2.load();
+    expect(c2.state.house.map((p) => (p.itemId, p.x)), containsAll([('desk_wood', 21), ('bed_quilt', 32)]));
+    expect(c2.state.wall['h6-17'], 'win_house');
+    expect(c2.state.wall['h4-34'], 'win_house');
+    await c2.load();
+    expect(c2.state.house.firstWhere((p) => p.itemId == 'bed_quilt').x, 32); // 한 번만
   });
 }

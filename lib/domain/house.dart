@@ -9,7 +9,7 @@ import 'wall.dart';
 /// 리모델링 집(위에서 내려다본 네모 격자, 앞벽 없이 트인 방). 그림은 tools/house/compose.py 가 넓히기 단계마다
 /// 만든 assets/house/house_<k>.png. 숫자는 compose.py 의 ROOMS·DOORS·ORDER 와 맞춘다: 칸 32px, 위 3칸은 벽지, 벽 1칸.
 const houseTile = 32.0;
-const houseCols = 42;
+const houseCols = 46;
 const houseRows = 38;
 const houseW = houseCols * houseTile;
 const houseH = houseRows * houseTile;
@@ -63,13 +63,15 @@ List<(String, Offset)> houseWindowsFor(Set<int> open) {
     if (!open.contains(r.id) || !r.themeable) continue;
     final above = houseRooms.any((o) => o.id != r.id && open.contains(o.id) && o.y + o.h == r.y - 1 && o.x < r.x + r.w && r.x < o.x + o.w);
     if (above) continue;
-    final wins = r.w < 10 ? [r.w ~/ 2] : [r.w ~/ 4, r.w - r.w ~/ 4 - 1];
-    for (final wx in wins) {
-      out.add(('h${r.id}-${r.x + wx}', Offset((r.x + wx) * houseTile + houseTile / 2 - houseWindowSize.width / 2, r.y * houseTile + 14)));
+    for (final c in houseWindowCols(r)) {
+      out.add(('h${r.id}-$c', Offset(c * houseTile + houseTile / 2 - houseWindowSize.width / 2, r.y * houseTile + 14)));
     }
   }
   return out;
 }
+
+/// 방의 창문 자리 칸(좁은 방 1개, 넓은 방 2개).
+List<int> houseWindowCols(HouseRoom r) => r.w < 10 ? [r.x + r.w ~/ 2] : [r.x + r.w ~/ 4, r.x + r.w - r.w ~/ 4 - 1];
 
 /// 방 테마(벽지·바닥) 그림: 집 전체 크기, 방 영역만 잘라 덮는다. tools/house/compose_themes.py.
 String houseThemeAsset(String id) => 'assets/house/themes/$id.png';
@@ -78,7 +80,10 @@ String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';
 const _wallRows = 3;
 
 /// 현관 계단(거실 트인 앞면 가운데 2칸). 처음 들어올 때 여기로 들어온다. compose.py FRONT.
-const houseFrontDoor = (18, 25);
+const houseFrontDoor = (20, 25);
+
+/// 거실·공부방을 16칸으로 넓히기 전(12-18) 저장본의 가구·벽 장식 칸을 새 칸으로 옮길 때 더할 가로 칸 수.
+int houseWidenShift(int x) => x >= 26 ? 4 : (x >= 13 ? 2 : 0);
 
 /// 처음부터 열려 있는 방(거실).
 const startRoomId = 6;
@@ -148,12 +153,12 @@ class HouseRoom {
 
 /// 거실은 그대로, 오른쪽 침실 → 왼쪽 부엌 → 위 공부방 순으로 붙는다(운동방·욕실은 준비 중).
 const houseRooms = <HouseRoom>[
-  HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 14, w: 12, h: 11),
-  HouseRoom(id: 4, name: '침실', price: 1000, x: 26, y: 14, w: 9, h: 11),
+  HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 14, w: 16, h: 11),
+  HouseRoom(id: 4, name: '침실', price: 1000, x: 30, y: 14, w: 9, h: 11),
   HouseRoom(id: 2, name: '부엌', price: 2000, x: 3, y: 14, w: 9, h: 11),
-  HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 2, w: 12, h: 11),
+  HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 2, w: 16, h: 11),
   HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 3, w: 9, h: 10, soon: true),
-  HouseRoom(id: 0, name: '욕실', price: 4000, x: 26, y: 6, w: 9, h: 7, soon: true),
+  HouseRoom(id: 0, name: '욕실', price: 4000, x: 30, y: 6, w: 9, h: 7, soon: true),
 ];
 
 HouseRoom houseRoomById(int id) => houseRooms.firstWhere((r) => r.id == id);
@@ -181,11 +186,11 @@ HouseDoor _door(int a, int b, int x, int y, int w, int h) {
 
 /// compose.py DOORS 와 같게.
 final List<HouseDoor> houseDoors = [
-  _door(startRoomId, 4, 25, 20, 1, 2),
+  _door(startRoomId, 4, 29, 20, 1, 2),
   _door(2, startRoomId, 12, 20, 1, 2),
-  _door(1, startRoomId, 23, 13, 2, 1 + _wallRows),
+  _door(1, startRoomId, 25, 13, 2, 1 + _wallRows),
   _door(5, 1, 12, 9, 1, 2),
-  _door(1, 0, 25, 9, 1, 2),
+  _door(1, 0, 29, 9, 1, 2),
   // 현관 계단: 거실에서 밖으로 나가는 칸(들어오는 장면에만 지나감).
   _door(startRoomId, startRoomId, houseFrontDoor.$1, houseFrontDoor.$2, 2, 1),
 ];
@@ -405,13 +410,13 @@ class HousePlacement {
 
 /// 처음 받는 집 배치(거실 하나에 공부·운동·잠 가구).
 List<HousePlacement> starterHouse() => [
-      HousePlacement(itemId: 'bookshelf', x: 13, y: 17),
-      // 화분은 아래 오른쪽: 위쪽 벽을 가훈 액자·트로피 자리로 비워 둔다.
-      HousePlacement(itemId: 'plant', x: 23, y: 22),
-      HousePlacement(itemId: 'desk_wood', x: 19, y: 17),
-      HousePlacement(itemId: 'rug_round', x: 17, y: 20),
-      HousePlacement(itemId: 'treadmill', x: 14, y: 23),
-      HousePlacement(itemId: 'bed_quilt', x: 20, y: 23),
+      HousePlacement(itemId: 'bookshelf', x: 15, y: 17),
+      // 화분은 아래 오른쪽: 위쪽 벽을 다짐 액자 자리로 비워 둔다.
+      HousePlacement(itemId: 'plant', x: 25, y: 22),
+      HousePlacement(itemId: 'desk_wood', x: 21, y: 17),
+      HousePlacement(itemId: 'rug_round', x: 19, y: 20),
+      HousePlacement(itemId: 'treadmill', x: 16, y: 23),
+      HousePlacement(itemId: 'bed_quilt', x: 22, y: 23),
     ];
 
 /// 집의 걸을 수 있는 칸과 가구 놓기 규칙.
@@ -653,8 +658,7 @@ final List<HouseWallSlot> houseWallSlots = () {
         for (final t in d.tiles)
           if (t.$2 >= r.y && t.$2 < r.floorTop && t.$1 >= r.left && t.$1 <= r.right) t.$1,
     };
-    final wins = r.w < 10 ? [r.w ~/ 2] : [r.w ~/ 4, r.w - r.w ~/ 4 - 1];
-    final cols = <int>[for (final wx in wins) r.x + wx];
+    final cols = houseWindowCols(r);
     for (var k = r.left + 1; k <= r.right - 1; k++) {
       if (cols.any((c) => (c - k).abs() < 2)) continue;
       if (doorCols.any((c) => (c - k).abs() < 2)) continue;
@@ -667,7 +671,7 @@ final List<HouseWallSlot> houseWallSlots = () {
   }
   // 거실 위쪽 벽 가훈 액자 자리(책장과 책상 사이).
   final lr = houseRooms.firstWhere((r) => r.id == startRoomId);
-  out.add(HouseWallSlot(mottoSlotId, startRoomId, 17.0 * houseTile, lr.y * houseTile + 12));
+  out.add(HouseWallSlot(mottoSlotId, startRoomId, 19.0 * houseTile, lr.y * houseTile + 12));
   return out;
 }();
 

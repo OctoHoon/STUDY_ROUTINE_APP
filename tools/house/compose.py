@@ -10,14 +10,14 @@ from PIL import Image, ImageDraw, ImageFilter
 T=32
 WP=3            # 벽지 띠 높이(칸)
 # 방: id, 이름, 종류, 안쪽 왼쪽 위 칸 x, y, 가로, 세로(벽지 포함).
-ROOMS=[(6,'거실','living',13,14,12,11),(4,'침실','bed',26,14,9,11),(2,'부엌','kitchen',3,14,9,11),
-       (1,'공부방','study',13,2,12,11),(5,'운동방','gym',3,3,9,10),(0,'욕실','bath',26,6,9,7)]
+ROOMS=[(6,'거실','living',13,14,16,11),(4,'침실','bed',30,14,9,11),(2,'부엌','kitchen',3,14,9,11),
+       (1,'공부방','study',13,2,16,11),(5,'운동방','gym',3,3,9,10),(0,'욕실','bath',30,6,9,7)]
 ORDER=[4,2,1]   # 넓히는 순서(운동방·욕실은 준비 중)
 START=6
 # 문: 두 방, 문 칸 왼쪽 위 x, y, 가로, 세로. 세로 벽 문은 1×2, 가로 벽 문은 2×(1+아래 방 벽지).
-DOORS=[(6,4,25,20,1,2),(2,6,12,20,1,2),(1,6,23,13,2,1+WP),(5,1,12,9,1,2),(1,0,25,9,1,2)]
-FRONT=(18,25)   # 현관 계단(거실 앞 2칸)
-COLS_T,ROWS_T=42,38
+DOORS=[(6,4,29,20,1,2),(2,6,12,20,1,2),(1,6,25,13,2,1+WP),(5,1,12,9,1,2),(1,0,29,9,1,2)]
+FRONT=(20,25)   # 현관 계단(거실 앞 2칸)
+COLS_T,ROWS_T=46,38
 W=COLS_T*T; H=ROWS_T*T
 HERE=os.path.dirname(os.path.abspath(__file__))
 OUT=os.path.join(HERE,'..','..','assets','house')
@@ -161,19 +161,84 @@ def build(k):
                 for xx in range(x,x+dw*T):
                     for yy in range(y+kk*8,y+kk*8+8):
                         p=px[xx,yy]; px[xx,yy]=(p[0]*(255-al)//255,p[1]*(255-al)//255,p[2]*(255-al)//255,255)
-    # 4) 벽 윗면: 크림색 돌 띠(칸마다 마디), 바깥쪽은 진한 테두리
-    def capcell(x,y):
-        X,Y=x*T,y*T
-        d.rectangle((X,Y,X+T-1,Y+T-1),fill=CAP)
-        d.rectangle((X,Y+T-7,X+T-1,Y+T-1),fill=CAP2)
-        d.line((X,Y+1,X+T-1,Y+1),fill=CAPHI); d.line((X,Y+2,X+T-1,Y+2),fill=CAPHI)
-        if (x+y)%2==0: d.line((X+T//2,Y+3,X+T//2,Y+T-8),fill=CAPSH)
-        else: d.line((X+4,Y+T//2,X+T-5,Y+T//2),fill=CAPSH)
-    for (x,y) in walls: capcell(x,y)
+    # 4) 벽 윗면: 바깥 둘레는 얇게(방 쪽 TH px만), 방 사이 벽은 한 칸. 마스크로 모양을 만들고 무늬를 칠한 뒤 바깥선.
+    TH=int(os.environ.get('WALL_TH','20'))
+    m=Image.new('L',(W,H),0); md=ImageDraw.Draw(m)
     for (x,y) in walls:
         X,Y=x*T,y*T
-        for (nx,ny),seg in (((x,y-1),(X,Y,X+T-1,Y+1)),((x,y+1),(X,Y+T-2,X+T-1,Y+T-1)),((x-1,y),(X,Y,X+1,Y+T-1)),((x+1,y),(X+T-2,Y,X+T-1,Y+T-1))):
-            if (nx,ny) not in walls: d.rectangle(seg,fill=OUTL)
+        for dx in (-1,0,1):
+            for dy in (-1,0,1):
+                if (dx,dy)==(0,0) or (x+dx,y+dy) not in inside: continue
+                x0=X if dx==0 else (X+T-TH if dx==1 else X); x1=X+T-1 if dx==0 else (X+T-1 if dx==1 else X+TH-1)
+                y0=Y if dy==0 else (Y+T-TH if dy==1 else Y); y1=Y+T-1 if dy==0 else (Y+T-1 if dy==1 else Y+TH-1)
+                if dx!=0 and dy==0: y0,y1=Y,Y+T-1
+                if dy!=0 and dx==0: x0,x1=X,X+T-1
+                md.rectangle((x0,y0,x1,y1),fill=255)
+        # 벽 칸끼리 이어지게: 이웃 벽 칸 쪽으로 띠를 늘린다
+    # 이웃 벽 칸과 이음(모서리 틈 메우기)
+    mp=m.load()
+    for (x,y) in walls:
+        X,Y=x*T,y*T
+        for dx,dy in ((1,0),(0,1)):
+            if (x+dx,y+dy) not in walls: continue
+            # 두 칸 경계에서 양쪽 다 칠해진 줄을 이어 칠한다
+            if dx==1:
+                for yy in range(Y,Y+T):
+                    if mp[X+T-1,yy] and mp[X+T,yy]: pass
+            # (경계는 이미 맞닿아 있음)
+    STYLE=os.environ.get('WALL_STYLE','wood')
+    if STYLE=='wood':
+        BASE,HI,SH,SEAMC=hx('#a26c45'),hx('#c99262'),hx('#7a4b2d'),hx('#5e3826')
+    else:
+        BASE,HI,SH,SEAMC=CAP,CAPHI,CAP2,CAPSH
+    tex=Image.new('RGBA',(W,H),BASE); td=ImageDraw.Draw(tex); tp=tex.load()
+    # 판자 이음매: 가로 띠는 세로 이음, 세로 띠는 가로 이음
+    for yy in range(0,H,T):
+        for xx in range(0,W,48):
+            td.line((xx,yy,xx,yy+T-1),fill=SEAMC)
+    # 세로 띠(왼쪽·오른쪽 벽)는 가로 이음매
+    for (x,y) in walls:
+        X,Y=x*T,y*T
+        side=((x-1,y) in inside) or ((x+1,y) in inside)
+        updown=((x,y-1) in inside) or ((x,y+1) in inside)
+        if side and not updown:
+            for xx in range(X,X+T): tp[xx,Y]=SEAMC if (x+y)%2==0 else BASE
+            for yy in range(Y,Y+T):
+                for xx in range(X,X+T):
+                    if xx%48==0: tp[xx,yy]=BASE
+    mask=m
+    outl=Image.new('L',(W,H),0); op=outl.load()
+    for yy in range(1,H-1):
+        for xx in range(1,W-1):
+            if not mp[xx,yy]: continue
+            if not (mp[xx-1,yy] and mp[xx+1,yy] and mp[xx,yy-1] and mp[xx,yy+1]): op[xx,yy]=255
+    # 윗변 밝게, 아랫변 어둡게(위에서 비추는 빛)
+    hi=Image.new('L',(W,H),0); hp=hi.load(); shm=Image.new('L',(W,H),0); sp=shm.load()
+    for yy in range(3,H-6):
+        for xx in range(0,W):
+            if not mp[xx,yy]: continue
+            if not mp[xx,yy-2] or not mp[xx,yy-3]: hp[xx,yy]=255
+            if not mp[xx,yy+3] or not mp[xx,yy+4] or not mp[xx,yy+5]: sp[xx,yy]=255
+    layer=Image.new('RGBA',(W,H),(0,0,0,0))
+    layer.paste(tex,(0,0),mask)
+    layer.paste(Image.new('RGBA',(W,H),HI),(0,0),hi)
+    layer.paste(Image.new('RGBA',(W,H),SH),(0,0),shm)
+    layer.paste(Image.new('RGBA',(W,H),OUTL),(0,0),outl)
+    # 모서리 기둥: 대각선으로만 방에 닿는 벽 칸
+    POST,POSTHI=hx('#7a4b2d'),hx('#a26c45')
+    ld2=ImageDraw.Draw(layer)
+    for (x,y) in walls:
+        if any((x+dx,y+dy) in inside for dx,dy in ((1,0),(-1,0),(0,1),(0,-1))): continue
+        for dx,dy in ((1,1),(1,-1),(-1,1),(-1,-1)):
+            if (x+dx,y+dy) not in inside: continue
+            X,Y=x*T,y*T
+            x0=X+T-TH-2 if dx==1 else X; y0=Y+T-TH-2 if dy==1 else Y
+            ld2.rectangle((x0,y0,x0+TH+1,y0+TH+1),fill=POST,outline=OUTL,width=2)
+            ld2.line((x0+2,y0+2,x0+TH-1,y0+2),fill=POSTHI); ld2.line((x0+2,y0+2,x0+2,y0+TH-1),fill=POSTHI)
+            break
+    # 바깥 둘레 그림자(풀밭에)
+    sd.bitmap((3,5),m,fill=(20,30,10,60))
+    img.alpha_composite(layer); d=ImageDraw.Draw(img); px=img.load()
     # 5) 트인 앞면: 나무 문지방 + 돌 기초(현관은 계단)
     STONE=[hx('#b9b2a6'),hx('#a8a194'),hx('#c6bfb2')]
     for (x,y) in sorted(front):

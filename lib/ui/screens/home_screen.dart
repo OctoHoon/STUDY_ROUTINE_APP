@@ -543,7 +543,7 @@ class _GrownCard extends StatelessWidget {
         TextSpan(children: [
           TextSpan(text: '🎓 $name, 다 자랐어요!  ', style: const TextStyle(fontWeight: FontWeight.bold, color: inkColor)),
           TextSpan(
-            text: eggOpen ? '상점 \'알\'에서 새 친구를 데려와도 ${eunNeun(name)} 집에 남아요.' : '이제 기록은 씨앗으로 모여요.',
+            text: eggOpen ? '상점 \'알\'에서 새 친구를 데려올 수 있어요. ${eunNeun(name)} 앨범 도감에 남아요.' : '이제 기록은 씨앗으로 모여요.',
             style: const TextStyle(color: Color(0xFF8A7A6A)),
           ),
         ]),

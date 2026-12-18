@@ -1158,8 +1158,11 @@ class AppController extends ChangeNotifier {
 
   bool roomOpen(int id) => state.rooms.contains(id);
 
-  /// 집에서 같이 사는 펫(키우다 쉬고 있는 애들): 종과 단계.
-  List<(Species, int)> get housemates => [
+  /// 집에서 같이 사는 펫. 사용자 결정(12-18): 집에는 한 번에 키우는 펫 하나만 둔다(쉬는 애들은 도감에).
+  List<(Species, int)> get housemates => const [];
+
+  /// 키우다 쉬고 있는 펫들(예전 '집 친구'). 지금은 집에 나오지 않는다.
+  List<(Species, int)> get parkedPets => [
         for (final e in state.parked.entries)
           if (Species.fromName(e.key) case final s when s != state.species)
             (s, s.stageFor((e.value['sun'] as int?) ?? 0)),

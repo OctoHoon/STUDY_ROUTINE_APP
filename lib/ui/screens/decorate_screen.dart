@@ -174,7 +174,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ListView(padding: const EdgeInsets.all(10), children: [
       const Padding(
         padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓고, 키웠던 친구들도 함께 살아요.',
+        child: Text('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓을 수 있어요.',
             style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       ),
       for (final id in [startRoomId, ...houseBuildOrder])

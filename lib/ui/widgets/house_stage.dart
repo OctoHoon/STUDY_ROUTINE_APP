@@ -346,6 +346,7 @@ class HouseStageState extends State<HouseStage> {
         changed = true;
       }
     }
+    if (_stepRoomFade(dt)) changed = true;
     // 카메라는 펫을 부드럽게 따라간다.
     final want = _camWant();
     if (_cam == null) {
@@ -366,12 +367,58 @@ class HouseStageState extends State<HouseStage> {
     if (changed) setState(() {});
   }
 
+  /// 방 하나만 꽉 차게 보고, 다른 방은 가린다(집 화면·기록 화면). 상점·편집·전체 보기는 집 전체.
+  bool get _roomMode => !overview && !widget.edit && widget.onRoomTap == null && _drag == null;
+
+  /// 지금 화면에 보이는 방. 펫이 다른 방 바닥에 들어서면 바뀐다.
+  int? _viewRoom;
+
+  /// 방 바꿈 어둠: 0이면 밝음. 어두워지는 중(_fadeTo 있음)엔 1까지 올라가고 방을 바꾼 뒤 내려간다.
+  double _fade = 0;
+  int? _fadeTo;
+
+  int? _roomOfPet() {
+    final t = _myTile;
+    for (final r in houseRooms) {
+      if (r.hasFloor(t.$1, t.$2) && widget.rooms.contains(r.id)) return r.id;
+    }
+    return null;
+  }
+
+  /// 매 틱: 펫 방이 바뀌었으면 어둡게 → 방 바꿈 → 밝게.
+  bool _stepRoomFade(double dt) {
+    final now = _roomOfPet();
+    var changed = false;
+    if (_viewRoom == null) {
+      _viewRoom = now ?? startRoomId;
+      changed = true;
+    } else if (now != null && now != _viewRoom && _fadeTo == null) {
+      _fadeTo = now;
+    }
+    if (_fadeTo != null) {
+      _fade = math.min(1, _fade + dt / 0.18);
+      if (_fade >= 1) {
+        _viewRoom = _fadeTo;
+        _fadeTo = null;
+        _cam = _camWant(); // 어두울 때 카메라를 바로 옮긴다
+        _zoomCur = _zoomWant();
+      }
+      changed = true;
+    } else if (_fade > 0) {
+      _fade = math.max(0, _fade - dt / 0.25);
+      changed = true;
+    }
+    return changed;
+  }
+
   Offset _camWant() {
     if (overview) return _overviewRect.center;
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
     if (_drag != null) return _drag!;
     // 손가락으로 크게 확대했으면 방 가운데 대신 펫을 따라간다.
     if (_userZoom > 1.05) return _me.pos;
+    // 방 하나씩 보기: 지금 보는 방 가운데(방이 바뀔 땐 화면이 어두워졌다가 넘어간다).
+    if (_roomMode) return houseRoomById(_viewRoom ?? startRoomId).rect.center;
     // 펫이 있는 방이 통째로 보이게 방 가운데를 본다.
     final tile = _myTile;
     for (final r in houseRooms) {
@@ -747,6 +794,7 @@ class HouseStageState extends State<HouseStage> {
     final ov = _overviewRect;
     final fit = math.min(_view.width / ov.width, _view.height / ov.height);
     if (overview) return fit;
+    if (_roomMode) return math.max(fit, _roomFit(houseRoomById(_viewRoom ?? startRoomId)) * _userZoom);
     final c = _cam ?? _camWant();
     var room = houseRoomById(startRoomId);
     final ct = ((c.dx / houseTile).floor(), (c.dy / houseTile).floor());
@@ -771,6 +819,14 @@ class HouseStageState extends State<HouseStage> {
     }
     final r = b ?? houseRoomById(startRoomId).rect;
     return Rect.fromLTRB(r.left - houseTile * 1.5, r.top - houseTile * 1.5, r.right + houseTile * 1.5, r.bottom + houseTile * 3.5);
+  }
+
+  /// 방 하나씩 보기에서 보이는 구멍(화면 좌표): 방 + 둘레 벽 윗면 한 칸 + 앞 문지방·계단.
+  Rect _roomHole(HouseRoom r) {
+    final w = Rect.fromLTRB(r.rect.left - houseTile, r.rect.top - houseTile, r.rect.right + houseTile,
+        r.rect.bottom + houseTile * (r.id == startRoomId ? 1.6 : 0.9));
+    final a = _toScreen(w.topLeft), b = _toScreen(w.bottomRight);
+    return Rect.fromPoints(a, b);
   }
 
   Rect _doorRect(HouseDoor d) {
@@ -1360,6 +1416,15 @@ class HouseStageState extends State<HouseStage> {
                 ),
               ),
               if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!, lightsOn: !widget.sleeping || widget.activity != null)),
+              // 방 하나씩 보기: 지금 방(벽 윗면·앞 문지방까지) 밖은 가린다.
+              if (_roomMode)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _RoomMask(_roomHole(houseRoomById(_viewRoom ?? startRoomId)), const Color(0xFF2A1E1C))),
+                  ),
+                ),
+              if (_fade > 0)
+                Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Color.fromRGBO(20, 14, 12, _fade.clamp(0.0, 1.0))))),
               if (bubble != null)
                 Positioned(
                   left: _bubbleLeft(bubble, petScreen.dx, vw),
@@ -1746,4 +1811,23 @@ class _DoorPlate extends StatelessWidget {
           style: const TextStyle(fontSize: 11, height: 1.05, color: Color(0xFF3B2418), fontWeight: FontWeight.w600)),
     );
   }
+}
+
+/// 구멍 하나만 남기고 둘레를 칠한다(방 하나씩 보기).
+class _RoomMask extends CustomPainter {
+  const _RoomMask(this.hole, this.color);
+  final Rect hole;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(RRect.fromRectAndRadius(hole, const Radius.circular(6)));
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RoomMask old) => old.hole != hole || old.color != color;
 }

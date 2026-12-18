@@ -148,6 +148,69 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+        // 오늘 기록 카드: 하루 시계 + 분류별 막대.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: inkColor, width: 2),
+              boxShadow: const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
+            ),
+            child: LayoutBuilder(builder: (context, box) {
+              // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
+              final clockSize = math.min(box.maxWidth * 0.68, 250.0);
+              final done = c.creditedToday >= c.todayGoalMinutes;
+              final cats = [
+                for (final cat in TaskCategory.values)
+                  if (goalByCat.containsKey(cat) || byCat.containsKey(cat)) cat,
+              ];
+              final barW = (box.maxWidth - 12) / 2;
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700)),
+                  const Spacer(),
+                  Text(
+                    done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+                    key: const Key('goalLeft'),
+                    style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
+                  ),
+                ]),
+                Center(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: clockSize * 0.10, bottom: 6),
+                    child: DayClock(
+                      key: TutorialKeys.clock,
+                      size: clockSize,
+                      parts: clockPartsOn(c, c.todayKey),
+                      nowHour: hourNowOf(c.clock()),
+                      done: done,
+                      progress: c.todayGoalMinutes == 0 ? null : c.creditedToday / c.todayGoalMinutes,
+                      label: hm(c.creditedToday),
+                      sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                      species: species,
+                      stage: stage,
+                    ),
+                  ),
+                ),
+                Wrap(spacing: 12, runSpacing: 0, children: [
+                  for (final cat in cats)
+                    SizedBox(
+                      width: barW,
+                      child: _CatBar(
+                        label: cat.label,
+                        color: categoryColors[cat]!,
+                        done: byCat[cat] ?? 0,
+                        goal: goalByCat[cat] ?? 0,
+                      ),
+                    ),
+                ]),
+              ]);
+            }),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Row(
@@ -201,62 +264,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
             ]);
           }),
-        ),
-        // 오늘 기록 카드: 하루 시계 + 분류별 막대.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: inkColor, width: 2),
-              boxShadow: const [BoxShadow(offset: Offset(0, 3), color: inkColor)],
-            ),
-            child: LayoutBuilder(builder: (context, box) {
-              // 할 일보다 아래에 두는 요약 카드: 왼쪽 시계, 오른쪽 분류별 막대.
-              final clockSize = math.min(box.maxWidth * 0.46, 190.0);
-              final done = c.creditedToday >= c.todayGoalMinutes;
-              return Row(children: [
-                Padding(
-                  padding: EdgeInsets.only(top: clockSize * 0.10),
-                  child: DayClock(
-                    key: TutorialKeys.clock,
-                    size: clockSize,
-                    parts: clockPartsOn(c, c.todayKey),
-                    nowHour: hourNowOf(c.clock()),
-                    done: done,
-                    progress: c.todayGoalMinutes == 0 ? null : c.creditedToday / c.todayGoalMinutes,
-                    label: hm(c.creditedToday),
-                    sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
-                    species: species,
-                    stage: stage,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
-                    for (final cat in TaskCategory.values)
-                      if (goalByCat.containsKey(cat) || byCat.containsKey(cat))
-                        _CatBar(
-                          label: cat.label,
-                          color: categoryColors[cat]!,
-                          done: byCat[cat] ?? 0,
-                          goal: goalByCat[cat] ?? 0,
-                        ),
-                    const SizedBox(height: 4),
-                    Text(
-                      done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
-                      key: const Key('goalLeft'),
-                      style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
-                    ),
-                  ]),
-                ),
-              ]);
-            }),
-          ),
         ),
         const SizedBox(height: 16),
       ],

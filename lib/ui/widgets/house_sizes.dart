@@ -1,6 +1,6 @@
 // tools/house 에서 만든 집 가구 그림 크기(도트 픽셀). 손으로 고치지 말 것.
 const houseFurnitureSizes = <String, (int, int)>{
-  'aquarium': (56, 65),
+  'aquarium': (54, 58),
   'bathtub': (118, 66),
   'beach_umbrella': (77, 61),
   'beanbag': (56, 51),

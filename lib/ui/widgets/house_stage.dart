@@ -2270,20 +2270,10 @@ class _FurnitureFx extends CustomPainter {
           _dot(c, 46.0 + i * 2, 50 + l * 38, 1, Color.fromRGBO(255, 255, 255, 0.9 - l * 0.6));
         }
       case 'aquarium':
-        // 금붕어 두 마리가 좌우로 헤엄치고 거품이 오른다.
+        // 물고기는 그림 그대로 두고(사용자 12-19), 작은 거품만 가끔 오른다.
         for (var i = 0; i < 2; i++) {
-          final u = (t * (0.07 + i * 0.03) + i * 1.7);
-          final x = _base.width * (0.5 + 0.28 * math.sin(u));
-          final y = _base.height * (0.30 + i * 0.12) + 2 * math.sin(u * 2.3);
-          final right = math.cos(u) > 0;
-          final p = Paint()..color = const Color(0xFFFF8A2A);
-          c.drawRect(Rect.fromLTWH(x - 3, y - 2, 6, 4), p);
-          c.drawRect(Rect.fromLTWH(right ? x - 6 : x + 3, y - 2, 3, 4), Paint()..color = const Color(0xFFFFB35A));
-          _dot(c, right ? x + 1 : x - 2, y - 1, 1, const Color(0xFF2A1712));
-        }
-        for (var i = 0; i < 3; i++) {
-          final l = _life(i, 20);
-          _dot(c, _base.width * (0.3 + i * 0.2), _base.height * (0.55 - l * 0.35), 2, Color.fromRGBO(230, 250, 255, 0.9 - l * 0.6));
+          final l = _life(i, 26);
+          _dot(c, 18.0 + i * 16, 34 - l * 22, 1, Color.fromRGBO(235, 250, 255, 0.85 - l * 0.6));
         }
       case 'grandfather_clock':
         // 추가 똑딱똑딱 흔들린다.
@@ -2318,7 +2308,7 @@ class _FurnitureFx extends CustomPainter {
         'sky_island' => const Size(62, 93),
         'fireplace' => const Size(48, 81),
         'grandfather_clock' => const Size(47, 107),
-        'aquarium' => const Size(56, 65),
+        'aquarium' => const Size(54, 58),
         'piano' => const Size(90, 85),
         _ => Size(w, h),
       };

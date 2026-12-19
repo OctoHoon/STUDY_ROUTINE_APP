@@ -457,8 +457,10 @@ class HouseMap {
       if (open.contains(d.a) && open.contains(d.b)) ...d.tiles,
   };
 
+  /// 지나다녀야 하는 문 앞 칸(양쪽 방을 다 지은 문만. 아직 안 지은 방 쪽 문 앞엔 가구를 놓아도 된다).
   late final Set<(int, int)> doorFront = {
-    for (final d in houseDoors) ...d.front,
+    for (final d in houseDoors)
+      if (open.contains(d.a) && open.contains(d.b)) ...d.front,
   };
 
   late final Set<(int, int)> blocked = {

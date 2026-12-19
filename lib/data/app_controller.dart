@@ -953,9 +953,22 @@ class AppController extends ChangeNotifier {
 
   /// 칸을 32px에서 24px로 줄이며(12-18) 가구가 차지하는 칸이 늘었다. 예전 배치에서 겹치는 가구는
   /// 가까운 빈자리로 옮기고, 자리가 없으면 넣어 둔다. 벽 장식도 다시 맞춰 보고 안 들어가면 내린다.
+  /// 방을 지어 새로 생긴 문 앞을 막는 가구는 가까운 빈자리로 옮긴다(자리가 없으면 넣어 둔다).
+  void _clearNewDoors() => _relocateBlocked();
+
   void _refitTile24() {
     if (state.owned.contains('tile24')) return;
     state.owned.add('tile24');
+    _relocateBlocked();
+    final old = Map.of(state.wall);
+    state.wall.clear();
+    for (final e in old.entries) {
+      if (houseCanHang(state.wall, state.rooms, e.value, e.key)) state.wall[e.key] = e.value;
+    }
+  }
+
+  /// 지금 규칙으로 놓을 수 없는 가구를 가까운 빈자리로 옮긴다(놓은 순서는 그대로).
+  void _relocateBlocked() {
     final kept = <HousePlacement>[];
     // 큰 가구부터 자리를 잡는다(러그는 다른 가구와 겹쳐도 되니 마지막).
     final order = [...state.house]..sort((a, b) {
@@ -992,11 +1005,6 @@ class AppController extends ChangeNotifier {
     state.house
       ..clear()
       ..addAll(kept);
-    final old = Map.of(state.wall);
-    state.wall.clear();
-    for (final e in old.entries) {
-      if (houseCanHang(state.wall, state.rooms, e.value, e.key)) state.wall[e.key] = e.value;
-    }
   }
 
   /// 걸려 있는 가훈 액자가 있나.
@@ -1291,6 +1299,7 @@ class AppController extends ChangeNotifier {
     state.seeds -= r.price;
     state.rooms.add(id);
     _fitHouseWindows();
+    _clearNewDoors();
     await _commit();
     return true;
   }

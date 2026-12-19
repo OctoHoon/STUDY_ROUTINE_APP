@@ -285,7 +285,17 @@ void main() {
     expect(c2.state.houseCam, 'free');
   });
 
-  test('집 가구 돌리기: 책상은 앞·뒤만, 책장은 네 방향, 침대는 세로로도 놓인다', () async {
+  test('아직 안 지은 방 쪽 문 앞에도 가구를 놓고, 방을 지으면 문 앞 가구는 비켜 준다', () async {
+    // 거실 오른쪽 끝(28,20)은 침실 문 앞이지만 침실이 없으면 그냥 바닥이다.
+    expect(await c.place('plant', 27, 20), isTrue);
+    c.state.seeds = 1000;
+    expect(await c.buyRoom(4), isTrue);
+    final plant = c.placementOf('plant');
+    if (plant != null) expect(plant.tiles.any((t) => t == (28, 20) || t == (28, 21)), isFalse);
+    expect(c.houseMap.path((20, 20), (34, 21)), isNotNull);
+  });
+
+    test('집 가구 돌리기: 책상은 앞·뒤만, 책장은 네 방향, 침대는 세로로도 놓인다', () async {
     final desk = c.placementOf('desk_wood')!;
     expect((desk.w, desk.h), (4, 1));
     expect(await c.rotate('desk_wood'), isTrue);

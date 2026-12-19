@@ -11,6 +11,7 @@ import '../../domain/house.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../../domain/wall.dart';
+import 'pet_scale.dart';
 import '../keep_words.dart';
 import '../sfx.dart';
 import 'currency.dart';
@@ -419,6 +420,9 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   }
 
   /// 방 하나만 꽉 차게 보고, 다른 방은 가린다(집 화면·기록 화면). 상점·편집·전체 보기는 집 전체.
+  /// 키우는 펫의 집 화면 크기 배율(종·단계별).
+  double get _ps => housePetScale * petSizeScale(widget.species, widget.stage);
+
   bool get _roomMode => !overview && !widget.edit && widget.onRoomTap == null && widget.camMode == 'room';
   bool get _follow => !overview && !widget.edit && widget.onRoomTap == null && widget.camMode == 'follow';
   bool get _free => !overview && !widget.edit && widget.onRoomTap == null && widget.camMode == 'free';
@@ -709,8 +713,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         if (bed.quarterTurns == 1 && _sideSleepers.contains(key)) {
           // 옆으로 누운 애는 세로 침대에서 그림을 돌려 머리를 위 베개 쪽으로.
           final rig = hasRigFor(widget.species, widget.stage);
-          final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
-          final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
+          final boxPx = (rig ? rigBox : stageBox) * _ps * (rig ? 1 : 1.3);
+          final feetPx = (rig ? rigFeet : _stageFeet) * _ps * (rig ? 1 : 1.3);
           final center = Offset(b.dx, b.dy - ih * 0.52);
           final spin = headRight ? -math.pi / 2 : math.pi / 2;
           pos = center + Offset(_spinShift(boxPx, spin), feetPx - boxPx / 2);
@@ -720,8 +724,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         } else if (upright) {
           // 서 있는 모양으로 자는 애는 머리가 베개 쪽으로 가게 옆으로 눕힌다.
           final rig = hasRigFor(widget.species, widget.stage);
-          final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
-          final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
+          final boxPx = (rig ? rigBox : stageBox) * _ps * (rig ? 1 : 1.3);
+          final feetPx = (rig ? rigFeet : _stageFeet) * _ps * (rig ? 1 : 1.3);
           // 머리는 베개 쪽, 위아래로는 베개 두 개 사이(침대 가운데 높이).
           final px = b.dx - iw / 2 + (bed.flipped ? iw - head.dx : head.dx);
           final center = Offset(px + (bed.flipped ? -1 : 1) * boxPx * 0.22, b.dy - ih / 2);
@@ -734,7 +738,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           final hx = bed.flipped ? iw - head.dx - along : head.dx + along;
           // 위아래로는 베개 두 개 사이(침대 가운데 높이)에 몸 가운데가 오게.
           final rig = hasRigFor(widget.species, widget.stage);
-          final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
+          final boxPx = (rig ? rigBox : stageBox) * _ps * (rig ? 1 : 1.3);
           pos = Offset(b.dx - iw / 2 + hx, b.dy - ih / 2 + boxPx * 20 / 96 + down - 10);
         }
         return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped != headRight, over: bed);
@@ -1241,8 +1245,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     double spin = 0,
   }) {
     final rig = hasRigFor(s, st);
-    final boxPx = (rig ? rigBox : stageBox) * housePetScale * (rig ? 1 : 1.3);
-    final feetPx = (rig ? rigFeet : _stageFeet) * housePetScale * (rig ? 1 : 1.3);
+    final boxPx = (rig ? rigBox : stageBox) * petSizeScale(s, st) * (rig ? 1 : 1.3);
+    final feetPx = (rig ? rigFeet : _stageFeet) * petSizeScale(s, st) * (rig ? 1 : 1.3);
     return Positioned(
       key: key,
       left: feet.dx - boxPx / 2,
@@ -1348,19 +1352,19 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               extras: [
                 if (_frame < _petUntil)
                   Positioned(
-                    left: rigBox * housePetScale * 0.42,
-                    top: rigBox * housePetScale * (0.22 - 0.012 * (14 - (_petUntil - _frame))),
+                    left: rigBox * _ps * 0.42,
+                    top: rigBox * _ps * (0.22 - 0.012 * (14 - (_petUntil - _frame))),
                     child: IgnorePointer(
-                      child: Icon(Icons.favorite, color: const Color(0xFFFF6F91), size: rigBox * housePetScale * 0.16),
+                      child: Icon(Icons.favorite, color: const Color(0xFFFF6F91), size: rigBox * _ps * 0.16),
                     ),
                   ),
                 if (widget.interactive)
                   Positioned(
                     key: const Key('petHit'),
-                    left: rigBox * housePetScale * 0.15,
-                    top: rigBox * housePetScale * 0.25,
-                    width: rigBox * housePetScale * 0.7,
-                    height: rigBox * housePetScale * 0.72,
+                    left: rigBox * _ps * 0.15,
+                    top: rigBox * _ps * 0.25,
+                    width: rigBox * _ps * 0.7,
+                    height: rigBox * _ps * 0.72,
                     child: SizedBox(key: _petHitKey),
                   ),
               ],
@@ -1593,7 +1597,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       );
 
       final petScreen = _toScreen(feet);
-      final petBox = rigBox * housePetScale * z;
+      final petBox = rigBox * _ps * z;
       final bubble = widget.showPet ? _bubbleText(arrivedSpot ?? t) : null;
 
       return SizedBox(

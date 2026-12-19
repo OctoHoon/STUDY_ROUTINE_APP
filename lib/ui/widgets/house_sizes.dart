@@ -2,7 +2,7 @@
 const houseFurnitureSizes = <String, (int, int)>{
   'aquarium': (56, 65),
   'bathtub': (118, 66),
-  'beach_umbrella': (78, 96),
+  'beach_umbrella': (77, 61),
   'beanbag': (56, 51),
   'bed_basket': (96, 78),
   'bed_beach': (111, 67),
@@ -20,7 +20,7 @@ const houseFurnitureSizes = <String, (int, int)>{
   'bookshelf_back': (91, 79),
   'bookshelf_side': (28, 91),
   'cat_tower': (55, 93),
-  'cauldron': (78, 79),
+  'cauldron': (62, 73),
   'chair_back': (32, 38),
   'chair_side': (38, 43),
   'coffee_table': (56, 43),

@@ -106,25 +106,103 @@ class _DecorateScreenState extends State<DecorateScreen> {
       ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(milliseconds: 1600)));
   }
 
-  /// 고른 가구를 그 칸을 눌러 놓을 수 없는 칸들(지은 방 바닥만 따짐).
+  /// 고른 가구와 겹칠 수 없는 칸: 다른 가구가 차지한 칸(러그는 러그끼리만)과 문 앞.
   Set<(int, int)>? _blockedTiles() {
     final id = _selected;
     if (id == null || !c.owns(id) || !hasHouseArt(id)) return null;
-    final cur = c.placementOf(id);
-    final rot = cur?.rot ?? 0;
-    final (w, h) = HousePlacement(itemId: id, x: 0, y: 0, rot: rot).size;
+    final flat = furnitureById(id)!.flat;
     final map = c.houseMap;
-    final out = <(int, int)>{};
-    for (final r in houseRooms) {
-      if (!c.roomOpen(r.id)) continue;
-      for (var x = r.left; x <= r.right; x++) {
-        for (var y = r.floorTop; y <= r.floorBottom; y++) {
-          final p = HousePlacement(itemId: id, x: x - (w - 1) ~/ 2, y: y - (h - 1), rot: rot);
-          if (!map.canPlace(p, ignore: cur)) out.add((x, y));
-        }
+    return {
+      for (final p in c.state.house)
+        if (p.itemId != id && p.item.flat == flat) ...p.tiles,
+      if (!flat)
+        for (final t in map.doorFront)
+          if (houseRooms.any((r) => c.roomOpen(r.id) && r.hasFloor(t.$1, t.$2))) t,
+    };
+  }
+
+  final _stageKey = GlobalKey<HouseStageState>();
+
+  /// 지은 방 벽 어딘가에 [id]를 하나 더 걸 수 있나.
+  bool _anyWallFits(String id) => houseWallSlots.any((s) => c.roomOpen(s.room) && houseCanHang(c.state.wall, c.state.rooms, id, s.id));
+
+  /// 끄는 가구와 손가락이 잡은 칸의 차이(가구 왼쪽 위 기준).
+  (int, int)? _grab;
+
+  /// 이 칸에 놓인 가구(가구 먼저, 키 큰 가구는 그림이 솟은 위 칸도, 없으면 러그).
+  HousePlacement? _furnitureAt(int tx, int ty) {
+    for (final p in c.state.house.reversed) {
+      if (p.tiles.contains((tx, ty)) && !p.item.flat) return p;
+    }
+    for (final p in c.state.house.reversed) {
+      if (p.item.flat) continue;
+      if ([1, 2, 3].any((k) => p.tiles.contains((tx, ty + k)))) return p;
+    }
+    for (final p in c.state.house) {
+      if (p.tiles.contains((tx, ty))) return p;
+    }
+    return null;
+  }
+
+  bool _dragStart(int tx, int ty) {
+    final sel = _selected == null ? null : c.placementOf(_selected!);
+    // 고른 가구를 잡았으면 그 가구, 아니면 손가락 밑 가구를 골라 끈다.
+    HousePlacement? p;
+    if (sel != null && (sel.tiles.contains((tx, ty)) || (!sel.item.flat && [1, 2, 3].any((k) => sel.tiles.contains((tx, ty + k)))))) {
+      p = sel;
+    } else {
+      p = _furnitureAt(tx, ty);
+    }
+    if (p == null) return false;
+    final grabbed = p;
+    _grab = (tx - grabbed.x, ty - grabbed.y);
+    setState(() {
+      _selected = grabbed.itemId;
+      _preview = HousePreview(grabbed, true);
+    });
+    return true;
+  }
+
+  Future<void> _dragTo(int tx, int ty, bool done) async {
+    final id = _selected, g = _grab;
+    final cur = id == null ? null : c.placementOf(id);
+    if (cur == null || g == null) return;
+    final p = cur.copyWith(x: tx - g.$1, y: ty - g.$2);
+    final ok = c.houseMap.canPlace(p, ignore: cur);
+    if (!done) {
+      setState(() => _preview = HousePreview(p, ok));
+      return;
+    }
+    _grab = null;
+    if (ok && (p.x != cur.x || p.y != cur.y)) {
+      await c.place(id!, p.x, p.y);
+      SfxPlayer.play(Sfx.drop);
+    } else if (!ok) {
+      _snack('빨간 칸과 겹쳐서 놓을 수 없어요. 원래 자리로 돌아갔어요.');
+    }
+    if (mounted) setState(() => _preview = null);
+  }
+
+  /// 아직 안 놓은 가구를 고르면 지금 보고 있는 곳에서 가장 가까운 빈자리에 먼저 놓는다(그다음 끌어서 옮긴다).
+  Future<void> _autoPlace(String id) async {
+    if (c.placementOf(id) != null || !hasHouseArt(id)) return;
+    final center = _stageKey.currentState?.viewCenterTile ?? houseRoomById(startRoomId).middle;
+    final map = c.houseMap;
+    final tiles = [
+      for (final r in houseRooms)
+        if (c.roomOpen(r.id))
+          for (var x = r.left; x <= r.right; x++)
+            for (var y = r.floorTop; y <= r.floorBottom; y++) (x, y),
+    ]..sort((a, b) => ((a.$1 - center.$1).abs() + (a.$2 - center.$2).abs()).compareTo((b.$1 - center.$1).abs() + (b.$2 - center.$2).abs()));
+    for (final (x, y) in tiles) {
+      final p = HousePlacement(itemId: id, x: x, y: y);
+      if (map.canPlace(p)) {
+        await c.place(id, x, y);
+        SfxPlayer.play(Sfx.drop);
+        return;
       }
     }
-    return out;
+    _snack('놓을 빈자리가 없어요. 다른 가구를 넣고 다시 해 보세요.');
   }
 
   Future<void> _tapCell(int tx, int ty) async {
@@ -253,7 +331,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (await c.buy(f.id)) {
       SfxPlayer.play(Sfx.buy);
       setState(() => _selected = f.id);
-      _snack('${f.name}을(를) 샀어요! 방의 칸을 눌러 놓아 보세요.');
+      await _autoPlace(f.id);
+      _snack('${f.name}을(를) 샀어요! 끌어서 원하는 자리로 옮겨 보세요.');
     }
   }
 
@@ -278,6 +357,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           ),
           body: Column(children: [
             HouseStage(
+              key: _stageKey,
               heightFactor: 0.8,
               species: st.species!,
               stage: c.stage,
@@ -287,8 +367,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
               edit: true,
               selected: _selected,
               preview: _preview,
-              blockedTiles: _blockedTiles(),
+              // 빨간 칸(다른 가구가 차지한 칸·문 앞)은 끄는 동안만 보여 준다.
+              blockedTiles: _preview != null ? _blockedTiles() : null,
               onTileTap: _tapCell,
+              onItemDragStart: _dragStart,
+              onItemDrag: _dragTo,
               onRoomTap: _buyRoom,
               wideView: _tab == ShopTab.rooms,
               roomPrice: (id) => houseRoomById(id).price,
@@ -298,6 +381,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
               motto: st.goal,
               wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!),
               wallPickId: _wallSel,
+              onWallMove: (from, to) async {
+                if (await c.moveWall(from, to)) {
+                  SfxPlayer.play(Sfx.drop);
+                } else {
+                  _snack('그 칸엔 걸 수 없어요(다른 장식·문과 겹쳐요).');
+                }
+              },
               onWallSlotTap: (slot) async {
                 final id = _wallSel;
                 if (id == null) return;
@@ -317,14 +407,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         ShopTab.theme => '방을 먼저 고르고 벽지·바닥을 골라요',
                         ShopTab.snack => '간식을 누르면 바로 먹여 줘요',
                         ShopTab.egg => '집을 손가락으로 끌어 둘러볼 수 있어요',
-                        _ => '가구를 고른 뒤 집의 칸을 눌러 놓아요',
+                        _ => '가구를 끌어서 옮겨요. 아래에서 고르면 집에 놓여요',
                       },
                           style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
                   : Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(children: [
                         Expanded(
-                          child: Text(selPlaced == null ? '${sel.name}: 놓을 칸을 누르세요' : sel.name,
+                          child: Text(selPlaced == null ? '${sel.name}: 놓을 칸을 누르세요' : '${sel.name} · 끌어서 옮기기',
                               maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                         if (selPlaced != null) ...[
@@ -735,7 +825,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final w = _wallSel == null ? null : wallItemById(_wallSel!);
     if (w == null) {
       return const Center(
-          child: Text('장식을 골라 노란 자리를 눌러 걸어요(다시 누르면 떼요)',
+          child: Text('장식을 골라 초록 칸을 눌러 걸고, 걸린 장식은 끌어서 옮겨요',
               style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
@@ -814,9 +904,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     if (ok != true) return;
                     if (!await c.buyWall(w.id)) return;
                     SfxPlayer.play(Sfx.buy);
-                    _snack('${w.name}을(를) 샀어요! 벽의 노란 자리를 눌러 걸어 보세요.');
+                    _snack('${w.name}을(를) 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.');
                   }
                   setState(() => _wallSel = selected && owned ? null : w.id);
+                  if (_wallSel == w.id && c.wallHungCount(w.id) < c.wallCount(w.id) && !_anyWallFits(w.id)) {
+                    _snack('벽에 빈 칸이 모자라요. 걸린 장식을 끌어서 옮기거나 떼 보세요.');
+                  }
                 },
                 child: Container(
                   decoration: BoxDecoration(
@@ -851,7 +944,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final selected = _selected == f.id;
     return GestureDetector(
       key: Key('item-${f.id}'),
-      onTap: () => owned ? setState(() => _selected = selected ? null : f.id) : _buy(f),
+      onTap: () async {
+        if (!owned) return _buy(f);
+        setState(() => _selected = selected ? null : f.id);
+        if (!selected) await _autoPlace(f.id);
+      },
       child: Container(
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),

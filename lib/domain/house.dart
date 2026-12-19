@@ -234,7 +234,7 @@ const houseFootprints = <String, (int, int)>{
   'bed_wings': (5, 3),
   'hay': (3, 1),
   'veg_basket': (3, 1),
-  'cauldron': (3, 1), // 줄여 그려도(62px) 3칸
+  'cauldron': (3, 1),
   'mirror_gold': (1, 1),
   'beach_umbrella': (3, 1),
   'palm': (2, 1),
@@ -272,7 +272,7 @@ const houseFootprints = <String, (int, int)>{
 };
 
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'cauldron': 0.8};
+const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85};
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);
@@ -624,6 +624,9 @@ class HouseWallSlot {
   final double cx, top;
 }
 
+/// 옆으로 긴 벽 장식(꼬마전구·깃발 줄)의 폭.
+const houseWallWide = <String, double>{'dec_lights': 72, 'dec_bunting': 66};
+
 /// 벽 장식 그림 한 변(집 그림 좌표).
 const houseWallArt = 46.0;
 
@@ -636,7 +639,7 @@ double houseWallWidth(String id) {
   if (w == null) return houseWallArt;
   if (w.motto) return houseMottoSize.width;
   if (id == houseWindowId) return houseWindowSize.width;
-  return houseWallArt;
+  return houseWallWide[id] ?? houseWallArt;
 }
 
 /// [slot]에 [id]를 걸 수 있나: 방 벽 안에 들어가고, 문 통로를 가리지 않고, 다른 장식과 겹치지 않아야 한다.
@@ -677,13 +680,11 @@ final List<HouseWallSlot> houseWallSlots = () {
         for (final t in d.tiles)
           if (t.$2 >= r.y && t.$2 < r.floorTop && t.$1 >= r.left && t.$1 <= r.right) t.$1,
     };
-    final cols = houseWindowCols(r);
-    for (var k = r.left + 1; k <= r.right - 1; k++) {
-      if (cols.any((c) => (c - k).abs() < 2)) continue;
-      if (doorCols.any((c) => (c - k).abs() < 2)) continue;
-      cols.add(k);
-    }
-    cols.sort();
+    // 벽 한 칸마다 자리(12-19 칸 형식). 겹침·문 통로는 houseCanHang 이 막는다.
+    final cols = <int>[
+      for (var k = r.left + 1; k <= r.right - 1; k++)
+        if (!doorCols.contains(k)) k,
+    ];
     for (final k in cols) {
       out.add(HouseWallSlot('h${r.id}-$k', r.id, k * houseTile + houseTile / 2, r.y * houseTile + 16));
     }

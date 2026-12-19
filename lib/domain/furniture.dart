@@ -142,7 +142,7 @@ const furnitureCatalog = <FurnitureItem>[
   // 해변 테마
   FurnitureItem(id: 'desk_beach', name: '바닷가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'beach'),
   FurnitureItem(id: 'bed_beach', name: '줄무늬 침대', role: FurnitureRole.bed, price: 800, w: 2, h: 2, theme: 'beach'),
-  FurnitureItem(id: 'beach_umbrella', name: '파라솔과 수건', role: FurnitureRole.decor, price: 350, w: 1, h: 1, theme: 'beach'),
+  FurnitureItem(id: 'beach_umbrella', name: '줄무늬 선베드', role: FurnitureRole.decor, price: 350, w: 1, h: 1, theme: 'beach'),
   FurnitureItem(id: 'palm', name: '야자수 화분', role: FurnitureRole.decor, price: 300, w: 1, h: 1, theme: 'beach'),
   // 인어 왕국 테마
   FurnitureItem(id: 'desk_coral', name: '산호 책상', role: FurnitureRole.study, price: 650, w: 1, h: 2, theme: 'mermaid'),

@@ -1050,6 +1050,19 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  /// 걸린 장식 하나를 다른 벽 칸으로 옮긴다(끌어서 옮기기).
+  Future<bool> moveWall(String from, String to) async {
+    final id = state.wall[from];
+    if (id == null || from == to) return false;
+    final rest = {for (final e in state.wall.entries) if (e.key != from) e.key: e.value};
+    if (!houseCanHang(rest, state.rooms, id, to)) return false;
+    state.wall
+      ..remove(from)
+      ..[to] = id;
+    await _commit();
+    return true;
+  }
+
   Future<void> takeDownWall(String id) async {
     state.wall.removeWhere((_, v) => v == id);
     await _commit();

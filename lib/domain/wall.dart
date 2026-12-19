@@ -38,7 +38,9 @@ const wallCatalog = <WallItem>[
   WallItem(id: 'dec_frame', name: '언덕 그림 액자', price: 200),
   WallItem(id: 'dec_clock', name: '나무 벽시계', price: 250),
   WallItem(id: 'dec_shelf', name: '작은 벽 선반', price: 300),
-  WallItem(id: 'dec_lights', name: '별 꼬마전구', price: 250),
+  WallItem(id: 'dec_lights', name: '별 꼬마전구 줄', price: 250),
+  WallItem(id: 'dec_bunting', name: '알록달록 깃발 줄', price: 200),
+  WallItem(id: 'dec_planter', name: '덩굴 벽 화분', price: 300),
   WallItem(id: 'dec_wreath', name: '열매 리스', price: 200),
   WallItem(id: 'dec_mirror', name: '금테 거울', price: 400),
 ];

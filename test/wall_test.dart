@@ -27,8 +27,10 @@ void main() {
     c.state.seeds = 1000;
     expect(await c.buyWall('win_farm'), isTrue);
     expect(c.state.seeds, 500);
-    final mine = houseWallSlots.where((s) => s.room == startRoomId).toList();
-    expect(mine.length, greaterThanOrEqualTo(3));
+    // 벽은 한 칸마다 자리가 있다(12-19). 창문 폭이 두 칸이라 세 칸씩 띄워 쓴다.
+    final all = houseWallSlots.where((s) => s.room == startRoomId && s.id != mottoSlotId).toList();
+    final mine = [all[0], all[3], all[6]];
+    expect(all.length, greaterThanOrEqualTo(12));
     await c.hangWall('win_farm', mine[0].id);
     expect(c.wallSlotOf('win_farm'), mine[0].id);
     await c.hangWall('win_farm', mine[1].id);
@@ -51,6 +53,12 @@ void main() {
     await c.hangWall('win_farm', mine[2].id);
     expect(c.wallHungCount('win_farm'), 1);
     expect(AppState.fromJsonString(c.state.toJsonString()).wallOwned['win_farm'], 2);
+    // 끌어서 옮기기: 붙은 칸(겹침)은 안 되고, 떨어진 칸은 된다.
+    final at = c.wallSlotOf('win_farm')!;
+    final i = all.indexWhere((x) => x.id == at);
+    expect(await c.moveWall(at, all[i == 0 ? 1 : i - 1].id), isTrue); // 한 칸 옆(혼자면 된다)
+    final at2 = c.wallSlotOf('win_farm')!;
+    expect(await c.moveWall(at2, mottoSlotId), isTrue);
     await c.takeDownWall('win_farm');
     expect(c.state.wall, isEmpty);
     await c.hangWall('dec_clock', mine[0].id); // 안 산 건 못 건다

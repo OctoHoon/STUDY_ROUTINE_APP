@@ -163,7 +163,19 @@ class HouseStage extends StatefulWidget {
     this.wideView = false,
     this.camMode = 'room',
     this.onCamMode,
+    this.onItemDragStart,
+    this.onItemDrag,
+    this.onWallMove,
   });
+
+  /// 벽 장식을 끌어서 다른 칸으로 옮겼을 때(자리 id → 자리 id).
+  final void Function(String from, String to)? onWallMove;
+
+  /// 꾸미기: 이 칸을 눌러 끌기 시작하면 가구를 끈다(true를 돌려주면 화면 대신 가구가 움직인다).
+  final bool Function(int tx, int ty)? onItemDragStart;
+
+  /// 꾸미기: 끄는 동안 손가락 밑 칸(done이면 손을 뗀 것).
+  final void Function(int tx, int ty, bool done)? onItemDrag;
 
   /// 시점: room(방 하나씩)·follow(펫 따라가기)·free(손가락으로 둘러보기).
   final String camMode;
@@ -271,6 +283,19 @@ class HouseStageState extends State<HouseStage> {
 
 
   Offset? _cam; // 화면 가운데가 보는 집 좌표
+
+  /// 꾸미기에서 가구를 끄는 중.
+  bool _itemDragging = false;
+
+  /// 끄는 벽 장식(걸려 있던 자리)과 손가락 밑 벽 칸.
+  String? _wallDragFrom, _wallDragTo;
+  (int, int)? _itemDragTile;
+
+  /// 지금 화면 가운데가 보는 칸(새 가구를 처음 놓을 때 쓴다).
+  (int, int) get viewCenterTile {
+    final c = _cam ?? _camWant();
+    return (c.dx ~/ houseTile, c.dy ~/ houseTile);
+  }
   Offset? _editCenter;
 
   final List<_BuddyState> _buddies = [];
@@ -1278,7 +1303,8 @@ class HouseStageState extends State<HouseStage> {
         for (final p in items)
           if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.itemId)),
         // 가구는 늘 불투명. 펫이 뒤로 지나가면 그냥 가려진다(그 칸에 오래 멈춰 서지는 않음).
-        for (final p in items) (p.depth, _furniture(p)),
+        // 벽 장식을 거는 동안은 가구를 옅게 해서 뒤에 가린 벽이 보이게 한다.
+        for (final p in items) (p.depth, _furniture(p, opacity: widget.wallPick ? 0.4 : 1)),
         for (final b in _buddies)
           (
             b.walker.pos.dy,
@@ -1341,7 +1367,7 @@ class HouseStageState extends State<HouseStage> {
                     top: ty * houseTile + 1.0,
                     width: houseTile - 2.0,
                     height: houseTile - 2.0,
-                    child: const DecoratedBox(decoration: BoxDecoration(color: Color(0x80E5483A))),
+                    child: const DecoratedBox(decoration: BoxDecoration(color: Color(0x55E5483A))),
                   ),
               ]),
             ),
@@ -1446,9 +1472,9 @@ class HouseStageState extends State<HouseStage> {
               else
                 Positioned(
                   key: Key('wallHung-${e.key}'),
-                  left: slot.cx - houseWallArt / 2,
+                  left: slot.cx - houseWallWidth(item.id) / 2,
                   top: slot.top,
-                  width: houseWallArt,
+                  width: houseWallWidth(item.id),
                   height: houseWallArt,
                   child: IgnorePointer(
                     child: Image.asset(item.asset, fit: BoxFit.contain, filterQuality: FilterQuality.none),
@@ -1469,31 +1495,71 @@ class HouseStageState extends State<HouseStage> {
                 child: CustomPaint(
                   painter: _GridPainter(
                     open: widget.rooms,
-                    mark: pv?.placement.tiles.toList() ?? const [],
-                    ok: pv?.ok ?? true,
+                    // 끄는 중이면 그 자리, 아니면 고른 가구가 차지한 칸.
+                    mark: pv?.placement.tiles.toList() ??
+                        [for (final p in widget.placements) if (p.itemId == widget.selected) ...p.tiles],
+                    blocked: widget.blockedTiles ?? const {},
                   ),
                 ),
               ),
             ),
           for (final l in layers) l.$2,
+          // 벽 장식 걸기: 벽을 한 칸씩 나눠 보여 주고, 고른 장식이 걸리는 칸만 초록으로(누르면 건다).
           if (widget.wallPick)
             for (final slot in houseWallSlots)
-              if (widget.rooms.contains(slot.room) && _wallSlotFits(slot.id))
+              if (widget.rooms.contains(slot.room) && slot.id != mottoSlotId)
+                if (houseRoomById(slot.room) case final r)
+                  if (_wallSlotFits(slot.id) && _wallDragFrom == null)
+                    Positioned(
+                      key: Key('wallSlot-${slot.id}'),
+                      left: slot.cx - houseTile / 2 + 1,
+                      top: r.y * houseTile + 15,
+                      width: houseTile - 2,
+                      height: (r.floorTop - r.y) * houseTile - 17,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => widget.onWallSlotTap?.call(slot.id),
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Color(0x447BC47F),
+                            border: Border.fromBorderSide(BorderSide(color: Color(0xCC5FAE63), width: 1.5)),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Positioned(
+                      left: slot.cx - houseTile / 2 + 1,
+                      top: r.y * houseTile + 15,
+                      width: houseTile - 2,
+                      height: (r.floorTop - r.y) * houseTile - 17,
+                      child: const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(border: Border.fromBorderSide(BorderSide(color: Color(0x55FFFFFF), width: 1))),
+                        ),
+                      ),
+                    ),
+          // 벽 장식을 끄는 중: 놓일 자리에 미리 보기(걸 수 있으면 초록, 없으면 빨강 테두리).
+          if ((_wallDragFrom, _wallDragTo) case (final from?, final to?))
+            if ((houseWallSlotById(to), widget.wall[from]) case (final s?, final id?))
+              if (houseWallWidth(id) case final ww)
                 Positioned(
-                  key: Key('wallSlot-${slot.id}'),
-                  left: slot.cx - _pickW / 2,
-                  top: slot.top,
-                  width: _pickW,
-                  height: houseWallArt,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => widget.onWallSlotTap?.call(slot.id),
+                  key: const Key('wallDragGhost'),
+                  left: s.cx - ww / 2,
+                  top: s.top,
+                  width: ww,
+                  height: wallItemById(id)!.motto ? houseMottoSize.height : houseWallArt,
+                  child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0x33FFD54F),
-                        border: Border.all(color: const Color(0xFFFFC21A), width: 3),
-                        borderRadius: BorderRadius.circular(8),
+                        color: (houseCanHang({for (final e in widget.wall.entries) if (e.key != from) e.key: e.value}, widget.rooms, id, to)
+                                ? const Color(0xFF7BC47F)
+                                : const Color(0xFFE85D5D))
+                            .withValues(alpha: 0.45),
+                        border: Border.all(color: Colors.white, width: 2),
+                        borderRadius: BorderRadius.circular(4),
                       ),
+                      child: Opacity(opacity: 0.8, child: Image.asset(wallItemById(id)!.asset, fit: BoxFit.contain, filterQuality: FilterQuality.none)),
                     ),
                   ),
                 ),
@@ -1526,7 +1592,88 @@ class HouseStageState extends State<HouseStage> {
                   final w = _toWorld(d.localPosition);
                   widget.onTileTap!(w.dx ~/ houseTile, w.dy ~/ houseTile);
                 },
+          onScaleStart: (d) {
+            _itemDragging = false;
+            _wallDragFrom = null;
+            if (d.pointerCount == 1 && widget.wallPick && widget.onWallMove != null) {
+              final w = _toWorld(d.localFocalPoint);
+              for (final e in widget.wall.entries) {
+                if (e.value != widget.wallPickId) continue;
+                final s = houseWallSlotById(e.key);
+                if (s == null) continue;
+                final hw = houseWallWidth(e.value) / 2;
+                if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + houseMottoSize.height).contains(w)) {
+                  setState(() {
+                    _wallDragFrom = e.key;
+                    _wallDragTo = e.key;
+                  });
+                  return;
+                }
+              }
+            }
+            if (d.pointerCount == 1 && widget.edit && !overview && widget.onItemDragStart != null) {
+              final w = _toWorld(d.localFocalPoint);
+              _itemDragging = widget.onItemDragStart!(w.dx ~/ houseTile, w.dy ~/ houseTile);
+              _itemDragTile = (w.dx ~/ houseTile, w.dy ~/ houseTile);
+            }
+          },
+          onScaleEnd: (d) {
+            if (_wallDragFrom case final from?) {
+              final to = _wallDragTo;
+              setState(() {
+                _wallDragFrom = null;
+                _wallDragTo = null;
+              });
+              if (to != null && to != from) widget.onWallMove?.call(from, to);
+              return;
+            }
+            if (_itemDragging) {
+              _itemDragging = false;
+              final t = _itemDragTile;
+              if (t != null) widget.onItemDrag?.call(t.$1, t.$2, true);
+            }
+          },
           onScaleUpdate: (d) {
+            if (_wallDragFrom != null) {
+              final w = _toWorld(d.localFocalPoint);
+              HouseWallSlot? best;
+              var bd = double.infinity;
+              for (final s in houseWallSlots) {
+                if (!widget.rooms.contains(s.room) || s.id == mottoSlotId) continue;
+                final r = houseRoomById(s.room);
+                if (w.dy < r.y * houseTile - houseTile * 2 || w.dy > r.floorTop * houseTile + houseTile * 2) continue;
+                final dd = (s.cx - w.dx).abs() + (w.dy - s.top).abs() * 0.2;
+                if (dd < bd) {
+                  bd = dd;
+                  best = s;
+                }
+              }
+              if (best != null && best.id != _wallDragTo) setState(() => _wallDragTo = best!.id);
+              return;
+            }
+            if (_itemDragging) {
+              final w = _toWorld(d.localFocalPoint);
+              final t = (w.dx ~/ houseTile, w.dy ~/ houseTile);
+              if (t != _itemDragTile) {
+                _itemDragTile = t;
+                widget.onItemDrag?.call(t.$1, t.$2, false);
+              }
+              // 화면 가장자리로 끌면 그쪽으로 둘러본다.
+              final edge = d.localFocalPoint;
+              var dx = 0.0, dy = 0.0;
+              if (edge.dx < 30) dx = -6;
+              if (edge.dx > vw - 30) dx = 6;
+              if (edge.dy < 30) dy = -6;
+              if (edge.dy > vh - 30) dy = 6;
+              if (dx != 0 || dy != 0) {
+                setState(() {
+                  final c = _camClamped() + Offset(dx, dy) / z;
+                  _editCenter = c;
+                  _cam = c;
+                });
+              }
+              return;
+            }
             if (d.pointerCount >= 2 && !widget.edit) {
               // 확대·축소는 아래 Listener(_onPinch*)가 맡는다.
             } else if (d.pointerCount >= 2) {
@@ -1735,10 +1882,12 @@ class _DashedBox extends CustomPainter {
 const _wideRoom = 16;
 
 class _GridPainter extends CustomPainter {
-  _GridPainter({required this.open, required this.mark, required this.ok});
+  _GridPainter({required this.open, required this.mark, required this.blocked});
   final Set<int> open;
   final List<(int, int)> mark;
-  final bool ok;
+
+  /// 다른 가구가 차지했거나 문 앞이라 못 쓰는 칸(표시한 칸 중 여기 든 칸은 빨갛게).
+  final Set<(int, int)> blocked;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1755,14 +1904,22 @@ class _GridPainter extends CustomPainter {
         }
       }
     }
-    final fill = Paint()..color = (ok ? const Color(0xFF7BC47F) : const Color(0xFFE85D5D)).withValues(alpha: 0.5);
+    final good = Paint()..color = const Color(0xFF7BC47F).withValues(alpha: 0.55);
+    final bad = Paint()..color = const Color(0xFFE85D5D).withValues(alpha: 0.7);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = Colors.white.withValues(alpha: 0.9);
     for (final (x, y) in mark) {
-      canvas.drawRect(Rect.fromLTWH(x * houseTile, y * houseTile, houseTile, houseTile), fill);
+      final floor = houseRooms.any((r) => open.contains(r.id) && r.hasFloor(x, y));
+      final r = Rect.fromLTWH(x * houseTile, y * houseTile, houseTile, houseTile);
+      canvas.drawRect(r, !floor || blocked.contains((x, y)) ? bad : good);
+      canvas.drawRect(r.deflate(1), edge);
     }
   }
 
   @override
-  bool shouldRepaint(_GridPainter o) => o.ok != ok || o.mark.toString() != mark.toString() || o.open.length != open.length;
+  bool shouldRepaint(_GridPainter o) => o.mark.toString() != mark.toString() || o.open.length != open.length || o.blocked.length != blocked.length;
 }
 
 /// 바깥 화면: 집 겉모습(지은 방만큼 넓어짐)과 마당. 펫과 친구들이 마당을 거닐고, 현관문을 누르면 들어간다.
@@ -2057,13 +2214,13 @@ class _FurnitureFx extends CustomPainter {
         // 초록 거품이 보글보글 올라와 톡 터진다.
         for (var i = 0; i < 4; i++) {
           final l = _life(i, 22);
-          final x = 22.0 + i * 11 + 2 * math.sin((t + i * 5) * 0.4);
-          final y = 14 - l * 30;
+          final x = 14.0 + i * 10 + 2 * math.sin((t + i * 5) * 0.4);
+          final y = 10 - l * 30;
           final s = l > 0.85 ? 4.0 : (l < 0.15 ? 2.0 : 3.0);
           _dot(c, x, y, s, Color.fromRGBO(140, 255, 120, l > 0.85 ? 0.4 : 0.95));
           _dot(c, x + 1, y, 1, const Color(0xFFE8FFD8));
         }
-        _glow(c, const Offset(39, 16), 26, Color.fromRGBO(110, 255, 90, 0.22 + 0.06 * math.sin(t * 0.3)));
+        _glow(c, const Offset(31, 12), 24, Color.fromRGBO(110, 255, 90, 0.22 + 0.06 * math.sin(t * 0.3)));
       case 'record':
         // 레코드가 돌며 음표가 둥실.
         final a = t * 0.6;
@@ -2153,7 +2310,7 @@ class _FurnitureFx extends CustomPainter {
 
   /// 효과 좌표를 잡은 원본 그림 크기.
   Size get _base => switch (id) {
-        'cauldron' => const Size(78, 79),
+        'cauldron' => const Size(62, 73),
         'record' => const Size(50, 74),
         'lamp' => const Size(40, 114),
         'treasure' => const Size(69, 72),

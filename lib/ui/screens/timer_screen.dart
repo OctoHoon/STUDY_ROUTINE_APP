@@ -105,6 +105,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 placements: c.state.house,
                 rooms: c.state.rooms,
                 roomThemes: c.state.roomThemes,
+                roomFloors: c.state.roomFloors,
                 wall: c.state.wall,
                 motto: c.state.goal,
                 buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],

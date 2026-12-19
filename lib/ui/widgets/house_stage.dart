@@ -153,6 +153,7 @@ class HouseStage extends StatefulWidget {
     this.onRoomTap,
     this.roomPrice,
     this.roomThemes = const {},
+    this.roomFloors = const {},
     this.skyClock,
     this.focusTile,
     this.entrance = false,
@@ -224,6 +225,9 @@ class HouseStage extends StatefulWidget {
 
   /// 방 id → 테마 id(없으면 기본 벽지·바닥).
   final Map<int, String> roomThemes;
+
+  /// 방 id → 바닥 id(없으면 기본). 벽지(roomThemes)와 따로 바른다.
+  final Map<int, String> roomFloors;
   final DateTime Function()? skyClock;
 
   /// 꾸미기에서 처음 보여 줄 칸.
@@ -922,6 +926,56 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   Rect _roomHoleWorld(HouseRoom r) => Rect.fromLTRB(r.rect.left - houseTile * 0.6, r.rect.top - houseTile * 0.6,
       r.rect.right + houseTile * 0.6, r.rect.bottom + houseTile * (r.id == startRoomId ? 1.5 : 0.8));
 
+  /// 집 그림 [asset]의 [src] 위치에서 [dst] 크기만큼 잘라 [dst]에 깐다.
+  Widget _sample(Rect dst, Offset src, String asset, {Key? key}) {
+    final hw = houseCols * houseTile, hh = houseRows * houseTile;
+    return Positioned.fromRect(
+      key: key,
+      rect: dst,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: hw,
+          maxWidth: hw,
+          minHeight: hh,
+          maxHeight: hh,
+          child: Transform.translate(
+            offset: Offset(-src.dx, -src.dy),
+            child: Image.asset(asset, width: hw, height: hh, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 방 바닥 그림(기본 바닥이면 지금 집 그림, 아니면 바닥 그림).
+  String _floorAsset(int roomId) {
+    final fl = houseRoomById(roomId).themeable ? widget.roomFloors[roomId] : null;
+    return fl == null || fl == 'basic' ? houseAssetFor(widget.rooms) : houseThemeAsset(fl);
+  }
+
+  List<Widget> _doorFloor(HouseDoor d) {
+    final r = _doorRect(d);
+    final ra = houseRoomById(d.a), rb = houseRoomById(d.b);
+    const t = houseTile;
+    if (r.width <= t + 0.5) {
+      // 옆문(세로 한 칸): 왼쪽 반은 왼쪽 방, 오른쪽 반은 오른쪽 방 바닥.
+      final left = ra.rect.center.dx < rb.rect.center.dx ? ra : rb;
+      final right = identical(left, ra) ? rb : ra;
+      return [
+        _sample(Rect.fromLTWH(r.left, r.top, t / 2, r.height), Offset(r.left - t, r.top), _floorAsset(left.id)),
+        _sample(Rect.fromLTWH(r.left + t / 2, r.top, t / 2, r.height), Offset(r.left + t, r.top), _floorAsset(right.id)),
+        Positioned.fromRect(rect: r, child: const CustomPaint(painter: _DoorSill(across: true))),
+      ];
+    }
+    // 위층으로 가는 통로: 위층 방 바닥이 이어지고, 아래 방과 만나는 곳에 문턱.
+    final up = ra.rect.top < rb.rect.top ? ra : rb;
+    return [
+      _sample(r, Offset(r.left, r.top - r.height), _floorAsset(up.id)),
+      Positioned.fromRect(rect: r, child: const CustomPaint(painter: _DoorSill(across: false))),
+    ];
+  }
+
   Rect _doorRect(HouseDoor d) {
     final xs = d.tiles.map((t) => t.$1), ys = d.tiles.map((t) => t.$2);
     return Rect.fromLTRB(xs.reduce(math.min) * houseTile, ys.reduce(math.min) * houseTile, (xs.reduce(math.max) + 1) * houseTile,
@@ -1176,6 +1230,12 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final a = 0.035 * math.sin(t * 0.22);
       img = Transform(alignment: Alignment.bottomCenter, transform: Matrix4.skewX(a), child: img);
     }
+    final rock = houseRockItems[id];
+    if (rock != null) {
+      // 흔들의자는 바닥 가운데, 풍선은 끈 끝(아래), 해먹은 가운데를 축으로 천천히 흔들린다.
+      final a = rock * math.sin(t * (id == 'balloons' ? 0.14 : 0.2));
+      img = Transform.rotate(angle: a, alignment: id == 'hammock' ? Alignment.center : Alignment.bottomCenter, child: img);
+    }
     if (id == 'sky_island') img = Transform.translate(offset: Offset(0, 2.0 * math.sin(t * 0.18)), child: img);
     if (!houseFxItems.contains(id)) return img;
     return SizedBox(
@@ -1400,47 +1460,20 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           Positioned.fill(
             child: Image.asset(houseAssetFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none),
           ),
+          // 벽지(벽 띠)와 바닥은 방마다 따로 바른다.
           for (final r in houseRooms)
-            if (widget.roomThemes[r.id] case final th? when th != 'basic' && r.themeable)
-              Positioned.fromRect(
-                key: Key('roomTheme-${r.id}-$th'),
-                rect: r.rect,
-                child: ClipRect(
-                  child: OverflowBox(
-                    alignment: Alignment.topLeft,
-                    minWidth: houseW,
-                    maxWidth: houseW,
-                    minHeight: houseH,
-                    maxHeight: houseH,
-                    child: Transform.translate(
-                      offset: Offset(-r.rect.left, -r.rect.top),
-                      child: Image.asset(houseThemeAsset(th), width: houseW, height: houseH, fit: BoxFit.fill, filterQuality: FilterQuality.none),
-                    ),
-                  ),
-                ),
-              ),
-          // 테마 벽지를 뚫고 지나가는 문(위층 방으로 가는 통로)은 같은 테마의 바닥으로 잇는다.
-          for (final r in houseRooms)
-            if (widget.roomThemes[r.id] case final th? when th != 'basic' && r.themeable && widget.rooms.contains(r.id))
-              for (final d in houseDoors)
-                if (d.a != d.b && widget.rooms.contains(d.a) && widget.rooms.contains(d.b))
-                  if (_doorRect(d).intersect(r.rect) case final dr when dr.width > 0 && dr.height > 0)
-                    Positioned.fromRect(
-                      rect: dr,
-                      child: ClipRect(
-                        child: OverflowBox(
-                          alignment: Alignment.topLeft,
-                          minWidth: houseW,
-                          maxWidth: houseW,
-                          minHeight: houseH,
-                          maxHeight: houseH,
-                          child: Transform.translate(
-                            offset: Offset(-dr.left, -dr.top - 3 * houseTile),
-                            child: Image.asset(houseThemeAsset(th), width: houseW, height: houseH, fit: BoxFit.fill, filterQuality: FilterQuality.none),
-                          ),
-                        ),
-                      ),
-                    ),
+            if (r.themeable) ...[
+              if (widget.roomThemes[r.id] case final th? when th != 'basic')
+                _sample(Rect.fromLTWH(r.rect.left, r.rect.top, r.rect.width, houseWallRows * houseTile), r.rect.topLeft, houseThemeAsset(th),
+                    key: Key('roomTheme-${r.id}-$th')),
+              if (widget.roomFloors[r.id] case final fl? when fl != 'basic')
+                _sample(Rect.fromLTRB(r.rect.left, r.rect.top + houseWallRows * houseTile, r.rect.right, r.rect.bottom),
+                    Offset(r.rect.left, r.rect.top + houseWallRows * houseTile), houseThemeAsset(fl),
+                    key: Key('roomFloor-${r.id}-$fl')),
+            ],
+          // 방 사이 문 바닥: 옆문은 반씩 양쪽 방 바닥, 위층 통로는 위층 방 바닥, 만나는 곳에 문턱.
+          for (final d in houseDoors)
+            if (d.a != d.b && widget.rooms.contains(d.a) && widget.rooms.contains(d.b)) ..._doorFloor(d),
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
@@ -2194,7 +2227,10 @@ class _RoomMask extends CustomPainter {
 const houseSwayItems = {'plant', 'monstera', 'palm', 'sunflower', 'tomato', 'flower_shelf', 'mushrooms'};
 
 /// 따로 그리는 움직임이 있는 가구.
-const houseFxItems = {'cauldron', 'record', 'lamp', 'treasure', 'mushrooms', 'sky_island', 'aquarium', 'fireplace', 'grandfather_clock', 'piano'};
+const houseFxItems = {'cauldron', 'record', 'lamp', 'treasure', 'mushrooms', 'sky_island', 'aquarium', 'fireplace', 'grandfather_clock', 'piano', 'lava_lamp', 'moon_lamp', 'shower', 'fountain', 'bread_oven', 'carousel_box'};
+
+/// 바닥을 축으로 앞뒤로 흔들리는 가구(흔들의자·해먹·풍선).
+const houseRockItems = {'rocking_chair': 0.05, 'hammock': 0.035, 'balloons': 0.06};
 
 /// 가구 위에 얹는 작은 움직임(도트 느낌으로 네모 점만 쓴다). 좌표는 그림 원본 크기 비율.
 const _clockGlass = Color(0xFF292330);
@@ -2312,6 +2348,86 @@ class _FurnitureFx extends CustomPainter {
           _dot(c, x, y, 3, col);
           c.drawRect(Rect.fromLTWH(x + 2, y - 6, 1, 6), Paint()..color = col);
         }
+      case 'lava_lamp':
+        // 유리 안 분홍 방울이 천천히 오르내리고, 밤엔 은은하게 빛난다.
+        for (var i = 0; i < 3; i++) {
+          final l = (math.sin((t + i * 23) * 0.07) + 1) / 2;
+          final x = 10.0 + i * 5 + 2 * math.sin((t + i * 11) * 0.05);
+          final y = 30 - l * 22;
+          c.drawCircle(Offset(x, y), 2.5 + (i % 2), Paint()..color = const Color(0xFFFF4FA8));
+          _dot(c, x - 1, y - 2, 1, const Color(0xFFFFB8DC));
+        }
+        _glow(c, const Offset(16, 20), night ? 30 : 16, Color.fromRGBO(255, 90, 180, night ? 0.45 : 0.18));
+      case 'moon_lamp':
+        if (night) {
+          _glow(c, const Offset(17, 16), 34 + 2 * math.sin(t * 0.15), const Color(0x77FFE28A));
+        } else {
+          _glow(c, const Offset(17, 16), 14, const Color(0x22FFE28A));
+        }
+        // 달 위에 작은 반짝임이 가끔.
+        final k = t % 40;
+        if (k < 6) {
+          final r = k < 3 ? k + 1.0 : 6.0 - k;
+          final p = Paint()..color = const Color(0xFFFFFBE0);
+          c.drawRect(Rect.fromLTWH(24 - r, 9, r * 2 + 1, 1), p);
+          c.drawRect(Rect.fromLTWH(24, 9 - r, 1, r * 2 + 1), p);
+        }
+      case 'shower':
+        // 물이 틀어졌다 잠겼다 한다: 물줄기 방울과 김.
+        final on = (t % 160) < 100;
+        if (on) {
+          for (var i = 0; i < 6; i++) {
+            final l = _life(i, 9);
+            final x = 15.0 + (i % 3) * 3 + (i ~/ 3) * 1.5;
+            _dot(c, x, 21 + l * 44, 1, Color.fromRGBO(220, 245, 255, 0.95 - l * 0.4));
+          }
+          for (var i = 0; i < 3; i++) {
+            final l = _life(i, 40);
+            c.drawCircle(Offset(20.0 + i * 8 + 4 * math.sin((t + i * 7) * 0.1), 50 - l * 34), 4 + l * 4,
+                Paint()..color = Color.fromRGBO(255, 255, 255, 0.25 * (1 - l)));
+          }
+        }
+      case 'fountain':
+        // 꼭대기에서 물방울이 퐁퐁 떨어지고 물그릇에 물결이 반짝인다.
+        for (var i = 0; i < 4; i++) {
+          final l = _life(i, 14);
+          final side = i.isEven ? -1.0 : 1.0;
+          final x = 20 + side * l * 10;
+          final y = 9 - 8 * l + 26 * l * l;
+          _dot(c, x, y, 1, Color.fromRGBO(200, 240, 255, 1 - l * 0.5));
+        }
+        for (var i = 0; i < 2; i++) {
+          final k = (t + i * 13) % 26;
+          if (k > 8) continue;
+          final x = 10.0 + ((i * 17 + (t ~/ 26) * 7) % 20), y = 26.0 + ((i * 3 + (t ~/ 26)) % 4);
+          c.drawRect(Rect.fromLTWH(x, y, 3, 1), Paint()..color = const Color(0xCCFFFFFF));
+        }
+      case 'bread_oven':
+        // 화덕 불이 일렁이고, 빵 위로 따끈한 김이 오른다.
+        _glow(c, const Offset(22, 50), (night ? 22 : 14) + 3 * math.sin(t * 0.7), Color.fromRGBO(255, 150, 60, night ? 0.5 : 0.3));
+        for (var i = 0; i < 3; i++) {
+          final l = _life(i, 10);
+          _dot(c, 18.0 + i * 4 + 2 * math.sin((t + i * 3) * 0.9), 52 - l * 8, 1, Color.fromRGBO(255, 220, 110, 1 - l));
+        }
+        for (var i = 0; i < 2; i++) {
+          final l = _life(i, 46);
+          final x = 16.0 + i * 16 + 3 * math.sin((t + i * 10) * 0.12);
+          c.drawRect(Rect.fromLTWH(x, 6 - l * 16, 2, 4), Paint()..color = Color.fromRGBO(255, 255, 255, 0.55 * (1 - l)));
+        }
+      case 'carousel_box':
+        // 오르골이 돌며 음표가 둥실, 지붕 불빛이 차례로 반짝인다.
+        for (var i = 0; i < 2; i++) {
+          final l = _life(i, 32);
+          final x = 12.0 + i * 14 + 4 * math.sin((t + i * 9) * 0.2);
+          final y = 4 - l * 22;
+          final col = Color.fromRGBO(70, 50, 120, (1 - l) * 0.85);
+          _dot(c, x, y, 3, col);
+          c.drawRect(Rect.fromLTWH(x + 2, y - 6, 1, 6), Paint()..color = col);
+        }
+        for (var i = 0; i < 5; i++) {
+          if ((t ~/ 4 + i) % 5 != 0) continue;
+          _dot(c, 4.0 + i * 7.5, 21, 2, const Color(0xFFFFF4A0));
+        }
     }
     c.restore();
   }
@@ -2328,9 +2444,51 @@ class _FurnitureFx extends CustomPainter {
         'grandfather_clock' => const Size(47, 107),
         'aquarium' => const Size(54, 58),
         'piano' => const Size(90, 85),
+        'lava_lamp' => const Size(32, 64),
+        'moon_lamp' => const Size(34, 45),
+        'shower' => const Size(52, 77),
+        'fountain' => const Size(41, 50),
+        'bread_oven' => const Size(49, 61),
+        'carousel_box' => const Size(39, 48),
         _ => Size(w, h),
       };
 
   @override
   bool shouldRepaint(_FurnitureFx o) => o.t != t || o.night != night || o.w != w || o.h != h;
+}
+
+/// 문 바닥 위 그림자와 문턱. [across]면 옆문(가운데 세로 문턱), 아니면 위층 통로(양옆 그림자, 아래 문턱).
+class _DoorSill extends CustomPainter {
+  const _DoorSill({required this.across});
+  final bool across;
+
+  @override
+  void paint(Canvas c, Size s) {
+    const wood = Color(0xFFC08A55), dark = Color(0xFF5E3826), lite = Color(0xFFE2B07A);
+    if (across) {
+      final x = (s.width / 2 - 2).roundToDouble();
+      c.drawRect(Rect.fromLTWH(x - 1, 0, 6, s.height), Paint()..color = dark);
+      c.drawRect(Rect.fromLTWH(x, 0, 4, s.height), Paint()..color = wood);
+      c.drawRect(Rect.fromLTWH(x, 0, 1, s.height), Paint()..color = lite);
+      return;
+    }
+    // 통로 양옆 벽 그림자, 위쪽(멀리)은 조금 어둡게.
+    for (final (x0, dir) in [(0.0, 1.0), (s.width, -1.0)]) {
+      final r = Rect.fromLTWH(dir > 0 ? x0 : x0 - 6, 0, 6, s.height);
+      c.drawRect(r, Paint()..shader = LinearGradient(
+          begin: dir > 0 ? Alignment.centerLeft : Alignment.centerRight,
+          end: dir > 0 ? Alignment.centerRight : Alignment.centerLeft,
+          colors: const [Color(0x66000000), Color(0x00000000)]).createShader(r));
+    }
+    final top = Rect.fromLTWH(0, 0, s.width, houseTile * 1.5);
+    c.drawRect(top, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0x55000000), Color(0x00000000)]).createShader(top));
+    final y = s.height - 5;
+    c.drawRect(Rect.fromLTWH(0, y - 1, s.width, 6), Paint()..color = dark);
+    c.drawRect(Rect.fromLTWH(0, y, s.width, 4), Paint()..color = wood);
+    c.drawRect(Rect.fromLTWH(0, y, s.width, 1), Paint()..color = lite);
+  }
+
+  @override
+  bool shouldRepaint(_DoorSill o) => o.across != across;
 }

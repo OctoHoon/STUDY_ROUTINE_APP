@@ -38,6 +38,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
   /// 벽지·바닥을 바를 방.
   int _themeRoom = startRoomId;
 
+  /// 벽지 탭 안: 0 세트, 1 벽지, 2 바닥.
+  int _skinMode = 1;
+
   @override
   void initState() {
     super.initState();
@@ -376,6 +379,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               wideView: _tab == ShopTab.rooms,
               roomPrice: (id) => houseRoomById(id).price,
               roomThemes: st.roomThemes,
+              roomFloors: st.roomFloors,
               focusTile: _tab == ShopTab.theme ? houseRoomById(_themeRoom).middle : null,
               wall: st.wall,
               motto: st.goal,
@@ -719,7 +723,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(4, 0, 4, 6),
-          child: Text('한 번 산 벽지·바닥은 열린 방 어디에나 바를 수 있어요.',
+          child: Text('방을 고르고 벽지·바닥을 따로 발라요. 한 번 사면 다른 방에도 바를 수 있어요.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
         ),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -732,7 +736,22 @@ class _DecorateScreenState extends State<DecorateScreen> {
             ),
         ]),
         const SizedBox(height: 8),
-        for (final t in roomThemes) _themeCard(t),
+        SegmentedButton<int>(
+          key: const Key('skinMode'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: 1, label: Text('벽지'), tooltip: '벽지'),
+            ButtonSegment(value: 2, label: Text('바닥'), tooltip: '바닥'),
+            ButtonSegment(value: 0, label: Text('세트'), tooltip: '벽지·바닥 세트'),
+          ],
+          selected: {_skinMode},
+          onSelectionChanged: (v) => setState(() => _skinMode = v.first),
+        ),
+        const SizedBox(height: 8),
+        if (_skinMode == 0)
+          for (final t in roomThemes) _themeCard(t)
+        else
+          for (final sk in _skinMode == 2 ? houseFloors : houseWallpapers) _skinCard(sk),
         const Padding(
           padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
           child: Text('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.',
@@ -791,6 +810,83 @@ class _DecorateScreenState extends State<DecorateScreen> {
         ),
       ]),
     );
+  }
+
+  Widget _skinCard(HouseSkin sk) {
+    final owned = c.ownsSkin(sk);
+    final room = houseRoomById(_themeRoom);
+    final using = (sk.floor ? c.floorOfRoom(_themeRoom) : c.themeOfRoom(_themeRoom)) == sk.id;
+    // 기본 벽지·바닥 그림은 방마다 다르니 고른 방의 것을 보여 준다.
+    final thumb = sk.id == 'basic' ? 'assets/house/themes/basic_${sk.floor ? 'floor' : 'wall'}_$_themeRoom.png' : sk.thumb;
+    return Container(
+      key: Key('skin-${sk.floor ? 'floor' : 'wall'}-${sk.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: using ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+        border: Border.all(color: using ? inkColor : const Color(0xFFEADFCB), width: using ? 2 : 1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(thumb, width: 120, height: sk.floor ? 60 : 80, fit: BoxFit.cover, filterQuality: FilterQuality.none),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(sk.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            if (using)
+              Text('${room.name}에 바름', style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+            else if (owned)
+              OutlinedButton(
+                key: Key('applySkin-${sk.ownKey}'),
+                onPressed: () async {
+                  await c.applySkin(sk.id, floor: sk.floor, roomId: _themeRoom);
+                  SfxPlayer.play(Sfx.tap);
+                },
+                child: Text('${room.name}에 바르기'),
+              )
+            else
+              FilledButton.icon(
+                key: Key('buySkin-${sk.ownKey}'),
+                onPressed: () => _buySkin(sk),
+                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                label: Text('${sk.price}'),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _buySkin(HouseSkin sk) async {
+    final room = houseRoomById(_themeRoom);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(sk.name),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(sk.thumb, width: 240, filterQuality: FilterQuality.none),
+          const SizedBox(height: 8),
+          Text('씨앗 ${sk.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개'),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          FilledButton(
+            key: const Key('confirmBuy'),
+            onPressed: c.state.seeds >= sk.price ? () => Navigator.pop(ctx, true) : null,
+            child: const Text('사기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (await c.buySkin(sk.id, floor: sk.floor, roomId: _themeRoom)) {
+      SfxPlayer.play(Sfx.buy);
+      _snack('${room.name}에 ${sk.name}을(를) 발랐어요!');
+    }
   }
 
   Future<void> _buyTheme(RoomTheme t) async {

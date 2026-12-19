@@ -32,6 +32,7 @@ class AppState {
     List<HousePlacement>? house,
     Set<int>? rooms,
     Map<int, String>? roomThemes,
+    Map<int, String>? roomFloors,
     Map<String, int>? fortunes,
     List<Map<String, String>>? goalsDone,
     Set<String>? eventsClaimed,
@@ -66,6 +67,7 @@ class AppState {
         house = house ?? starterHouse(),
         rooms = rooms ?? {startRoomId},
         roomThemes = roomThemes ?? {},
+        roomFloors = roomFloors ?? {...?roomThemes},
         fortunes = fortunes ?? {},
         goalsDone = goalsDone ?? [],
         petLog = petLog ?? [],
@@ -119,6 +121,9 @@ class AppState {
 
   /// 방 id → 벽지·바닥 테마 id(없으면 기본). 테마는 한 번 사면 어느 방에나 쓴다.
   final Map<int, String> roomThemes;
+
+  /// 방 id → 바닥 id(없으면 기본). 12-19부터 벽지(roomThemes)와 바닥을 따로 바른다.
+  final Map<int, String> roomFloors;
 
   /// 날(하루 키) → 그날 열매에서 나온 글귀 번호(fortunes.dart).
   final Map<String, int> fortunes;
@@ -215,6 +220,8 @@ class AppState {
         if (goalSince != null) 'goalSince': goalSince,
         if (petLog.isNotEmpty) 'petLog': petLog,
         if (roomThemes.isNotEmpty) 'roomThemes': {for (final e in roomThemes.entries) '${e.key}': e.value},
+        // 빈 맵이어도 적어 둔다: 키가 없으면 예전 저장본으로 보고 벽지 테마를 바닥에도 바른다.
+        'roomFloors': {for (final e in roomFloors.entries) '${e.key}': e.value},
         if (testMode) 'test': true,
         if (!soundOn) 'sound': false,
         if (!musicOn) 'music': false,
@@ -301,6 +308,9 @@ class AppState {
           ? {for (final e in (j['roomThemes'] as Map).entries) int.parse(e.key as String): e.value as String}
           // 예전(방 하나) 테마는 침실에 그대로.
           : (j['room'] is String && j['room'] != 'basic' ? {startRoomId: j['room'] as String} : null),
+      roomFloors: j['roomFloors'] != null
+          ? {for (final e in (j['roomFloors'] as Map).entries) int.parse(e.key as String): e.value as String}
+          : null,
     );
   }
 }

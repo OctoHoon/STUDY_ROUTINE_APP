@@ -1,3 +1,4 @@
+import 'package:haru_sprout/domain/furniture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/app_state.dart';
@@ -353,6 +354,30 @@ void main() {
     expect(c.themeOfRoom(startRoomId), 'basic');
     final again2 = AppState.fromJsonString(c.state.toJsonString());
     expect(again2.roomThemes, {1: 'farm'});
+  });
+
+  test('벽지·바닥은 방마다 따로 사서 바른다, 세트를 샀으면 둘 다 가진다', () async {
+    c.state.seeds = 3000;
+    final brick = houseSkinById('wp_brick', floor: false)!;
+    expect(await c.buySkin('wp_brick', floor: false), isTrue);
+    expect(c.state.seeds, 3000 - brick.price);
+    expect(c.themeOfRoom(startRoomId), 'wp_brick');
+    expect(c.floorOfRoom(startRoomId), 'basic');
+    expect(await c.applySkin('fl_herring', floor: true), isFalse); // 아직 없음
+    expect(await c.buySkin('fl_bath_hex', floor: true), isTrue);
+    expect(c.floorOfRoom(startRoomId), 'fl_bath_hex');
+    expect(c.themeOfRoom(startRoomId), 'wp_brick');
+    // 세트 테마를 산 사람은 그 벽지·바닥을 따로 공짜로 바른다.
+    c.state.owned.add('theme_farm');
+    final seeds = c.state.seeds;
+    expect(await c.applySkin('farm', floor: true), isTrue);
+    expect(c.state.seeds, seeds);
+    final again = AppState.fromJsonString(c.state.toJsonString());
+    expect(again.roomThemes, {startRoomId: 'wp_brick'});
+    expect(again.roomFloors, {startRoomId: 'farm'});
+    // 예전 저장본(바닥 칸이 없던 때)은 테마가 바닥에도 바른 그대로.
+    final old = AppState.fromJsonString('{"v":1,"goal":"g","species":"cat","roomThemes":{"6":"snow"}}');
+    expect(old.roomFloors, {6: 'snow'});
   });
 
   test('상점 이전 저장본은 기본 가구와 기본 배치를 받는다', () {

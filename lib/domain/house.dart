@@ -81,6 +81,9 @@ String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';
 /// 벽 높이(칸). 12-19 펫·가구가 4/3배 커진 뒤 벽이 낮아 보여 3 → 4(바닥 줄은 그대로, 방을 위로 한 칸 키움).
 const _wallRows = 4;
 
+/// 벽 띠 높이(칸), 집 화면이 벽지·바닥을 나눠 그릴 때 쓴다.
+const houseWallRows = _wallRows;
+
 /// 현관 계단(거실 트인 앞면 가운데 2칸). 처음 들어올 때 여기로 들어온다. compose.py FRONT.
 const houseFrontDoor = (20, 25);
 
@@ -273,10 +276,25 @@ const houseFootprints = <String, (int, int)>{
   'grandfather_clock': (2, 1),
   'globe': (2, 1),
   'cat_tower': (2, 1),
+  // 12-19 새 가구
+  'rocking_chair': (2, 1),
+  'hammock': (3, 1),
+  'bread_oven': (2, 1),
+  'shower': (3, 2),
+  'toilet': (2, 1),
+  'laundry': (2, 1),
+  'vanity': (2, 1),
+  'lava_lamp': (1, 1),
+  'moon_lamp': (1, 1),
+  'balloons': (2, 1),
+  'carousel_box': (2, 1),
+  'fountain': (2, 1),
+  'cactus': (2, 1),
+  'bookcart': (2, 1),
 };
 
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85};
+const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.35, 'toilet': 1.25, 'vanity': 1.15};
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);

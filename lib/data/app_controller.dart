@@ -942,6 +942,7 @@ class AppController extends ChangeNotifier {
       ..add(startRoomId)
       ..addAll(built.take(n));
     state.roomThemes.removeWhere((id, _) => !state.rooms.contains(id));
+    state.roomFloors.removeWhere((id, _) => !state.rooms.contains(id));
     state.wall.removeWhere((slot, _) => houseWallSlotById(slot) == null || !state.rooms.contains(houseWallSlotById(slot)!.room));
     final kept = <HousePlacement>[];
     for (final p in state.house) {
@@ -1230,10 +1231,44 @@ class AppController extends ChangeNotifier {
     if (t.id != id || !ownsTheme(t) || !roomOpen(roomId)) return false;
     if (id == 'basic') {
       state.roomThemes.remove(roomId);
+      state.roomFloors.remove(roomId);
     } else {
       state.roomThemes[roomId] = id;
+      state.roomFloors[roomId] = id;
     }
     state.room = id;
+    await _commit();
+    return true;
+  }
+
+  /// 방의 바닥(기본은 'basic').
+  String floorOfRoom(int roomId) => state.roomFloors[roomId] ?? 'basic';
+
+  /// 벽지·바닥 하나를 가졌나: 따로 샀거나, 같은 테마 세트를 샀거나.
+  bool ownsSkin(HouseSkin s) => s.price == 0 || state.owned.contains(s.ownKey) || state.owned.contains('theme_${s.id}');
+
+  /// 씨앗으로 벽지(또는 바닥)를 사서 [roomId] 방에 바로 바른다.
+  Future<bool> buySkin(String id, {required bool floor, int roomId = startRoomId}) async {
+    final sk = houseSkinById(id, floor: floor);
+    if (sk == null || !roomOpen(roomId)) return false;
+    if (!ownsSkin(sk)) {
+      if (state.seeds < sk.price) return false;
+      state.seeds -= sk.price;
+      state.owned.add(sk.ownKey);
+    }
+    return applySkin(id, floor: floor, roomId: roomId);
+  }
+
+  /// 가진 벽지(또는 바닥)를 열린 방 하나에만 바른다.
+  Future<bool> applySkin(String id, {required bool floor, int roomId = startRoomId}) async {
+    final sk = houseSkinById(id, floor: floor);
+    if (sk == null || !ownsSkin(sk) || !roomOpen(roomId) || !houseRoomById(roomId).themeable) return false;
+    final m = floor ? state.roomFloors : state.roomThemes;
+    if (id == 'basic') {
+      m.remove(roomId);
+    } else {
+      m[roomId] = id;
+    }
     await _commit();
     return true;
   }
@@ -1443,7 +1478,8 @@ class AppController extends ChangeNotifier {
   Future<void> debugOwnAll() async {
     state.owned
       ..addAll(furnitureCatalog.map((f) => f.id))
-      ..addAll(roomThemes.map((t) => t.ownKey));
+      ..addAll(roomThemes.map((t) => t.ownKey))
+      ..addAll([...houseWallpapers, ...houseFloors].map((s) => s.ownKey));
     await _commit();
   }
 
@@ -1462,6 +1498,7 @@ class AppController extends ChangeNotifier {
       ..add(startRoomId);
     state.room = 'basic';
     state.roomThemes.clear();
+    state.roomFloors.clear();
     await _commit();
   }
 

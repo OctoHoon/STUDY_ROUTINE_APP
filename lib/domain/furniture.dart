@@ -124,6 +124,21 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'beanbag', name: '말랑 빈백', role: FurnitureRole.decor, price: 300, w: 1, h: 1, living: true),
   FurnitureItem(id: 'wardrobe', name: '나무 옷장', role: FurnitureRole.decor, price: 500, w: 1, h: 1, living: true),
   FurnitureItem(id: 'fireplace', name: '장작 난로', role: FurnitureRole.decor, price: 900, w: 1, h: 1, living: true),
+  // 12-19 새 가구
+  FurnitureItem(id: 'rocking_chair', name: '흔들흔들 흔들의자', role: FurnitureRole.decor, price: 450, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'hammock', name: '무지개 해먹', role: FurnitureRole.decor, price: 700, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'bread_oven', name: '벽돌 빵 화덕', role: FurnitureRole.decor, price: 1100, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'shower', name: '유리 샤워 부스', role: FurnitureRole.decor, price: 900, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'toilet', name: '민트 변기', role: FurnitureRole.decor, price: 300, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'laundry', name: '빨래 바구니', role: FurnitureRole.decor, price: 150, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'vanity', name: '분홍 화장대', role: FurnitureRole.decor, price: 600, w: 1, h: 1, living: true),
+  FurnitureItem(id: 'lava_lamp', name: '보글 라바 램프', role: FurnitureRole.decor, price: 400, w: 1, h: 1),
+  FurnitureItem(id: 'moon_lamp', name: '보름달 무드등', role: FurnitureRole.decor, price: 450, w: 1, h: 1),
+  FurnitureItem(id: 'balloons', name: '하트 풍선 다발', role: FurnitureRole.decor, price: 250, w: 1, h: 1),
+  FurnitureItem(id: 'carousel_box', name: '회전목마 오르골', role: FurnitureRole.decor, price: 800, w: 1, h: 1),
+  FurnitureItem(id: 'fountain', name: '작은 분수대', role: FurnitureRole.decor, price: 1200, w: 1, h: 1),
+  FurnitureItem(id: 'cactus', name: '꽃 핀 선인장', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
+  FurnitureItem(id: 'bookcart', name: '책 수레', role: FurnitureRole.decor, price: 350, w: 1, h: 1),
   // 농장 테마
   FurnitureItem(id: 'desk_farm', name: '농가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'farm'),
   FurnitureItem(id: 'bed_farm', name: '농가 퀼트 침대', role: FurnitureRole.bed, price: 900, w: 2, h: 2, theme: 'farm'),
@@ -189,6 +204,52 @@ const roomThemes = <RoomTheme>[
 
 RoomTheme roomThemeById(String? id) =>
     roomThemes.firstWhere((t) => t.id == id, orElse: () => roomThemes.first);
+
+/// 따로 파는 벽지·바닥 한 가지(12-19). 테마 세트를 산 사람은 그 테마의 벽지·바닥을 둘 다 가진다.
+class HouseSkin {
+  const HouseSkin({required this.id, required this.name, required this.price, required this.floor});
+  final String id;
+  final String name;
+  final int price; // 0이면 기본.
+  final bool floor; // true 바닥, false 벽지.
+  String get ownKey => floor ? 'floor_$id' : 'paper_$id';
+
+  /// 상점 카드 그림(벽지는 6×4칸, 바닥은 6×3칸).
+  String get thumb => 'assets/house/themes/${id}_${floor ? 'floor' : 'wall'}.png';
+}
+
+int _part(int setPrice, double k) => ((setPrice * k) / 50).round() * 50;
+
+final List<HouseSkin> houseWallpapers = [
+  for (final t in roomThemes)
+    HouseSkin(id: t.id, name: t.id == 'basic' ? '기본 벽지' : '${t.name} 벽지', price: _part(t.price, 0.6), floor: false),
+  const HouseSkin(id: 'wp_mint_tile', name: '민트 타일 벽', price: 900, floor: false),
+  const HouseSkin(id: 'wp_pink_tile', name: '분홍 타일 벽', price: 900, floor: false),
+  const HouseSkin(id: 'wp_sky_hex', name: '하늘 비늘 타일 벽', price: 1000, floor: false),
+  const HouseSkin(id: 'wp_brick', name: '빨간 벽돌 벽', price: 1200, floor: false),
+  const HouseSkin(id: 'wp_wood', name: '나무 판자 벽', price: 1000, floor: false),
+  const HouseSkin(id: 'wp_berry', name: '딸기 무늬 벽지', price: 1100, floor: false),
+  const HouseSkin(id: 'wp_lemon', name: '레몬 물방울 벽지', price: 900, floor: false),
+  const HouseSkin(id: 'wp_lilac', name: '라일락 줄무늬 벽지', price: 900, floor: false),
+];
+
+final List<HouseSkin> houseFloors = [
+  for (final t in roomThemes)
+    HouseSkin(id: t.id, name: t.id == 'basic' ? '기본 바닥' : '${t.name} 바닥', price: _part(t.price, 0.5), floor: true),
+  const HouseSkin(id: 'fl_herring', name: '헤링본 마루', price: 1200, floor: true),
+  const HouseSkin(id: 'fl_bath_hex', name: '하얀 육각 타일', price: 1000, floor: true),
+  const HouseSkin(id: 'fl_mosaic', name: '파란 모자이크 타일', price: 1100, floor: true),
+  const HouseSkin(id: 'fl_diner', name: '흑백 체크 바닥', price: 1000, floor: true),
+  const HouseSkin(id: 'fl_pink_carpet', name: '분홍 카펫', price: 900, floor: true),
+  const HouseSkin(id: 'fl_grass', name: '잔디 카펫', price: 900, floor: true),
+];
+
+HouseSkin? houseSkinById(String id, {required bool floor}) {
+  for (final s in floor ? houseFloors : houseWallpapers) {
+    if (s.id == id) return s;
+  }
+  return null;
+}
 
 FurnitureItem? furnitureById(String id) {
   for (final f in furnitureCatalog) {

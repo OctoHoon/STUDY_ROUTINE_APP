@@ -194,6 +194,67 @@ def pat_candy(d, px, box, c, c2):
     pat_dots(d, px, box, c, step=12, r=1, hi=c2)
 
 
+def pat_tile(d, px, box, grout, hi=None, w=16, h=10, brick=True):
+    """욕실 타일·벽돌(줄눈 있는 직사각형)."""
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        r = (y - y0) // h; off = (w // 2) if (brick and r % 2) else 0
+        for x in range(x0, x1):
+            if (y - y0) % h == 0 or (x - x0 + off) % w == 0: px[x, y] = grout
+            elif hi and ((y - y0) % h == 1 or (x - x0 + off) % w == 1): px[x, y] = hi
+
+
+def pat_hex(d, px, box, grout, fill2=None):
+    """육각 타일."""
+    x0, y0, x1, y1 = box
+    s = 8
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            row = (y - y0) // (s + 2); off = (s // 2 + 1) * (row % 2)
+            u = (x - x0 + off) % (s + 2); v = (y - y0) % (s + 2)
+            if u == 0 or v == 0 or (v == 1 and u in (1, s + 1)): px[x, y] = grout
+            elif fill2 and ((x - x0 + off) // (s + 2) + row) % 5 == 0: px[x, y] = fill2
+
+
+def pat_boards(d, px, box, line, hi):
+    """세로 나무 판자 벽."""
+    x0, y0, x1, y1 = box
+    for x in range(x0, x1, 12):
+        d.line((x, y0, x, y1 - 1), fill=line)
+        d.line((x + 1, y0, x + 1, y1 - 1), fill=hi)
+    for x in range(x0 + 5, x1, 24):
+        for y in (y0 + 6, y1 - 8):
+            if y0 <= y < y1: px[x, y] = line
+
+
+def pat_berries(d, px, box, red, leaf, seed):
+    x0, y0, x1, y1 = box
+    for j, y in enumerate(range(y0 + 9, y1 - 6, 18)):
+        for x in range(x0 + 9 + (j % 2) * 12, x1 - 6, 24):
+            for dy, xs in ((0, (-2, 3)), (1, (-2, 3)), (2, (-1, 2)), (3, (0, 1))):
+                for xx in range(x + xs[0], x + xs[1]): px[xx, y + dy] = red
+            px[x - 1, y + 1] = seed; px[x + 1, y + 2] = seed
+            for xx in range(x - 2, x + 3): px[xx, y - 1] = leaf
+            px[x, y - 2] = leaf
+
+
+def pat_polka(d, px, box, c):
+    x0, y0, x1, y1 = box
+    for j, y in enumerate(range(y0 + 8, y1 - 4, 14)):
+        for x in range(x0 + 8 + (j % 2) * 9, x1 - 4, 18):
+            d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=c)
+
+
+def pat_hstripes(d, px, box, c, c2):
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        m = (y - y0) % 16
+        if m < 6:
+            for x in range(x0, x1): px[x, y] = c
+        elif m == 10:
+            for x in range(x0, x1): px[x, y] = c2
+
+
 # ---------------------------------------------------------------- 징두리(아래 한 칸)
 def wains_panel(d, px, box, c, line, dark):
     x0, y0, x1, y1 = box
@@ -378,6 +439,24 @@ def fl_tatami(px, box, a, b, line):
             px[xx, yy] = c
 
 
+def fl_hex(px, box, a, grout, b=None):
+    x0, y0, x1, y1 = box
+    for yy in range(y0, y1):
+        for xx in range(x0, x1): px[xx, yy] = a
+    pat_hex(None, px, box, grout, b)
+
+
+def fl_mosaic(px, rnd, box, cols, grout):
+    x0, y0, x1, y1 = box
+    s = 8
+    for yy in range(y0, y1):
+        for xx in range(x0, x1):
+            if (xx - x0) % s == 0 or (yy - y0) % s == 0: px[xx, yy] = grout
+            else:
+                i = ((xx - x0) // s * 7 + (yy - y0) // s * 13) % len(cols)
+                px[xx, yy] = cols[i]
+
+
 # ---------------------------------------------------------------- 테마 설계
 BG = [None]
 THEMES = {
@@ -425,6 +504,30 @@ THEMES = {
     'arcade': dict(bg='#232046', pattern=lambda d, px, b, r: pat_neon(d, px, b, hx('#4fe3e8'), hx('#ff6fd0'), r),
                    mold=('#ff6fd0', '#7a2a66'), wains=('neon', '#1a1836', '#4fe3e8', '#0e0c20'),
                    floor=('carpet', '#2c2a5c', ['#ffd35a', '#4fe3e8', '#ff6fd0', '#8f7bff'])),
+    # ---- 12-19 벽지만 파는 것(바닥은 기본 마루, 쓰지 않음)
+    'wp_mint_tile': dict(bg='#e6f7f2', pattern=lambda d, px, b, r: pat_tile(d, px, b, hx('#a9dccd'), hx('#ffffff')),
+                         mold=('#8fd1bf', '#3f8a78'), wains=('tiles', '#8fd1bf', '#5fae99', '#3f8a78'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_pink_tile': dict(bg='#fde6ec', pattern=lambda d, px, b, r: pat_tile(d, px, b, hx('#efb6c4'), hx('#ffffff'), w=12, h=12, brick=False),
+                         mold=('#f3a9bb', '#a85a70'), wains=('tiles', '#f3a9bb', '#d9879c', '#a85a70'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_sky_hex': dict(bg='#dff1fb', pattern=lambda d, px, b, r: pat_hex(d, px, b, hx('#a9d3ea'), hx('#c4e4f5')),
+                       mold=('#ffffff', '#6f9fbd'), wains=('tiles', '#ffffff', '#c9e2ef', '#6f9fbd'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_brick': dict(bg='#c8664a', pattern=lambda d, px, b, r: pat_tile(d, px, b, hx('#e9d7c2'), hx('#d9805f'), w=20, h=9),
+                     mold=('#6b4a3a', '#3a2418'), wains=('stone', '#9d968a', '#77706a', '#3a2418'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_wood': dict(bg='#d6a26b', pattern=lambda d, px, b, r: pat_boards(d, px, b, hx('#a8723e'), hx('#e6b67e')),
+                    mold=('#8a5634', '#4a2c18'), wains=('panel', '#a8723e', '#7c5028', '#4a2c18'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_berry': dict(bg='#fff6ec', pattern=lambda d, px, b, r: pat_berries(d, px, b, hx('#ee5a6e'), hx('#5fa64a'), hx('#ffe28a')),
+                     mold=('#ee5a6e', '#9a2a3a'), wains=('bead', '#ffffff', '#f3d6d6', '#9a2a3a'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_lemon': dict(bg='#fff6c8', pattern=lambda d, px, b, r: pat_polka(d, px, b, hx('#ffe07a')),
+                     mold=('#ffffff', '#c9a640'), wains=('bead', '#ffffff', '#efe4b8', '#c9a640'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    'wp_lilac': dict(bg='#ece3fb', pattern=lambda d, px, b, r: pat_hstripes(d, px, b, hx('#dccff6'), hx('#c4b2ee')),
+                     mold=('#ffffff', '#8f7bbf'), wains=('panel', '#ffffff', '#ddd3f0', '#8f7bbf'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
+    # ---- 12-19 바닥만 파는 것(벽지는 기본, 쓰지 않음)
+    'fl_herring': dict(bg='#f7e7c6', pattern=lambda d, px, b, r: None, mold=('#e9c48f', '#5e3826'), wains=('panel', '#b07444', '#8a5634', '#5e3826'), floor=('herring', '#c48a52', '#b27a46', '#7a4a2a')),
+    'fl_bath_hex': dict(bg='#f7e7c6', pattern=lambda d, px, b, r: None, mold=('#e9c48f', '#5e3826'), wains=('panel', '#b07444', '#8a5634', '#5e3826'), floor=('hex', '#f6fbfc', '#b9d8de', '#cfe9ee')),
+    'fl_mosaic': dict(bg='#f7e7c6', pattern=lambda d, px, b, r: None, mold=('#e9c48f', '#5e3826'), wains=('panel', '#b07444', '#8a5634', '#5e3826'), floor=('mosaic', ['#7fc6d9', '#9fd8e6', '#5fb0c8', '#ffffff', '#8fcfdc'], '#3f8aa0')),
+    'fl_diner': dict(bg='#f7e7c6', pattern=lambda d, px, b, r: None, mold=('#e9c48f', '#5e3826'), wains=('panel', '#b07444', '#8a5634', '#5e3826'), floor=('check', '#f8f6f0', '#3a3a46', 24, '#9a98a2', 1.0)),
+    'fl_pink_carpet': dict(bg='#f7e7c6', pattern=lambda d, px, b, r: None, mold=('#e9c48f', '#5e3826'), wains=('panel', '#b07444', '#8a5634', '#5e3826'), floor=('carpet', '#f6c6d4', ['#ffffff', '#f39ab4', '#ffe28a'])),
+    'fl_grass': dict(bg='#f7e7c6', pattern=lambda d, px, b, r: None, mold=('#e9c48f', '#5e3826'), wains=('panel', '#b07444', '#8a5634', '#5e3826'), floor=('carpet', '#7fbf62', ['#a7d88a', '#5f9f48', '#ffe28a', '#ffffff'])),
 }
 
 
@@ -433,7 +536,7 @@ def paper(img, d, px, x0, y0, w, h, sp, rnd):
     mold, molddark = hx(sp['mold'][0]), hx(sp['mold'][1])
     wy = y0 + h - T + 2
     d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=bg)
-    sp['pattern'](d, px, (x0, y0 + 6, x0 + w, wy - 1), rnd)
+    sp['pattern'](d, px, (x0, y0 + 6, x0 + w, wy - 1), rnd)  # None 을 돌려도 된다
     # 천장 몰딩
     d.rectangle((x0, y0, x0 + w - 1, y0 + 4), fill=mold)
     d.line((x0, y0 + 1, x0 + w - 1, y0 + 1), fill=shade(mold, 1.2))
@@ -458,6 +561,8 @@ def floor(px, rnd, box, f):
     elif k == 'carpet': fl_carpet(px, rnd, box, hx(f[1]), [hx(c) for c in f[2]])
     elif k == 'waffle': fl_waffle(px, box, hx(f[1]), hx(f[2]), hx(f[3]))
     elif k == 'tatami': fl_tatami(px, box, hx(f[1]), hx(f[2]), hx(f[3]))
+    elif k == 'hex': fl_hex(px, box, hx(f[1]), hx(f[2]), hx(f[3]) if len(f) > 3 else None)
+    elif k == 'mosaic': fl_mosaic(px, rnd, box, [hx(c) for c in f[1]], hx(f[2]))
 
 
 def dark_rows(px, x0, y0, w, rows):
@@ -487,9 +592,26 @@ if __name__ == '__main__':
         img = build(th, sp)
         img.save(os.path.join(OUT, f'{th}.png'), optimize=True)
         print(th, os.path.getsize(os.path.join(OUT, f'{th}.png')) // 1024, 'KB')
-    # 상점 카드 그림: 거실 벽지+바닥 일부(6×4칸).
+    # 상점 카드 그림: 거실 벽지+바닥 일부(6×6칸), 벽지만(6×4칸), 바닥만(6×3칸).
     r = [x for x in L['rooms'] if x['id'] == 6][0]
-    box = (r['x'] * T + 2 * T, r['y'] * T, (r['x'] + 8) * T, (r['y'] + 4) * T)
+    X0, Y0 = r['x'] * T + 2 * T, r['y'] * T
+    boxes = {'thumb': (X0, Y0, X0 + 6 * T, Y0 + (WP + 2) * T), 'wall': (X0, Y0, X0 + 6 * T, Y0 + WP * T),
+             'floor': (X0, Y0 + (WP + 1) * T, X0 + 6 * T, Y0 + (WP + 4) * T)}
     for th in ['basic', *THEMES]:
         src = os.path.join(HERE, '..', '..', 'assets', 'house', 'house_0.png') if th == 'basic' else os.path.join(OUT, f'{th}.png')
-        Image.open(src).convert('RGBA').crop(box).save(os.path.join(OUT, f'{th}_thumb.png'))
+        im = Image.open(src).convert('RGBA')
+        for k, b in boxes.items():
+            im.crop(b).save(os.path.join(OUT, f'{th}_{k}.png'))
+    # 욕실 기본 벽지 미리보기(기본 집 그림의 욕실 자리)
+    rb = [x for x in L['rooms'] if x['id'] == 0][0]
+    hb = os.path.join(HERE, '..', '..', 'assets', 'house', 'house_5.png')
+    if os.path.exists(hb):
+        X, Y = rb['x'] * T + T, rb['y'] * T
+        Image.open(hb).convert('RGBA').crop((X, Y, X + 6 * T, Y + WP * T)).save(os.path.join(OUT, 'basic_bath_wall.png'))
+        # 방마다 다른 기본 벽지·바닥 미리보기(상점 카드).
+        full = Image.open(hb).convert('RGBA')
+        for rr in L['rooms']:
+            if rr.get('kind') in ('yard', 'green'): continue
+            X, Y = rr['x'] * T + T, rr['y'] * T
+            full.crop((X, Y, X + 6 * T, Y + WP * T)).save(os.path.join(OUT, f"basic_wall_{rr['id']}.png"))
+            full.crop((X, Y + (WP + 1) * T, X + 6 * T, Y + (WP + 4) * T)).save(os.path.join(OUT, f"basic_floor_{rr['id']}.png"))

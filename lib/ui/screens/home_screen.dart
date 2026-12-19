@@ -263,6 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
               placements: st.house,
               rooms: st.rooms,
               roomThemes: st.roomThemes,
+              roomFloors: st.roomFloors,
               wall: st.wall,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,

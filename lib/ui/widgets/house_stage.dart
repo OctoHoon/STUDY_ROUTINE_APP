@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../domain/chatter.dart';
 import '../../domain/furniture.dart';
@@ -251,10 +252,12 @@ class HouseStage extends StatefulWidget {
   State<HouseStage> createState() => HouseStageState();
 }
 
-class HouseStageState extends State<HouseStage> {
+class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMixin {
   static const _speed = 92.0; // 집 그림 px/초
   Timer? _frames;
-  Timer? _move;
+  // 12-19 걷기·카메라는 화면 새로 그릴 때마다(Ticker) 움직인다. 33ms 타이머는 따라가기 화면이 뚝뚝 끊겼다.
+  Ticker? _move;
+  Duration _lastTick = Duration.zero;
   Timer? _wanderTimer;
   int _frame = 0;
   final _rand = math.Random();
@@ -350,7 +353,12 @@ class HouseStageState extends State<HouseStage> {
         }
       });
     });
-    _move = Timer.periodic(const Duration(milliseconds: 33), (_) => _tick(0.033));
+    _move = createTicker((t) {
+      final dt = ((t - _lastTick).inMicroseconds / 1e6).clamp(0.0, 0.05);
+      _lastTick = t;
+      if (dt > 0) _tick(dt);
+    })
+      ..start();
     _wanderTimer = Timer.periodic(const Duration(seconds: 5), (_) => _maybeWander());
     _startGreet(widget.greetLine);
   }
@@ -390,7 +398,13 @@ class HouseStageState extends State<HouseStage> {
       _cam = want;
       changed = true;
     } else if ((want - _cam!).distance > 0.3) {
-      _cam = Offset.lerp(_cam, want, 0.12);
+      // 펫을 따라갈 땐 거의 따라잡으면 펫과 같은 걸음으로 붙어 움직인다(따로 미끄러지며 떨리지 않게).
+      final petCam = _drag == null && (_follow || (!_roomMode && !_free && !overview && !widget.edit && _userZoom > 1.05));
+      if (petCam && (want - _cam!).distance < 8) {
+        _cam = want;
+      } else {
+        _cam = Offset.lerp(_cam, want, 1 - math.pow(0.88, dt / 0.033).toDouble());
+      }
       changed = true;
     }
     final zw = _zoomWant();
@@ -398,7 +412,7 @@ class HouseStageState extends State<HouseStage> {
       if (_zoomCur != zw) changed = true;
       _zoomCur = zw;
     } else {
-      _zoomCur = _zoomCur! + (zw - _zoomCur!) * 0.12;
+      _zoomCur = _zoomCur! + (zw - _zoomCur!) * (1 - math.pow(0.88, dt / 0.033).toDouble());
       changed = true;
     }
     if (changed) setState(() {});
@@ -514,7 +528,7 @@ class HouseStageState extends State<HouseStage> {
   @override
   void dispose() {
     _frames?.cancel();
-    _move?.cancel();
+    _move?.dispose();
     _wanderTimer?.cancel();
     _enterTimer?.cancel();
     _camToastTimer?.cancel();

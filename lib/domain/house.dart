@@ -159,8 +159,8 @@ const houseRooms = <HouseRoom>[
   HouseRoom(id: 4, name: '침실', price: 1000, x: 30, y: 13, w: 9, h: 12),
   HouseRoom(id: 2, name: '부엌', price: 2000, x: 3, y: 13, w: 9, h: 12),
   HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 1, w: 16, h: 11),
-  HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 2, w: 9, h: 10, soon: true),
-  HouseRoom(id: 0, name: '욕실', price: 4000, x: 30, y: 5, w: 9, h: 7, soon: true),
+  HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 1, w: 9, h: 11),
+  HouseRoom(id: 0, name: '욕실', price: 5000, x: 30, y: 1, w: 9, h: 11),
 ];
 
 HouseRoom houseRoomById(int id) => houseRooms.firstWhere((r) => r.id == id);
@@ -191,8 +191,11 @@ final List<HouseDoor> houseDoors = [
   _door(startRoomId, 4, 29, 20, 1, 2),
   _door(2, startRoomId, 12, 20, 1, 2),
   _door(1, startRoomId, 25, 12, 2, 1 + _wallRows),
-  _door(5, 1, 12, 9, 1, 2),
-  _door(1, 0, 29, 9, 1, 2),
+  _door(5, 1, 12, 8, 1, 2),
+  _door(1, 0, 29, 8, 1, 2),
+  // 12-19 아래층과 위층을 잇는 문: 부엌 ↔ 운동방, 침실 ↔ 욕실.
+  _door(5, 2, 9, 12, 2, 1 + _wallRows),
+  _door(0, 4, 31, 12, 2, 1 + _wallRows),
   // 현관 계단: 거실에서 밖으로 나가는 칸(들어오는 장면에만 지나감).
   _door(startRoomId, startRoomId, houseFrontDoor.$1, houseFrontDoor.$2, 2, 1),
 ];

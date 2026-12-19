@@ -5,17 +5,17 @@ python3 tools/house/compose.py
  -> assets/house/sunbeam_<k>.png: 창문 햇빛(낮에만). 창문 그림은 앱이 assets/house/window.png 를 얹는다.
  -> tools/house/layout.json     : compose_themes.py 가 쓰는 방·문 배치.
 숫자는 lib/domain/house.dart houseRooms·houseDoors·houseBuildOrder 와 같게 맞춘다."""
-import random, json, os, shutil
+import random, json, os, shutil, math
 from PIL import Image, ImageDraw, ImageFilter
 T=32
 WP=4            # 벽지 띠 높이(칸)
 # 방: id, 이름, 종류, 안쪽 왼쪽 위 칸 x, y, 가로, 세로(벽지 포함).
 ROOMS=[(6,'거실','living',13,13,16,12),(4,'침실','bed',30,13,9,12),(2,'부엌','kitchen',3,13,9,12),
-       (1,'공부방','study',13,1,16,11),(5,'운동방','gym',3,2,9,10),(0,'욕실','bath',30,5,9,7)]
-ORDER=[4,2,1]   # 넓히는 순서(운동방·욕실은 준비 중)
+       (1,'공부방','study',13,1,16,11),(5,'운동방','gym',3,1,9,11),(0,'욕실','bath',30,1,9,11)]
+ORDER=[4,2,1,5,0]   # 넓히는 순서
 START=6
 # 문: 두 방, 문 칸 왼쪽 위 x, y, 가로, 세로. 세로 벽 문은 1×2, 가로 벽 문은 2×(1+아래 방 벽지).
-DOORS=[(6,4,29,20,1,2),(2,6,12,20,1,2),(1,6,25,12,2,1+WP),(5,1,12,9,1,2),(1,0,29,9,1,2)]
+DOORS=[(6,4,29,20,1,2),(2,6,12,20,1,2),(1,6,25,12,2,1+WP),(5,1,12,8,1,2),(1,0,29,8,1,2),(5,2,9,12,2,1+WP),(0,4,31,12,2,1+WP)]
 FRONT=(20,25)   # 현관 계단(거실 앞 2칸)
 COLS_T,ROWS_T=46,38
 W=COLS_T*T; H=ROWS_T*T
@@ -32,7 +32,7 @@ PAL={'living':[hx('#f7e7c6'),hx('#e9c48f'),hx('#c98b5e')],
      'kitchen':[hx('#eef0d6'),hx('#bcd39a'),hx('#e19b6b')],
      'study':[hx('#e6eef0'),hx('#a9c7cf'),hx('#6f97a8')],
      'gym':[hx('#eaf0dc'),hx('#9fc3a8'),hx('#5f9479')],
-     'bath':[hx('#eef6f6'),hx('#a9d3d8'),hx('#ffffff')]}
+     'bath':[hx('#f4fafb'),hx('#8fcbd6'),hx('#ffffff')]}
 
 def build(k):
     rnd=random.Random(7)
@@ -70,15 +70,63 @@ def build(k):
     FLOORS={'bath':lambda x,y,w,h:tiles(x,y,w,h,hx('#dff1f4'),None,s=20,grout=hx('#a9cdd6')),
             'kitchen':lambda x,y,w,h:tiles(x,y,w,h,hx('#f6ead2'),hx('#d9b48a'),s=32,check=True,grout=hx('#c49a70')),
             'gym':lambda x,y,w,h:tiles(x,y,w,h,hx('#6f8f86'),hx('#64847b'),s=32,check=True,grout=hx('#4c665f'))}
-    def paper(x0,y0,w,h,pal):
+    def mix(c1,c2,t): return tuple(int(c1[i]*(1-t)+c2[i]*t) for i in range(3))+(255,)
+    def paper(x0,y0,w,h,pal,kind='living'):
         base,s1,s2=pal
-        # 바탕 + 작은 마름모 무늬(위 두 칸), 아래 한 칸은 나무 징두리
+        # 바탕 + 방마다 다른 무늬(12-19), 아래 한 칸은 징두리
         d.rectangle((x0,y0,x0+w-1,y0+h-1),fill=base)
-        for yy in range(y0+14,y0+h-T-6,16):
-            for xx in range(x0+8+((yy-y0)//16%2)*8,x0+w-4,16):
-                for dx,dy in ((0,-2),(-2,0),(2,0),(0,2)): px[xx+dx,yy+dy]=s1
-                px[xx,yy]=s2
+        top,bot=y0+8,y0+h-T-2
+        if kind=='living':      # 작은 마름모
+            for yy in range(y0+14,y0+h-T-6,16):
+                for xx in range(x0+8+((yy-y0)//16%2)*8,x0+w-4,16):
+                    for dx,dy in ((0,-2),(-2,0),(2,0),(0,2)): px[xx+dx,yy+dy]=s1
+                    px[xx,yy]=s2
+        elif kind=='bed':       # 작은 꽃
+            for yy in range(y0+16,y0+h-T-8,22):
+                for xx in range(x0+10+((yy-y0)//22%2)*12,x0+w-6,24):
+                    for dx,dy in ((0,-2),(-2,0),(2,0),(0,2)): d.rectangle((xx+dx,yy+dy,xx+dx+1,yy+dy+1),fill=s2)
+                    d.rectangle((xx,yy,xx+1,yy+1),fill=hx('#f6d36b'))
+                    px[xx+4,yy+4]=s1; px[xx+5,yy+3]=s1
+        elif kind=='kitchen':   # 깅엄 체크
+            band=mix(base,s1,0.45); cross=mix(base,s1,0.8)
+            for yy in range(top,bot):
+                for xx in range(x0,x0+w):
+                    a1=(xx-x0)%16<6; a2=(yy-y0)%16<6
+                    if a1 and a2: px[xx,yy]=cross
+                    elif a1 or a2: px[xx,yy]=band
+        elif kind=='study':     # 세로 줄무늬 + 가는 선
+            st=mix(base,s1,0.55)
+            for xx in range(x0,x0+w):
+                m=(xx-x0)%24
+                if m<10:
+                    for yy in range(top,bot): px[xx,yy]=st
+                elif m==16:
+                    for yy in range(top,bot): px[xx,yy]=mix(base,s2,0.5)
+        elif kind=='gym':       # 가로 운동복 줄
+            for yy in range(top,bot):
+                m=(yy-y0)%40
+                c=s1 if 14<=m<20 else (mix(base,s2,0.6) if 22<=m<24 else None)
+                if c:
+                    for xx in range(x0,x0+w): px[xx,yy]=c
+        elif kind=='bath':      # 흰 타일(줄눈) 벽, 위쪽 물결 띠
+            g=mix(base,s1,0.7)
+            for yy in range(top,y0+h):
+                for xx in range(x0,x0+w):
+                    r=(yy-top)//12; off=6 if r%2 else 0
+                    if (yy-top)%12==0 or (xx-x0+off)%16==0: px[xx,yy]=g
+            for xx in range(x0,x0+w):
+                yy=top+2+int(2*math.sin((xx-x0)/6))
+                for k2 in range(3): px[xx,yy+k2]=s1
         wy=y0+h-T+2
+        if kind=='bath':
+            # 욕실은 나무 징두리 대신 파란 타일 띠
+            d.rectangle((x0,wy,x0+w-1,y0+h-1),fill=s1)
+            for xx in range(x0,x0+w,16): d.line((xx,wy,xx,y0+h-1),fill=mix(s1,OUTL,0.25))
+            d.line((x0,wy+12,x0+w-1,wy+12),fill=mix(s1,OUTL,0.25))
+            d.rectangle((x0,wy,x0+w-1,wy+3),fill=s2); d.line((x0,wy,x0+w-1,wy),fill=mix(s1,OUTL,0.5))
+            d.rectangle((x0,y0+h-4,x0+w-1,y0+h-1),fill=mix(s1,OUTL,0.4))
+            d.rectangle((x0,y0,x0+w-1,y0+3),fill=s1); d.line((x0,y0+4,x0+w-1,y0+4),fill=mix(s1,OUTL,0.5))
+            return
         d.rectangle((x0,wy,x0+w-1,y0+h-1),fill=TRIML)
         for xx in range(x0,x0+w,16): d.line((xx,wy+4,xx,y0+h-6),fill=TRIM)
         d.rectangle((x0,wy,x0+w-1,wy+3),fill=TRIM); d.line((x0,wy,x0+w-1,wy),fill=TRIMD)
@@ -136,7 +184,7 @@ def build(k):
         layout_rooms.append(dict(id=rid,name=name,kind=kind,x=rx,y=ry,w=rw,h=rh))
     for rid,name,kind,rx,ry,rw,rh in rooms:
         x0,y0=rx*T,ry*T
-        paper(x0,y0,rw*T,WP*T,PAL[kind])
+        paper(x0,y0,rw*T,WP*T,PAL[kind],kind)
         FLOORS.get(kind,floor)(x0,y0+WP*T,rw*T,(rh-WP)*T)
         fy=y0+WP*T
         sd.rectangle((x0,fy,x0+rw*T,fy+10),fill=(30,10,0,70))
@@ -153,14 +201,26 @@ def build(k):
         x,y=dx*T,dy*T
         floor(x,y,dw*T,dh*T)
         if dw==1:
-            d.rectangle((x,y-4,x+T-1,y-1),fill=TRIMD); d.rectangle((x,y+dh*T,x+T-1,y+dh*T+3),fill=TRIMD)
+            # 옆방으로 가는 문: 양쪽 끝에 문설주 기둥(벽 위에서 본 모양)
+            # 문턱 그림자
+            for xx in range(x,x+T):
+                for yy in range(y,y+dh*T):
+                    if xx<x+3 or xx>x+T-4:
+                        p=px[xx,yy]; px[xx,yy]=(p[0]*200//255,p[1]*200//255,p[2]*200//255,255)
         else:
-            for ex in (x-6,x+dw*T):
-                d.rectangle((ex,y,ex+5,y+dh*T-1),fill=TRIML,outline=TRIMD)
-            for kk,al in ((0,80),(1,60),(2,40),(3,20)):
+            # 위층으로 가는 문: 벽지 띠를 뚫은 문틀(양옆 문설주 + 안쪽으로 갈수록 어두운 통로)
+            wall_top=y+T  # 아래 방 벽지 띠 시작(위 칸 = 방 사이 벽)
+            for yy in range(y,y+dh*T):
+                t=max(0.0,min(1.0,(y+dh*T-yy)/(dh*T-8)))
+                al=int(25+70*t) if yy>=wall_top else 95
                 for xx in range(x,x+dw*T):
-                    for yy in range(y+kk*8,y+kk*8+8):
-                        p=px[xx,yy]; px[xx,yy]=(p[0]*(255-al)//255,p[1]*(255-al)//255,p[2]*(255-al)//255,255)
+                    p=px[xx,yy]; px[xx,yy]=(p[0]*(255-al)//255,p[1]*(255-al)//255,p[2]*(255-al)//255,255)
+            for ex in (x-8,x+dw*T):
+                d.rectangle((ex,y,ex+7,y+dh*T-1),fill=TRIM,outline=OUTL)
+                d.line((ex+2,y+2,ex+2,y+dh*T-3),fill=TRIML)
+            # 문턱
+            d.rectangle((x-8,y+dh*T-5,x+dw*T+7,y+dh*T-1),fill=TRIMD)
+            d.line((x-8,y+dh*T-5,x+dw*T+7,y+dh*T-5),fill=TRIML)
     # 4) 벽 윗면: 바깥 둘레는 얇게(방 쪽 TH px만), 방 사이 벽은 한 칸. 마스크로 모양을 만들고 무늬를 칠한 뒤 바깥선.
     TH=int(os.environ.get('WALL_TH','20'))
     m=Image.new('L',(W,H),0); md=ImageDraw.Draw(m)
@@ -239,6 +299,13 @@ def build(k):
     # 바깥 둘레 그림자(풀밭에)
     sd.bitmap((3,5),m,fill=(20,30,10,60))
     img.alpha_composite(layer); d=ImageDraw.Draw(img); px=img.load()
+    # 옆방 문 양 끝 문설주(벽 위에 얹어 보이게)
+    for a2,b2,dx2,dy2,dw2,dh2 in doors:
+        if dw2!=1: continue
+        x,y=dx2*T,dy2*T
+        for jy in (y-10,y+dh2*T):
+            d.rectangle((x-1,jy,x+T,jy+9),fill=POST,outline=OUTL,width=2)
+            d.line((x+2,jy+2,x+T-3,jy+2),fill=POSTHI)
     # 5) 트인 앞면: 나무 문지방 + 돌 기초(현관은 계단)
     STONE=[hx('#b9b2a6'),hx('#a8a194'),hx('#c6bfb2')]
     for (x,y) in sorted(front):

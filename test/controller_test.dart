@@ -256,12 +256,12 @@ void main() {
     await st.save(old);
     final c2 = AppController(storage: st, clock: () => now);
     await c2.load();
-    expect(c2.state.rooms, {startRoomId, 4, 2, 1});
-    // 4개 중 3개만 지어 주고, 가장 비싼 운동방(2500) 값을 돌려준다.
-    expect(c2.state.seeds, 2500);
+    // 12-19 운동방도 지을 수 있게 되어 4개 모두 순서대로 지어 준다(돌려줄 값 없음).
+    expect(c2.state.rooms, {startRoomId, 4, 2, 1, 5});
+    expect(c2.state.seeds, 0);
     expect(c2.state.house.where((p) => p.itemId == 'bookshelf' && p.x == 5), isEmpty);
     await c2.load();
-    expect(c2.state.seeds, 2500); // 한 번만
+    expect(c2.state.seeds, 0); // 한 번만
   });
 
   test('칸을 24px로 줄인 뒤 예전 배치: 겹치는 가구는 가까운 빈자리로, 시점은 저장된다', () async {

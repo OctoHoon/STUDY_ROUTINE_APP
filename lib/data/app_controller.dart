@@ -114,6 +114,7 @@ class AppController extends ChangeNotifier {
     _widenHouse();
     _remodelHouse();
     _refitTile24();
+    _raiseCeiling();
     _fitHouseWindows();
     _fillHallStart();
     notifyListeners();
@@ -959,6 +960,24 @@ class AppController extends ChangeNotifier {
   void _refitTile24() {
     if (state.owned.contains('tile24')) return;
     state.owned.add('tile24');
+    _relocateBlocked();
+    final old = Map.of(state.wall);
+    state.wall.clear();
+    for (final e in old.entries) {
+      if (houseCanHang(state.wall, state.rooms, e.value, e.key)) state.wall[e.key] = e.value;
+    }
+  }
+
+  /// 12-19 벽을 3 → 4칸으로 높였다. 아래층 방 바닥 줄은 그대로지만 공부방은 맨 아래 한 줄(12)이 벽이 됐다.
+  /// 그 줄 가구는 한 칸 위로 올려 보고, 안 맞으면 가까운 빈자리로 옮긴다. 벽 장식도 다시 맞춰 본다.
+  void _raiseCeiling() {
+    if (state.owned.contains('wall4')) return;
+    state.owned.add('wall4');
+    final study = houseRoomById(1);
+    for (var i = 0; i < state.house.length; i++) {
+      final p = state.house[i];
+      if (p.y == study.floorBottom + 1 && p.x >= study.left && p.x <= study.right) state.house[i] = p.copyWith(y: study.floorBottom);
+    }
     _relocateBlocked();
     final old = Map.of(state.wall);
     state.wall.clear();

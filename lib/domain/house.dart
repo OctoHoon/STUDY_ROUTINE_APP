@@ -55,7 +55,7 @@ Set<int> houseSunnyRooms(Set<int> open) => {
 
 /// 창문 그림(앱이 바깥으로 난 벽에 얹는다).
 const houseWindowAsset = 'assets/house/window.png';
-const houseWindowSize = Size(52, 44);
+const houseWindowSize = Size(64, 54);
 
 /// 위쪽이 바깥인(위에 지은 방이 없는) 방의 창문: 벽 자리 id와 그림 왼쪽 위.
 List<(String, Offset)> houseWindowsFor(Set<int> open) {
@@ -78,7 +78,8 @@ List<int> houseWindowCols(HouseRoom r) => r.w < 10 ? [r.x + r.w ~/ 2] : [r.x + r
 String houseThemeAsset(String id) => 'assets/house/themes/$id.png';
 String houseThemeThumb(String id) => 'assets/house/themes/${id}_thumb.png';
 
-const _wallRows = 3;
+/// 벽 높이(칸). 12-19 펫·가구가 4/3배 커진 뒤 벽이 낮아 보여 3 → 4(바닥 줄은 그대로, 방을 위로 한 칸 키움).
+const _wallRows = 4;
 
 /// 현관 계단(거실 트인 앞면 가운데 2칸). 처음 들어올 때 여기로 들어온다. compose.py FRONT.
 const houseFrontDoor = (20, 25);
@@ -154,12 +155,12 @@ class HouseRoom {
 
 /// 거실은 그대로, 오른쪽 침실 → 왼쪽 부엌 → 위 공부방 순으로 붙는다(운동방·욕실은 준비 중).
 const houseRooms = <HouseRoom>[
-  HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 14, w: 16, h: 11),
-  HouseRoom(id: 4, name: '침실', price: 1000, x: 30, y: 14, w: 9, h: 11),
-  HouseRoom(id: 2, name: '부엌', price: 2000, x: 3, y: 14, w: 9, h: 11),
-  HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 2, w: 16, h: 11),
-  HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 3, w: 9, h: 10, soon: true),
-  HouseRoom(id: 0, name: '욕실', price: 4000, x: 30, y: 6, w: 9, h: 7, soon: true),
+  HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 13, w: 16, h: 12),
+  HouseRoom(id: 4, name: '침실', price: 1000, x: 30, y: 13, w: 9, h: 12),
+  HouseRoom(id: 2, name: '부엌', price: 2000, x: 3, y: 13, w: 9, h: 12),
+  HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 1, w: 16, h: 11),
+  HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 2, w: 9, h: 10, soon: true),
+  HouseRoom(id: 0, name: '욕실', price: 4000, x: 30, y: 5, w: 9, h: 7, soon: true),
 ];
 
 HouseRoom houseRoomById(int id) => houseRooms.firstWhere((r) => r.id == id);
@@ -189,7 +190,7 @@ HouseDoor _door(int a, int b, int x, int y, int w, int h) {
 final List<HouseDoor> houseDoors = [
   _door(startRoomId, 4, 29, 20, 1, 2),
   _door(2, startRoomId, 12, 20, 1, 2),
-  _door(1, startRoomId, 25, 13, 2, 1 + _wallRows),
+  _door(1, startRoomId, 25, 12, 2, 1 + _wallRows),
   _door(5, 1, 12, 9, 1, 2),
   _door(1, 0, 29, 9, 1, 2),
   // 현관 계단: 거실에서 밖으로 나가는 칸(들어오는 장면에만 지나감).
@@ -630,10 +631,10 @@ class HouseWallSlot {
 const houseWallWide = <String, double>{'dec_lights': 72, 'dec_bunting': 66};
 
 /// 벽 장식 그림 한 변(집 그림 좌표).
-const houseWallArt = 46.0;
+const houseWallArt = 52.0;
 
 /// 다짐 액자 크기(벽지 띠 높이에 맞춤). 그림은 112×72로 짜서 줄여 그린다.
-const houseMottoSize = Size(90, 58);
+const houseMottoSize = Size(100, 64);
 
 /// 벽 장식이 벽에서 차지하는 폭(가훈 액자는 넓다).
 double houseWallWidth(String id) {

@@ -41,7 +41,7 @@ class PetPainter extends CustomPainter {
     Species.turtle: Color(0xFF9CCB7A),
     Species.seasons: Color(0xFFC9A57A),
     Species.star: Color(0xFFFFE07A),
-    Species.dragon: Color(0xFF8FE3C4),
+    Species.dragon: Color(0xFFA6DDF2),
   };
 
   @override

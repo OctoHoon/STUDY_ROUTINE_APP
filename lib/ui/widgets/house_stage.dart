@@ -47,7 +47,7 @@ const _uprightSleepers = {
 const _sideSleepers = {
   'bear2', 'bear3', 'cat3', 'frog4', 'frog5', 'octopus2', 'octopus5', 'penguin2', 'rabbit4', 'rabbit5', 'reindeer2',
   'reindeer4', 'seasons3', 'seasons4', 'seasons7', 'seasons8', 'shihtzu3', 'shihtzu5', 'snowman5', 'sprout3', 'tree3',
-  'tree4', 'tree5', 'witch2', 'witch5',
+  'tree4', 'tree5', 'witch2', 'witch5', 'dragon3', 'dragon4', 'dragon5', 'dragon6',
 };
 
 /// 옆으로 누운 잠 그림 중 머리가 오른쪽인 것(나머지는 왼쪽).

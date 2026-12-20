@@ -55,8 +55,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ListTile(
             key: const Key('menuForgot'),
             leading: const Icon(Icons.history),
-            title: const Text('깜빡한 기록 넣기'),
-            subtitle: const Text('기록 버튼 없이 한 시간을 넣어요'),
+            title: const Text('기록 추가'),
+            subtitle: const Text('기록 버튼을 깜빡한 시간을 넣어요'),
             onTap: () => Navigator.pop(ctx, 'forgot'),
           ),
           if (t.targetMinutes > 0 && c.taskDoneEarly(t.id))
@@ -215,7 +215,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   heightFactor: 0.86,
                   child: Padding(
                     padding: EdgeInsets.zero,
-                    child: DayClock(
+                    child: GestureDetector(
+                      key: const Key('clockTap'),
+                      onTap: () => showTodayRecords(context, c),
+                      child: DayClock(
                       key: TutorialKeys.clock,
                       size: clockSize,
                       parts: clockPartsOn(c, c.todayKey),
@@ -226,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       sublabel: '목표 ${done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}%',
                       species: species,
                       stage: stage,
+                    ),
                     ),
                   ),
                 ),
@@ -257,7 +261,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
               ]),
               Positioned(left: 0, right: 0, top: 0, child: Row(children: [
-                  const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
+                  // 제목을 눌러도 오늘 기록 목록(고치기·추가)이 열린다. 연필로 고칠 수 있다는 걸 보여 준다.
+                  InkWell(
+                    key: const Key('todayRecTitle'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => showTodayRecords(context, c),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
+                        SizedBox(width: 4),
+                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF8A7A6A)),
+                      ]),
+                    ),
+                  ),
                   const Spacer(),
                   Text(
                     done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(math.max(0, c.todayGoalMinutes - goalMin))} 남음',
@@ -322,13 +339,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       c.start(t.id);
                     },
                   ),
-                ),
-              // 길게 누르기 메뉴는 숨어 있어서, 한 번 쓸 때까지 한 줄로 알려 준다.
-              if (!c.hintSeen('taskMenu') && c.tasksToday.isNotEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4, top: 2),
-                  child: Text('할 일을 길게 누르면 깜빡한 기록 넣기 · 오늘은 다 했어요',
-                      key: Key('taskMenuHint'), style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                 ),
               // 오늘 요일이 아닌 할 일은 홈에서 빼고 한 줄로 알린다(할 일 편집에서 바로 시작할 수 있다).
               if (rest > 0)

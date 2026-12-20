@@ -656,6 +656,28 @@ void main() {
     expect(c.taskCreditedToday(t.id), 0);
   });
 
+  test('오늘 기록 고치기: 시간·할 일을 바꾸면 보상을 다시 세고, 겹치면 그대로 둔다', () async {
+    final t = c.state.tasks.first;
+    now = DateTime(2026, 12, 7, 15);
+    await c.addForgotten(t.id, DateTime(2026, 12, 7, 10), DateTime(2026, 12, 7, 10, 30));
+    await c.addForgotten(t.id, DateTime(2026, 12, 7, 12), DateTime(2026, 12, 7, 12, 20));
+    final s0 = c.state.seeds;
+    final first = c.sortedSessionsOn(c.todayKey).first;
+    final (r, err) = await c.editSession(first, t.id, DateTime(2026, 12, 7, 9), DateTime(2026, 12, 7, 9, 50));
+    expect(err, isNull);
+    expect(r!.reward.creditedMinutes, 50);
+    expect(c.taskCreditedToday(t.id), 70);
+    expect(c.state.seeds, greaterThan(s0));
+    // 다른 기록과 겹치게 고치면 안 되고, 원래 기록은 남는다.
+    final s1 = c.state.seeds;
+    final second = c.sortedSessionsOn(c.todayKey).last;
+    final (_, e2) = await c.editSession(second, t.id, DateTime(2026, 12, 7, 9, 30), DateTime(2026, 12, 7, 10));
+    expect(e2, isNotNull);
+    expect(c.state.seeds, s1);
+    expect(c.taskCreditedToday(t.id), 70);
+    expect(c.state.sessions, contains(second));
+  });
+
   test('요일 할 일: 그 요일에만 오늘 목표에 들어가고, 저장해도 남는다', () async {
     // 2026-12-07은 월요일.
     final t = c.state.tasks.first;

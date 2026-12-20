@@ -2,56 +2,175 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
+import '../keep_words.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
 import 'currency.dart';
 import 'day_clock.dart';
 
-/// 기록 버튼을 깜빡하고 안 눌렀을 때 오늘 기록을 넣는 창(12-20 사용자 입장 점검).
-Future<void> showForgotRecord(BuildContext context, AppController c, {String? taskId}) async {
+/// 오늘 기록 넣기(기록 버튼을 깜빡했을 때). [edit]을 주면 그 기록을 고치거나 지운다(12-20 사용자: 오늘 기록 고치기).
+Future<void> showForgotRecord(BuildContext context, AppController c, {String? taskId, SessionRecord? edit}) async {
   if (c.state.active != null) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록 중일 때는 넣을 수 없어요.')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록 중일 때는 고칠 수 없어요.')));
     return;
   }
-  final res = await showModalBottomSheet<(String, DateTime, DateTime)>(
+  final res = await showModalBottomSheet<(String, DateTime, DateTime)?>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => _ForgotSheet(c: c, taskId: taskId),
+    builder: (ctx) => _ForgotSheet(c: c, taskId: taskId, edit: edit),
   );
   if (res == null || !context.mounted) return;
   final species = c.state.species;
-  final (r, err) = await c.addForgotten(res.$1, res.$2, res.$3);
+  final (r, err) = edit == null ? await c.addForgotten(res.$1, res.$2, res.$3) : await c.editSession(edit, res.$1, res.$2, res.$3);
   if (!context.mounted) return;
   if (err != null) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(err)));
     return;
   }
   SfxPlayer.play(Sfx.goal);
-  if (r != null && species != null) await showRewardDialog(context, r, species, c);
+  if (edit != null) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록을 고쳤어요.')));
+  } else if (r != null && species != null) {
+    await showRewardDialog(context, r, species, c);
+  }
+}
+
+/// 홈 시계를 누르면 뜨는 오늘 기록 목록: 눌러서 고치기·지우기, 아래에 기록 추가.
+Future<void> showTodayRecords(BuildContext context, AppController c) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => ListenableBuilder(
+      listenable: c,
+      builder: (ctx, _) {
+        final t = Theme.of(ctx).textTheme;
+        final list = c.sortedSessionsOn(c.todayKey).where((s) => s.creditedMinutes > 0 || s.rawMinutes > 0).toList();
+        final active = c.state.active != null;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.75),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('오늘 기록', textAlign: TextAlign.center, style: t.titleLarge),
+                const SizedBox(height: 2),
+                Text(
+                    list.isEmpty
+                        ? '아직 기록이 없어요.'
+                        : '모두 ${_hmLabel(c.creditedToday)} · 기록을 누르면 고치거나 지울 수 있어요.',
+                    textAlign: TextAlign.center,
+                    style: t.bodySmall),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: ListView(shrinkWrap: true, children: [
+                    for (final s in list)
+                      _RecordRow(
+                        key: Key('todayRec-${s.start.millisecondsSinceEpoch}'),
+                        c: c,
+                        s: s,
+                        onTap: active ? null : () => showForgotRecord(ctx, c, edit: s),
+                      ),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                if (active)
+                  Text('기록 중에는 고칠 수 없어요.', textAlign: TextAlign.center, style: t.bodySmall)
+                else
+                  OutlinedButton.icon(
+                    key: const Key('todayRecAdd'),
+                    onPressed: () => showForgotRecord(ctx, c),
+                    icon: const Icon(Icons.add),
+                    label: const Text('기록 추가'),
+                  ),
+              ]),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+String _hmLabel(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+class _RecordRow extends StatelessWidget {
+  const _RecordRow({super.key, required this.c, required this.s, this.onTap});
+  final AppController c;
+  final SessionRecord s;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final task = c.taskById(s.taskId);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        child: Row(children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: categoryColors[task?.category ?? TaskCategory.life]),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(task?.title ?? '지운 할 일', style: const TextStyle(fontSize: 15, color: inkColor))),
+          Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 64,
+            child: Text(_hmLabel(s.creditedMinutes), textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: inkColor)),
+          ),
+          if (onTap != null) const Icon(Icons.chevron_right, size: 20, color: Color(0xFF8A7A6A)),
+        ]),
+      ),
+    );
+  }
 }
 
 class _ForgotSheet extends StatefulWidget {
-  const _ForgotSheet({required this.c, this.taskId});
+  const _ForgotSheet({required this.c, this.taskId, this.edit});
   final AppController c;
   final String? taskId;
+  final SessionRecord? edit;
 
   @override
   State<_ForgotSheet> createState() => _ForgotSheetState();
 }
 
 class _ForgotSheetState extends State<_ForgotSheet> {
-  late String? _task = widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
-  late DateTime _end = _freeEnd(_roundDown(widget.c.clock()));
-  int _minutes = 30;
+  late String? _task = widget.edit?.taskId ?? widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
+  late int _minutes = widget.edit == null ? 30 : widget.edit!.rawMinutes.clamp(5, 240);
+  late DateTime _end = widget.edit?.end ?? _freeEnd(_roundDown(widget.c.clock()));
 
   bool _overlaps(DateTime start, DateTime end) =>
-      widget.c.state.sessions.any((x) => x.start.isBefore(end) && start.isBefore(x.end));
+      widget.c.state.sessions.any((x) => !identical(x, widget.edit) && x.start.isBefore(end) && start.isBefore(x.end));
+
+  Future<void> _delete() async {
+    final s = widget.edit!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('이 기록을 지울까요?'),
+        content: Text(keepWords('받은 씨앗 ${s.seeds}개도 돌려놓아요.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          FilledButton(key: const Key('deleteSessionOk'), onPressed: () => Navigator.pop(ctx, true), child: const Text('지우기')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await widget.c.deleteSession(s);
+    if (mounted) Navigator.pop(context);
+  }
 
   /// 처음 보여 줄 끝 시각: 지금이 다른 기록과 겹치면 그 기록 시작 전으로 당긴다.
   DateTime _freeEnd(DateTime e) {
     for (var i = 0; i < 20; i++) {
-      final hit = widget.c.state.sessions.where((x) => x.start.isBefore(e) && e.subtract(Duration(minutes: _minutes)).isBefore(x.end));
+      final hit = widget.c.state.sessions.where((x) => !identical(x, widget.edit) && x.start.isBefore(e) && e.subtract(Duration(minutes: _minutes)).isBefore(x.end));
       if (hit.isEmpty) return e;
       e = hit.map((x) => x.start).reduce((a, b) => a.isBefore(b) ? a : b);
     }
@@ -71,11 +190,12 @@ class _ForgotSheetState extends State<_ForgotSheet> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('깜빡한 기록 넣기', textAlign: TextAlign.center, style: t.titleLarge),
+          Text(widget.edit == null ? '기록 추가' : '기록 고치기', textAlign: TextAlign.center, style: t.titleLarge),
           const SizedBox(height: 4),
-          Text('오늘 한 걸 기록 버튼 없이 넣어요. 보상도 똑같이 받아요.', textAlign: TextAlign.center, style: t.bodySmall),
+          Text(keepWords(widget.edit == null ? '기록 버튼을 깜빡한 오늘 기록을 넣어요. 보상도 똑같이 받아요.' : '할 일·시간을 바꾸면 보상도 다시 셈해요.'),
+              textAlign: TextAlign.center, style: t.bodySmall),
           const SizedBox(height: 14),
-          if (widget.taskId == null) ...[
+          if (widget.taskId == null || widget.edit != null) ...[
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final k in c.state.tasks)
                 ChoiceChip(
@@ -137,8 +257,15 @@ class _ForgotSheetState extends State<_ForgotSheet> {
           FilledButton(
             key: const Key('forgotSave'),
             onPressed: _task == null || _overlaps(start, _end) ? null : () => Navigator.pop(context, (_task!, start, _end)),
-            child: const Padding(padding: EdgeInsets.all(10), child: Text('넣기')),
+            child: Padding(padding: const EdgeInsets.all(10), child: Text(widget.edit == null ? '넣기' : '고치기')),
           ),
+          if (widget.edit != null)
+            TextButton.icon(
+              key: const Key('recDelete'),
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline, color: Color(0xFFD64545)),
+              label: const Text('이 기록 지우기', style: TextStyle(color: Color(0xFFD64545))),
+            ),
         ]),
       ),
     );

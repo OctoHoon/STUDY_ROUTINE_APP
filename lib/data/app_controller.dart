@@ -695,19 +695,47 @@ class AppController extends ChangeNotifier {
     return (r, null);
   }
 
-  /// 오늘 기록 하나를 지운다. 받은 씨앗은 돌려놓고, 햇살은 지금 단계 아래로는 내리지 않는다.
-  Future<bool> deleteSession(SessionRecord s) async {
-    if (logicalDayKey(s.end) != todayKey) return false;
+  /// 오늘 기록 하나를 지운다. 받은 씨앗(목표 보너스 포함)은 돌려놓고, 햇살은 지금 단계 아래로는 내리지 않는다.
+  /// 이 기록으로 받은 '오늘 할 일 다 함' 보너스도 함께 돌려놓는다(지우고 다시 넣어 보너스를 또 받지 않게).
+  Future<bool> deleteSession(SessionRecord s, {bool save = true}) async {
+    final day = logicalDayKey(s.end);
+    if (day != todayKey) return false;
+    final allBefore = _allTasksDone(day);
     if (!state.sessions.remove(s)) return false;
-    state.seeds = math.max(0, state.seeds - s.seeds);
+    var sun = s.creditedMinutes;
+    final t = taskById(s.taskId);
+    if (s.seeds > s.creditedMinutes && t != null) sun += Rules.goalBonusFor(t.targetMinutes);
+    var seeds = s.seeds;
+    if (allBefore && !_allTasksDone(day)) {
+      seeds += Rules.perfectDaySeedsFor(todayGoalMinutes);
+      sun += Rules.perfectDaySunshineFor(todayGoalMinutes);
+    }
+    state.seeds = math.max(0, state.seeds - seeds);
     final sp = state.species;
     if (sp != null) {
       final st = sp.stageFor(state.sunshine);
       final floor = st == 0 ? 0 : sp.thresholds[st - 1];
-      state.sunshine = math.max(floor, state.sunshine - s.creditedMinutes);
+      state.sunshine = math.max(floor, state.sunshine - sun);
     }
-    await _commit();
+    if (save) await _commit();
     return true;
+  }
+
+  /// 오늘 기록 하나를 고친다(할 일·시작·끝). 보상은 지웠다 다시 넣은 것처럼 다시 셈한다. 실패하면 그대로 둔다.
+  Future<(StopResult?, String?)> editSession(SessionRecord old, String taskId, DateTime start, DateTime end) async {
+    if (logicalDayKey(old.end) != todayKey) return (null, '오늘 기록만 고칠 수 있어요.');
+    final idx = state.sessions.indexOf(old);
+    if (idx < 0) return (null, '기록을 찾지 못했어요.');
+    final seeds0 = state.seeds, sun0 = state.sunshine;
+    await deleteSession(old, save: false);
+    final (r, err) = await addForgotten(taskId, start, end);
+    if (err != null) {
+      state.sessions.insert(idx, old);
+      state.seeds = seeds0;
+      state.sunshine = sun0;
+      await _commit();
+    }
+    return (r, err);
   }
 
   /// 오늘 목표를 아직 못 채운 할 일 수.

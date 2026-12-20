@@ -27,7 +27,7 @@ class FruitScreen extends StatelessWidget {
               Text('${log.length}개', style: const TextStyle(fontSize: 14, color: _sub)),
             ]),
             const SizedBox(height: 4),
-            const Text('하루를 마감하면 열매가 열리고, 안에 든 글귀가 여기 모여요.', style: TextStyle(fontSize: 13, color: _sub)),
+            Text(keepWords('하루를 마감하면 열매가 열리고, 안에 든 글귀가 여기 모여요.'), style: TextStyle(fontSize: 13, color: _sub)),
             const SizedBox(height: 14),
             if (log.isEmpty)
               Container(
@@ -38,10 +38,10 @@ class FruitScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: const Color(0xFFE6D9BF), width: 2),
                 ),
-                child: const Column(children: [
-                  Text('🍑', style: TextStyle(fontSize: 36)),
-                  SizedBox(height: 8),
-                  Text('아직 모은 글귀가 없어요.\n오늘 하루를 마감하면 첫 열매가 열려요!',
+                child: Column(children: [
+                  const Text('🍑', style: TextStyle(fontSize: 36)),
+                  const SizedBox(height: 8),
+                  Text(keepWords('아직 모은 글귀가 없어요.\n오늘 하루를 마감하면 첫 열매가 열려요!'),
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.5, color: _sub)),
                 ]),
               )

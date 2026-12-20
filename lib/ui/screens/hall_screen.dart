@@ -9,6 +9,7 @@ import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 import 'dex_screen.dart';
 import 'fruit_screen.dart';
+import '../keep_words.dart';
 
 const _sub = Color(0xFF8A7A6A);
 const _gold = Color(0xFFE0A800);
@@ -131,7 +132,7 @@ class HallScreen extends StatelessWidget {
               Text('이룬 다짐 ${done.length}', style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
             ]),
             const SizedBox(height: 4),
-            const Text('이룬 다짐과 그때 함께한 친구가 여기 남아요.', style: TextStyle(fontSize: 12, color: _sub)),
+            Text(keepWords('이룬 다짐과 그때 함께한 친구가 여기 남아요.'), style: TextStyle(fontSize: 12, color: _sub)),
             const SizedBox(height: 12),
             if ((st.goal ?? '').isNotEmpty)
               GestureDetector(

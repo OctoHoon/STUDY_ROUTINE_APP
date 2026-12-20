@@ -9,6 +9,7 @@ import '../sfx.dart';
 import 'evolve_scene.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
+import '../keep_words.dart';
 
 /// 간식 먹는 연출: 펫 앞의 간식이 세 입에 걸쳐 줄어들고 사라진 뒤 햇살을 보여 준다.
 /// 다 먹고 자랐으면 창을 닫은 뒤 진화 장면을 보여 준다.
@@ -132,7 +133,7 @@ class _FeedDialogState extends State<_FeedDialog> {
             if (!widget.c.grownUp) CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: '받은 햇살'),
             if (r.newBranch != null) ...[
               const SizedBox(height: 6),
-              Text('"${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!', textAlign: TextAlign.center),
+              Text(keepWords('"${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!'), textAlign: TextAlign.center),
             ],
             const SizedBox(height: 4),
             Text(r.snack.free ? '무료 간식은 내일 또 받을 수 있어요' : '오늘 간식 ${widget.c.snacksLeftToday}번 남았어요',

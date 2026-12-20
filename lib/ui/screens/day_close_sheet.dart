@@ -290,7 +290,7 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                         const SizedBox(height: 8),
                         Builder(builder: (_) {
                           final next = Rules.streakMilestones.keys.firstWhere((m) => m > r.streak);
-                          return Text('${next - r.streak}일 더 이어 가면 $next일 선물 씨앗 +${Rules.streakMilestones[next]}',
+                          return Text(keepWords('${next - r.streak}일 더 이어 가면 $next일 선물 씨앗 +${Rules.streakMilestones[next]}'),
                               style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)));
                         }),
                       ],

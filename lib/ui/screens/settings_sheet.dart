@@ -82,9 +82,9 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 key: const Key('setBirthday'),
                 leading: const Icon(Icons.cake_outlined),
                 title: const Text('내 생일'),
-                subtitle: Text(c.state.birthday == null
+                subtitle: Text(keepWords(c.state.birthday == null
                     ? '알려 주면 그날 펫이 축하해 줘요 (기기에만 저장)'
-                    : '${int.parse(c.state.birthday!.substring(0, 2))}월 ${int.parse(c.state.birthday!.substring(3))}일'),
+                    : '${int.parse(c.state.birthday!.substring(0, 2))}월 ${int.parse(c.state.birthday!.substring(3))}일')),
                 onTap: () => _pickBirthday(ctx, c),
               ),
               ListTile(

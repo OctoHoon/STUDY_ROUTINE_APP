@@ -39,7 +39,7 @@ class DexScreen extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8A7A6A))),
             ]),
             const SizedBox(height: 4),
-            const Text('키워 본 친구는 가장 많이 자란 모습으로 남아요.',
+            Text(keepWords('키워 본 친구는 가장 많이 자란 모습으로 남아요.'),
                 style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
             const SizedBox(height: 12),
             GridView.count(
@@ -114,7 +114,7 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(st == null ? '???' : s.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 2),
-          Text('키우기 ${s.difficulty} · 다 자랄 때까지 ${s.hoursToAdult}시간',
+          Text(keepWords('키우기 ${s.difficulty} · 다 자랄 때까지 ${s.hoursToAdult}시간'),
               style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
           const SizedBox(height: 14),
           // 9단계 친구는 다섯 칸씩 두 줄로 나눠 그림과 이름이 작아지지 않게 한다.

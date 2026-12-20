@@ -292,9 +292,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
   Widget _roomList() {
     final next = houseNextRoom(c.state.rooms);
     return ListView(padding: const EdgeInsets.all(10), children: [
-      const Padding(
-        padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓을 수 있어요.',
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Text(keepWords('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓을 수 있어요.'),
             style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       ),
       for (final id in [startRoomId, ...houseBuildOrder])
@@ -742,9 +742,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 0, 4, 6),
-          child: Text('방을 고르고 벽지·바닥을 따로 발라요. 한 번 사면 다른 방에도 바를 수 있어요.',
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+          child: Text(keepWords('방을 고르고 벽지·바닥을 따로 발라요. 한 번 사면 다른 방에도 바를 수 있어요.'),
               style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
         ),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -773,9 +773,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
           for (final t in roomThemes) _themeCard(t)
         else
           for (final sk in _skinMode == 2 ? houseFloors : houseWallpapers) _skinCard(sk),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
-          child: Text('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.',
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+          child: Text(keepWords('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.'),
               style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
         ),
       ],
@@ -891,7 +891,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(sk.thumb, width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text('씨앗 ${sk.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개'),
+          Text(keepWords('씨앗 ${sk.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
@@ -919,7 +919,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(houseThemeThumb(t.id), width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text('씨앗 ${t.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개'),
+          Text(keepWords('씨앗 ${t.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
@@ -941,8 +941,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
   Widget _wallBar() {
     final w = _wallSel == null ? null : wallItemById(_wallSel!);
     if (w == null) {
-      return const Center(
-          child: Text('장식을 골라 초록 칸을 눌러 걸고, 걸린 장식은 끌어서 옮겨요',
+      return Center(
+          child: Text(keepWords('장식을 골라 초록 칸을 눌러 걸고, 걸린 장식은 끌어서 옮겨요'),
               style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);

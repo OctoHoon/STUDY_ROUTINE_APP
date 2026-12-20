@@ -19,7 +19,7 @@ import '../widgets/done_early.dart';
 import '../widgets/forgot_record.dart';
 import '../widgets/goal_editor.dart';
 import 'day_close_sheet.dart';
-import '../keep_words.dart' show eunNeun;
+import '../keep_words.dart' show eunNeun, keepWords;
 import 'goal_achieved.dart';
 import 'records_screen.dart';
 
@@ -269,14 +269,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       // 이름이 길면 이름만 줄이고 남은 시간은 늘 보이게.
                       label: DefaultTextStyle.merge(
                         style: const TextStyle(fontWeight: FontWeight.w700),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Flexible(flex: 2, child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          Flexible(
-                            flex: 3,
-                            child: Text(' 시작 · ${hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음',
-                                maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ),
-                        ]),
+                        // 이름은 길면 줄임표, 그래도 넘치면(큰 글씨) 통째로 조금 줄인다.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 150),
+                              child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                            Text(' 시작 · ${hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음', maxLines: 1),
+                          ]),
+                        ),
                       ),
                         ),
                     ),
@@ -374,7 +377,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (rest > 0)
                 Padding(
                   padding: const EdgeInsets.only(left: 4, top: 2),
-                  child: Text('오늘 쉬는 할 일 $rest개 · 편집에서 시작할 수 있어요',
+                  child: Text(keepWords('오늘 쉬는 할 일 $rest개 · 편집에서 시작할 수 있어요'),
                       key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                 ),
             ]);

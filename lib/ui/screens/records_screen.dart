@@ -60,7 +60,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
         Text('도장 $stampCount개 · ${_hm(monthMinutes)}${c.vacationsUsedInMonth(month) > 0 ? ' · 휴가 ${c.vacationsUsedInMonth(month)}일' : ''}',
             textAlign: TextAlign.center, style: t.bodyMedium),
         const SizedBox(height: 2),
-        Text('날짜를 누르면 그날 기록과 한 줄 일기를 볼 수 있어요',
+        Text(keepWords('날짜를 누르면 그날 기록과 한 줄 일기를 볼 수 있어요'),
             textAlign: TextAlign.center, style: t.bodySmall),
         const SizedBox(height: 10),
         Row(children: [

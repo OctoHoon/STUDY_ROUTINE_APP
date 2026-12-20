@@ -30,7 +30,7 @@ class ClockPart {
 
 /// 24시간 하루 시계. 0시가 위, 12시가 아래. 기록한 시간대만 활동 색으로 칠하고,
 /// 지금 시각을 가리키는 바늘 끝 테두리에서 펫이 시계 방향으로 달린다.
-/// [nowHour]가 없으면(지난 날) 바늘 없이 펫이 맨 위에 앉아 있다.
+/// [nowHour]가 없으면(지난 날) 펫 없이 기록 띠만 보인다.
 class DayClock extends StatefulWidget {
   const DayClock({
     super.key,
@@ -86,7 +86,7 @@ class _DayClockState extends State<DayClock> {
     final size = widget.size;
     final c = size / 2;
     final r = size * 0.40;
-    final h = widget.nowHour ?? 0;
+    final h = widget.nowHour ?? 12;
     // 낮 12시가 위, 밤 0시가 아래(좌우가 6시·18시).
     final ang = 2 * math.pi * (h + 12) / 24;
     final petR = r + 3; // 발이 고리 테두리에 닿게
@@ -132,7 +132,8 @@ class _DayClockState extends State<DayClock> {
             ),
           ]),
         ),
-        // 펫 그림은 96칸 상자에 발이 88칸쯤 오도록 들어 있다.
+        // 펫 그림은 96칸 상자에 발이 88칸쯤 오도록 들어 있다. 지난 날 시계엔 펫을 두지 않는다(글자와 겹쳐서).
+        if (widget.nowHour != null)
         Positioned(
           left: px - petSize / 2,
           top: py - petSize * 88 / 96,

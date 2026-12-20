@@ -201,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
               final clockSize = math.min(box.maxWidth * 0.88, 340.0);
               final goalMin = c.goalCreditedToday;
-              final done = goalMin >= c.todayGoalMinutes || (st.tasks.isNotEmpty && c.tasksLeftToday == 0);
+              final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
               // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).
               return Stack(clipBehavior: Clip.none, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -229,6 +229,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 ),
+                // 다음 할 일 바로 시작(할 일 칩이 화면 아래로 밀려 있어도 첫 화면에서 시작할 수 있게, 12-20 점검).
+                if (c.state.active == null)
+                  if (c.tasksToday.where((t) => t.targetMinutes > 0 && !c.taskDoneToday(t.id)).firstOrNull case final next?)
+                    Transform.translate(
+                      // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다.
+                      offset: Offset(0, -clockSize * 0.1),
+                      child: Center(
+                        child: FilledButton.icon(
+                          key: const Key('quickStart'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: categoryColors[next.category],
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: inkColor, width: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                          ),
+                          onPressed: () {
+                            SfxPlayer.play(Sfx.bellStart);
+                            c.start(next.id);
+                          },
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text('${next.title} 시작 · ${hm(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음',
+                              style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ),
               ]),
               Positioned(left: 0, right: 0, top: 0, child: Row(children: [
                   const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),

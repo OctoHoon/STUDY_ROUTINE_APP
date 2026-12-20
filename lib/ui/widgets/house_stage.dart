@@ -1491,6 +1491,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         width: houseW,
         height: houseH,
         child: Stack(clipBehavior: Clip.none, children: [
+          // 바닥·벽·벽 장식은 잘 안 바뀌니 따로 그려 두고, 펫 그림이 바뀔 때마다 다시 그리지 않게 한다.
+          Positioned.fill(child: RepaintBoundary(child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
             child: Image.asset(houseAssetFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none),
           ),
@@ -1576,6 +1578,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                     child: Image.asset(_wallArt(item), fit: BoxFit.contain, filterQuality: FilterQuality.none),
                   ),
                 ),
+          ]))),
           if (widget.doorPlate case final plate? when plate.isNotEmpty)
             Positioned(
               key: const Key('doorPlate'),

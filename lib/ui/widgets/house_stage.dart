@@ -265,6 +265,24 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   // 12-19 걷기·카메라는 화면 새로 그릴 때마다(Ticker) 움직인다. 33ms 타이머는 따라가기 화면이 뚝뚝 끊겼다.
   Ticker? _move;
   Duration _lastTick = Duration.zero;
+
+  /// 아무것도 안 움직인 연속 틱 수. 한참 가만있으면 틱을 멈춰 배터리를 아낀다(움직일 일이 생기면 다시 켠다).
+  int _idleTicks = 0;
+
+  bool get _wantsTick {
+    if (_me.moving || _drag != null || _pinching || _fade > 0 || _fadeTo != null || _cam == null || _zoomCur == null) return true;
+    if (_buddies.any((b) => b.walker.moving)) return true;
+    if ((_camWant() - _cam!).distance > 0.3) return true;
+    return (_zoomWant() - _zoomCur!).abs() >= 0.002;
+  }
+
+  void _wakeTicker() {
+    final m = _move;
+    if (m == null || m.isActive || !_wantsTick) return;
+    _lastTick = Duration.zero;
+    _idleTicks = 0;
+    m.start();
+  }
   Timer? _wanderTimer;
   int _frame = 0;
   final _rand = math.Random();
@@ -364,6 +382,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final dt = ((t - _lastTick).inMicroseconds / 1e6).clamp(0.0, 0.05);
       _lastTick = t;
       if (dt > 0) _tick(dt);
+      if (_idleTicks > 20 && !_wantsTick) _move?.stop();
     })
       ..start();
     _wanderTimer = Timer.periodic(const Duration(seconds: 5), (_) => _maybeWander());
@@ -422,6 +441,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       _zoomCur = _zoomCur! + (zw - _zoomCur!) * (1 - math.pow(0.88, dt / 0.033).toDouble());
       changed = true;
     }
+    _idleTicks = changed ? 0 : _idleTicks + 1;
     if (changed) setState(() {});
   }
 
@@ -1354,6 +1374,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final vw = box.maxWidth;
       final vh = (vw * (336 / 480) + 24) * widget.heightFactor;
       _view = Size(vw, vh);
+      // 다시 그릴 때(손가락·걷기 시작·화면 바뀜 등) 움직일 게 있으면 멈춘 틱을 다시 켠다.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _wakeTicker();
+      });
       final z = _zoom;
       final cam = _camClamped();
       final t = _goal ?? _target;

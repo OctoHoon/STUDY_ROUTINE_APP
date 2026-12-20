@@ -41,6 +41,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
 
   /// 벽지·바닥을 바를 방.
   int _themeRoom = startRoomId;
+  /// 방을 막 지었으면 화면을 그 방으로 옮겨 보여 준다.
+  (int, int)? _builtFocus;
 
   /// 벽지 탭 안: 0 세트, 1 벽지, 2 바닥.
   int _skinMode = 1;
@@ -279,6 +281,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buyRoom(id)) {
       SfxPlayer.play(Sfx.buy);
+      setState(() {
+        _themeRoom = id;
+        _builtFocus = _themeFocus(r);
+      });
       _snack('${iGa(r.name)} 생겼어요! 가구를 놓아 보세요.');
     }
   }
@@ -385,7 +391,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               roomThemes: st.roomThemes,
               roomFloors: st.roomFloors,
               // 벽지를 고를 때 벽이 잘리지 않게 방 가운데보다 조금 위를 본다.
-              focusTile: _tab == ShopTab.theme || _tab == ShopTab.wall ? _themeFocus(houseRoomById(_themeRoom)) : null,
+              focusTile: _tab == ShopTab.theme || _tab == ShopTab.wall ? _themeFocus(houseRoomById(_themeRoom)) : _builtFocus,
               wall: st.wall,
               motto: st.goal,
               wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!),

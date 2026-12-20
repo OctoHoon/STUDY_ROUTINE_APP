@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -1510,7 +1511,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   top: slot.top,
                   width: slot.span,
                   height: houseGarlandH,
-                  child: IgnorePointer(child: _Garland(asset: item.asset, span: slot.span)),
+                  child: IgnorePointer(child: _Garland(asset: item.asset, span: slot.span, glow: item.id == 'dec_lights' && !_daylight)),
                 )
               else if (item.motto)
                 Positioned(
@@ -2508,15 +2509,31 @@ class _DoorSill extends CustomPainter {
 
 /// 줄 장식 그림을 벽 폭에 맞게 여러 번 이어 그린다(마지막 조각이 잘리지 않게 조금씩 늘린다).
 class _Garland extends StatelessWidget {
-  const _Garland({required this.asset, required this.span});
+  const _Garland({required this.asset, required this.span, this.glow = false});
   final String asset;
   final double span;
+
+  /// 밤에 꼬마전구 줄은 노랗게 은은히 빛난다(같은 그림을 흐리게 깔아서).
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
     final n = math.max(1, (span / (houseGarlandH * 2.4)).round());
-    return Row(children: [
+    final row = Row(children: [
       for (var i = 0; i < n; i++) Expanded(child: Image.asset(asset, fit: BoxFit.fill, height: houseGarlandH, filterQuality: FilterQuality.none)),
+    ]);
+    if (!glow) return row;
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned.fill(
+        child: Opacity(
+          opacity: 0.85,
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5, tileMode: TileMode.decal),
+            child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFFFFD866), BlendMode.srcATop), child: row),
+          ),
+        ),
+      ),
+      row,
     ]);
   }
 }

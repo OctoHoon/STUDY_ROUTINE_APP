@@ -154,7 +154,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   ),
                 ]),
               ),
-              CurrencyChip(icon: seedIcon, value: e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
+              CurrencyChip(icon: seedIcon, value: e.inMinutes < Rules.minCreditedMinutes ? 0 : e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
             ]),
           ),
           if (c.state.active!.pomodoro) _PomodoroBar(controller: c),
@@ -195,7 +195,24 @@ class _TimerScreenState extends State<TimerScreen> {
                 flex: 4,
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
-                  onPressed: () => c.cancelActive(),
+                  // 1분 넘게 한 기록은 실수로 버리지 않게 한 번 묻는다.
+                  onPressed: () async {
+                    if (e.inMinutes >= 1) {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('기록을 버릴까요?'),
+                          content: Text(keepWords('지금까지 한 ${e.inMinutes}분은 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.')),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('계속하기')),
+                            FilledButton(key: const Key('confirmCancel'), onPressed: () => Navigator.pop(ctx, true), child: const Text('버리기')),
+                          ],
+                        ),
+                      );
+                      if (ok != true) return;
+                    }
+                    c.cancelActive();
+                  },
                   child: const FittedBox(child: Text('취소', maxLines: 1)),
                 ),
               ),

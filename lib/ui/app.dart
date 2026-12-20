@@ -208,7 +208,7 @@ class _MainShellState extends State<MainShell> {
                   )),
               onGoShop: () => setState(() => _index = 1),
             ),
-      DecorateScreen(controller: c, embedded: true),
+      DecorateScreen(controller: c, embedded: true, onGoHome: () => setState(() => _index = 0)),
       AlbumScreen(controller: c),
       if (c.state.testMode) TestScreen(controller: c),
     ];

@@ -1,3 +1,4 @@
+import '../keep_words.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -213,7 +214,7 @@ class _NameCard extends StatelessWidget {
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
           const SizedBox(height: 4),
           Text(
-            leaving == null ? '이 알에게 이름을 지어 주세요.' : '이 알에게 이름을 지어 주세요.\n$leaving은(는) 집에서 쉬며 함께 지내요.',
+            leaving == null ? '이 알에게 이름을 지어 주세요.' : '이 알에게 이름을 지어 주세요.\n${eunNeun(leaving!)} 쉬러 가요. 상점 알 칸에서 언제든 다시 데려올 수 있어요.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A), height: 1.4),
           ),

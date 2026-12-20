@@ -1,3 +1,4 @@
+import '../keep_words.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -29,21 +30,6 @@ Future<void> showEvolveScene(
   if (to >= species.lastStage && context.mounted) {
     await showGraduation(context, species: species, stage: to, name: name);
   }
-}
-
-/// 받침에 맞춰 조사를 붙인다. 예: 구름이 → 구름이가, 콩 → 콩이.
-int? _jong(String w) {
-  if (w.isEmpty) return null;
-  final c = w.codeUnitAt(w.length - 1);
-  if (c < 0xAC00 || c > 0xD7A3) return null;
-  return (c - 0xAC00) % 28;
-}
-
-String eunNeun(String w) => w + ((_jong(w) ?? 0) == 0 ? '는' : '은');
-String iGa(String w) => w + ((_jong(w) ?? 0) == 0 ? '가' : '이');
-String euro(String w) {
-  final j = _jong(w);
-  return w + (j == null || j == 0 || j == 8 ? '로' : '으로');
 }
 
 class EvolveScene extends StatefulWidget {

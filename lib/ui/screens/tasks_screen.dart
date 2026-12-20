@@ -92,7 +92,7 @@ class TasksScreen extends StatelessWidget {
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text(keepWords('"${t.title}"을(를) 지울까요? 지난 기록은 남아요.')),
+        content: Text(keepWords('"${t.title}"${eulReul(t.title).substring(t.title.length)} 지울까요? 지난 기록은 남아요.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('아니요')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('지우기')),

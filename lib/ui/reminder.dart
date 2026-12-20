@@ -1,3 +1,4 @@
+import 'keep_words.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -56,7 +57,7 @@ class Reminder {
         id: _id,
         scheduledDate: at,
         title: '오늘 하루 어땠어?',
-        body: '$petName이(가) 기다려요. 한 줄 남기고 도장 쾅 찍어요!',
+        body: '${iGa(petName)} 기다려요. 한 줄 남기고 도장 쾅 찍어요!',
         notificationDetails: const NotificationDetails(
           iOS: DarwinNotificationDetails(),
           android: AndroidNotificationDetails('day_close', '하루 마감 알림', importance: Importance.defaultImportance),

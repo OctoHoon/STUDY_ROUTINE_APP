@@ -17,8 +17,11 @@ import '../widgets/house_stage.dart';
 /// 방 꾸미기: 위에는 칸이 보이는 방, 아래에는 상점·내 가구.
 /// 가구를 고르고 방의 칸을 누르면 그 칸에 놓인다(이미 놓인 가구면 옮겨진다).
 class DecorateScreen extends StatefulWidget {
-  const DecorateScreen({super.key, required this.controller, this.embedded = false});
+  const DecorateScreen({super.key, required this.controller, this.embedded = false, this.onGoHome});
   final AppController controller;
+
+  /// 알이 도착한 뒤 '집으로 데려가기'를 누르면 집 탭으로 간다.
+  final VoidCallback? onGoHome;
 
   /// 아래 탭(상점)으로 들어왔으면 뒤로 가기 없이 보여 준다.
   final bool embedded;
@@ -262,7 +265,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${r.name} 붙이기'),
-        content: Text(keepWords('씨앗 ${r.price}개로 집 옆에 ${r.name}을(를) 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개')),
+        content: Text(keepWords('씨앗 ${r.price}개로 집 옆에 ${eulReul(r.name)} 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(
@@ -276,7 +279,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buyRoom(id)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${r.name}이(가) 생겼어요! 가구를 놓아 보세요.');
+      _snack('${iGa(r.name)} 생겼어요! 가구를 놓아 보세요.');
     }
   }
 
@@ -336,7 +339,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       SfxPlayer.play(Sfx.buy);
       setState(() => _selected = f.id);
       await _autoPlace(f.id);
-      _snack('${f.name}을(를) 샀어요! 끌어서 원하는 자리로 옮겨 보세요.');
+      _snack('${eulReul(f.name)} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.');
     }
   }
 
@@ -582,12 +585,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final list = [Species.sprout, ...Species.values.where((s) => s != Species.sprout && (!s.isLong || s == Species.seasons || s == Species.dragon))];
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
-          open
+          keepWords(open
               ? '새 알을 사면 바로 그 알을 키워요. 지금 펫은 쉬러 가고, 다시 데려오면 자란 만큼 그대로예요.'
-              : '새싹이가 꽃을 피우면 새 알을 살 수 있어요.',
+              : '새싹이가 꽃을 피우면 새 알을 살 수 있어요.'),
           key: const Key('eggNote'),
           style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-      Text('"어른까지" 기간은 오늘 할 일 목표를 매일 다 채울 때 기준이에요.',
+      Text(keepWords('"어른까지" 기간은 오늘 할 일 목표를 매일 다 채울 때 기준이에요.'),
           style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),
       GridView.count(
@@ -665,14 +668,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           PetSprite(species: sp, stage: 0, size: 112),
           const SizedBox(height: 8),
-          Text('키우기 ${sp.difficulty} · 어른까지 햇살 ${sp.thresholds.last}(기록 약 ${sp.hoursToAdult}시간)',
+          Text(keepWords('키우기 ${sp.difficulty} · 다 자라기까지 기록 약 ${sp.hoursToAdult}시간'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          Text('하루 목표 ${c.todayGoalMinutes ~/ 60}시간${c.todayGoalMinutes % 60 > 0 ? ' ${c.todayGoalMinutes % 60}분' : ''}을 매일 채우면 ${c.growTimeLabel(sp)}',
+          Text(keepWords('하루 목표 ${_goalLabel(c.todayGoalMinutes)}을 매일 채우면 ${c.growTimeLabel(sp)} 만에 다 자라요'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 8),
-          Text('씨앗 ${sp.eggPrice}개로 살까요?\n$cur은(는) 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개',
+          Text(keepWords('씨앗 ${sp.eggPrice}개로 살까요?\n${eunNeun(cur)} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개'),
               textAlign: TextAlign.center),
         ]),
         actions: [
@@ -693,16 +696,18 @@ class _DecorateScreenState extends State<DecorateScreen> {
       // 풍선 배달 장면 → 이름 짓기
       final name = await showEggArrival(context, species: sp, leaving: leaving);
       if (name != null) await c.renamePet(name);
-      _snack('${name ?? sp.label}(이)가 집에 왔어요! 기록하면 곧 깨어나요.');
+      _snack('${iGa(name ?? sp.label)} 집에 왔어요! 기록하면 곧 깨어나요.');
+      widget.onGoHome?.call();
     }
   }
 
   Future<void> _switchPet(Species sp) async {
+    final back = (c.state.parked[sp.name]?['name'] as String?) ?? sp.label;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${sp.label} 데려오기'),
-        content: Text(keepWords('${c.state.petName ?? '지금 펫'}은(는) 쉬러 가고 ${sp.label}을(를) 다시 키워요. 자란 만큼 그대로 이어져요.')),
+        title: Text('$back 데려오기'),
+        content: Text(keepWords('${eunNeun(c.state.petName ?? '지금 펫')} 쉬러 가고 ${eulReul(back)} 다시 키워요. 자란 만큼 그대로 이어져요.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(
@@ -713,7 +718,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
         ],
       ),
     );
-    if (ok == true && await c.switchPet(sp)) SfxPlayer.play(Sfx.tap);
+    if (ok == true && await c.switchPet(sp)) {
+      SfxPlayer.play(Sfx.tap);
+      _snack('${iGa(back)} 돌아왔어요!');
+      widget.onGoHome?.call();
+    }
   }
 
   Widget _themeList() {
@@ -886,7 +895,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buySkin(sk.id, floor: sk.floor, roomId: _themeRoom)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${room.name}에 ${sk.name}을(를) 발랐어요!');
+      _snack('${room.name}에 ${eulReul(sk.name)} 발랐어요!');
     }
   }
 
@@ -914,7 +923,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buyTheme(t.id, roomId: _themeRoom)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${room.name}을(를) ${t.name}(으)로 꾸몄어요!');
+      _snack('${eulReul(room.name)} ${euro(t.name)} 꾸몄어요!');
     }
   }
 
@@ -1001,7 +1010,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     if (ok != true) return;
                     if (!await c.buyWall(w.id)) return;
                     SfxPlayer.play(Sfx.buy);
-                    _snack('${w.name}을(를) 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.');
+                    _snack('${eulReul(w.name)} 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.');
                   }
                   setState(() => _wallSel = selected && owned ? null : w.id);
                   if (_wallSel == w.id && c.wallHungCount(w.id) < c.wallCount(w.id) && !_anyWallFits(w.id)) {
@@ -1160,4 +1169,9 @@ class _SubTab extends StatelessWidget {
       ),
     );
   }
+}
+
+String _goalLabel(int m) {
+  if (m < 60) return '$m분';
+  return m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분';
 }

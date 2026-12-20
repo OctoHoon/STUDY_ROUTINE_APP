@@ -18,7 +18,7 @@ import '../widgets/tutorial.dart';
 import '../widgets/done_early.dart';
 import '../widgets/forgot_record.dart';
 import 'day_close_sheet.dart';
-import 'evolve_scene.dart' show eunNeun;
+import '../keep_words.dart' show eunNeun;
 import 'goal_achieved.dart';
 import 'records_screen.dart';
 

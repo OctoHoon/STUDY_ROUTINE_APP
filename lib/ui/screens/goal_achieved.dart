@@ -1,3 +1,4 @@
+import '../keep_words.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,7 @@ import '../../domain/species.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
-import 'evolve_scene.dart' show iGa;
+
 
 /// 목표를 이뤘을 때: 팻말에 "이룸" 도장이 쾅 찍히고 꽃가루가 날린다.
 Future<void> showGoalAchieved(BuildContext context, String goal) {

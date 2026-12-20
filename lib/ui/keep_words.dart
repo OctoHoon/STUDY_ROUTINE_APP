@@ -45,3 +45,19 @@ List<String> _balance(String l, {int max = 16}) {
 /// 말풍선용: 한 줄이 [max]자를 넘으면 가운데 띄어쓰기에서 나눠 줄 길이를 고르게(끝 낱말 하나만 내려가는 것 막기).
 String bubbleLines(String s, {int max = 13}) =>
     keepWords([for (final l in s.split('\n')) ..._balance(l, max: max)].join('\n'));
+
+/// 받침에 맞춰 조사를 붙인다. 예: 구름이 → 구름이가, 콩 → 콩이.
+int? _jong(String w) {
+  if (w.isEmpty) return null;
+  final c = w.codeUnitAt(w.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return null;
+  return (c - 0xAC00) % 28;
+}
+
+String eunNeun(String w) => w + ((_jong(w) ?? 0) == 0 ? '는' : '은');
+String eulReul(String w) => w + ((_jong(w) ?? 0) == 0 ? '를' : '을');
+String iGa(String w) => w + ((_jong(w) ?? 0) == 0 ? '가' : '이');
+String euro(String w) {
+  final j = _jong(w);
+  return w + (j == null || j == 0 || j == 8 ? '로' : '으로');
+}

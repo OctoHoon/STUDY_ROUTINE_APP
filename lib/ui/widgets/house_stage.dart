@@ -633,6 +633,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     return Positioned(key: ValueKey('chair-$key'), left: c.base.dx - w / 2, top: c.base.dy - h, child: IgnorePointer(child: img));
   }
 
+  /// 창문은 밤(18~6시)에 별 뜬 남색 유리 그림(<id>_night.png)으로.
+  String _wallArt(WallItem item) =>
+      (item.window || item.id == houseWindowId) && !_daylight ? item.asset.replaceFirst('.png', '_night.png') : item.asset;
+
   bool get _daylight {
     final h = (widget.skyClock?.call() ?? DateTime.now()).hour;
     return h >= 6 && h < 18;
@@ -1534,7 +1538,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   top: slot.top + 2,
                   width: houseWindowSize.width,
                   height: houseWindowSize.height,
-                  child: IgnorePointer(child: Image.asset(item.asset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+                  child: IgnorePointer(child: Image.asset(_wallArt(item), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
                 )
               else
                 Positioned(
@@ -1544,7 +1548,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   width: houseWallWidth(item.id),
                   height: houseWallArt,
                   child: IgnorePointer(
-                    child: Image.asset(item.asset, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+                    child: Image.asset(_wallArt(item), fit: BoxFit.contain, filterQuality: FilterQuality.none),
                   ),
                 ),
           if (widget.doorPlate case final plate? when plate.isNotEmpty)

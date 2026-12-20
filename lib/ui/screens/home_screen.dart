@@ -239,11 +239,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (c.state.active == null)
                   if (c.tasksToday.where((t) => t.targetMinutes > 0 && !c.taskDoneToday(t.id)).firstOrNull case final next?)
                     // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다. 올린 만큼 카드 아래 빈칸도 줄인다.
+                    // 자정 무렵엔 펫이 고리 맨 아래에 있어 단추와 겹치니 그때만 고리 밖으로 내린다.
                     Align(
                       alignment: Alignment.topCenter,
-                      heightFactor: 0.45,
+                      heightFactor: _petAtBottom(c) ? 1.15 : 0.45,
                       child: Transform.translate(
-                      offset: Offset(0, -clockSize * 0.1),
+                      offset: Offset(0, _petAtBottom(c) ? clockSize * 0.05 : -clockSize * 0.1),
                       child: Center(
                         child: FilledButton.icon(
                           key: const Key('quickStart'),
@@ -717,4 +718,10 @@ class _PageSwitch extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 시계 고리의 펫이 맨 아래(자정 앞뒤)에 있나: 고리 아래에 걸친 '시작' 단추와 겹치는 때.
+bool _petAtBottom(AppController c) {
+  final h = hourNowOf(c.clock());
+  return h >= 22.4 || h < 1.6;
 }

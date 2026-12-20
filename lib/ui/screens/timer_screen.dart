@@ -89,6 +89,7 @@ class _TimerScreenState extends State<TimerScreen> {
     final species = c.state.species!;
     final stage = species.stageFor(c.state.sunshine);
     final doneToday = task == null ? 0 : c.taskCreditedToday(task.id);
+    final canDoneEarly = task != null && task.targetMinutes > 0 && !c.taskDoneToday(task.id);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
@@ -188,31 +189,52 @@ class _TimerScreenState extends State<TimerScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Row(children: [
+            child: SizedBox(height: 52, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(
+                flex: 4,
                 child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
                   onPressed: () => c.cancelActive(),
-                  child: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('취소', maxLines: 1)),
+                  child: const FittedBox(child: Text('취소', maxLines: 1)),
                 ),
               ),
               const SizedBox(width: 8),
               // 잠깐 쉬기(일시정지): 쉬는 동안은 기록에 안 들어가고 펫도 쉰다.
               Expanded(
+                flex: 4,
                 child: OutlinedButton.icon(
                   key: const Key('pauseButton'),
                   style: OutlinedButton.styleFrom(
                     backgroundColor: c.onBreak ? const Color(0xFFE6F4E2) : null,
                     side: const BorderSide(color: inkColor, width: 2),
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                   ),
                   onPressed: () => c.onBreak ? c.resumeActive() : c.pauseActive(),
                   icon: Icon(c.onBreak ? Icons.play_arrow : Icons.pause, size: 18, color: inkColor),
                   label: Text(c.onBreak ? '이어서' : '쉬기', maxLines: 1, style: const TextStyle(color: inkColor)),
                 ),
               ),
+              // 목표보다 일찍 끝났을 때: 끝내면서 오늘 이 할 일을 달성으로(12-20). 끝내기와 같은 줄(사용자 요청).
+              if (canDoneEarly) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 5,
+                  child: OutlinedButton(
+                    key: const Key('doneEarlyButton'),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE6F4E2),
+                      foregroundColor: const Color(0xFF2F7A37),
+                      side: const BorderSide(color: inkColor, width: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    onPressed: () => confirmDoneEarly(context, c, task),
+                    child: const FittedBox(child: Text('다 했어요', maxLines: 1)),
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
               Expanded(
-                flex: 2,
+                flex: canDoneEarly ? 6 : 8,
                 child: FilledButton(
                   key: const Key('stopButton'),
                   style: FilledButton.styleFrom(
@@ -221,24 +243,11 @@ class _TimerScreenState extends State<TimerScreen> {
                     side: const BorderSide(color: inkColor, width: 2),
                   ),
                   onPressed: _stop,
-                  child: const Padding(padding: EdgeInsets.all(12), child: Text('끝내기', style: TextStyle(fontSize: 16))),
+                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text('끝내기', maxLines: 1, style: TextStyle(fontSize: 16)))),
                 ),
               ),
-            ]),
+            ])),
           ),
-          // 목표보다 일찍 끝났을 때: 끝내면서 오늘 이 할 일을 달성으로(12-20).
-          if (task != null && task.targetMinutes > 0 && !c.taskDoneToday(task.id))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Center(
-                child: TextButton.icon(
-                  key: const Key('doneEarlyButton'),
-                  onPressed: () => confirmDoneEarly(context, c, task),
-                  icon: const Icon(Icons.check_circle_outline, size: 18, color: Color(0xFF3E8E46)),
-                  label: const Text('일찍 끝났어요 · 오늘 다 했어요', style: TextStyle(color: Color(0xFF3E8E46))),
-                ),
-              ),
-            ),
         ]);
         }),
       ),

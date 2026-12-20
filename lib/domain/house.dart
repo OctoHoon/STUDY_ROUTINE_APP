@@ -302,7 +302,8 @@ const houseFootprints = <String, (int, int)>{
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
 const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.6, 'vanity': 1.45, 'wardrobe': 1.5, 'beach_umbrella': 1.6, 'bookcart': 1.5,
     // 정면 그림(_front)은 비스듬한 원래 그림과 크기를 맞춘다.
-    'fridge_front': 0.97, 'stove_front': 1.35, 'wardrobe_front': 1.72, 'cat_tower_front': 1.24, 'grandfather_clock_front': 1.06};
+    'toilet_side': 1.75, 'toilet_back': 1.8, 'bookshelf_side': 0.88, 'easel_side': 1.2,
+    'fridge_front': 1.04, 'stove_front': 1.35, 'wardrobe_front': 1.75, 'cat_tower_front': 1.24, 'grandfather_clock_front': 1.06};
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);
@@ -343,7 +344,8 @@ enum HouseTurn {
 }
 
 /// 비스듬하게 그려져 정면 그림을 따로 둔 가구.
-const houseTiltItems = {'fridge', 'stove', 'wardrobe', 'grandfather_clock', 'cat_tower'};
+// 캣타워는 정면 그림이 다른 가구처럼 보여 뺐다(12-21 점검, 좌우 뒤집기만).
+const houseTiltItems = {'fridge', 'stove', 'wardrobe', 'grandfather_clock'};
 
 /// 옆·뒷모습 그림이 있는 가구.
 const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk_beach', 'desk_coral', 'desk_luxury', 'desk_farm', 'desk_wizard', 'desk_star', 'bookshelf', 'easel', ...houseTurnFourSince1220};

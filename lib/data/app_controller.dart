@@ -115,6 +115,7 @@ class AppController extends ChangeNotifier {
     _remodelHouse();
     _refitTile24();
     _raiseCeiling();
+    _turnFourMigrate();
     _fitHouseWindows();
     _fillHallStart();
     notifyListeners();
@@ -971,6 +972,17 @@ class AppController extends ChangeNotifier {
 
   /// 12-19 벽을 3 → 4칸으로 높였다. 아래층 방 바닥 줄은 그대로지만 공부방은 맨 아래 한 줄(12)이 벽이 됐다.
   /// 그 줄 가구는 한 칸 위로 올려 보고, 안 맞으면 가까운 빈자리로 옮긴다. 벽 장식도 다시 맞춰 본다.
+  /// 12-20 앞·옆·뒤 그림이 생긴 가구: 예전 '뒤집기'(rot 1)는 이제 옆모습 거울(rot 3).
+  void _turnFourMigrate() {
+    if (state.owned.contains('turn4b')) return;
+    state.owned.add('turn4b');
+    for (var i = 0; i < state.house.length; i++) {
+      final p = state.house[i];
+      if (houseTurnFourSince1220.contains(p.itemId) && p.rot == 1) state.house[i] = p.copyWith(rot: houseFrontBackOnly(p.itemId) ? 0 : 3);
+    }
+    _relocateBlocked();
+  }
+
   void _raiseCeiling() {
     if (state.owned.contains('wall4')) return;
     state.owned.add('wall4');

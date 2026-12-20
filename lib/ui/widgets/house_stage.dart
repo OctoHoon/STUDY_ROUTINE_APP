@@ -2378,12 +2378,12 @@ class _FurnitureFx extends CustomPainter {
         if (on) {
           for (var i = 0; i < 6; i++) {
             final l = _life(i, 9);
-            final x = 15.0 + (i % 3) * 3 + (i ~/ 3) * 1.5;
-            _dot(c, x, 21 + l * 44, 1, Color.fromRGBO(220, 245, 255, 0.95 - l * 0.4));
+            final x = 23.0 + (i % 3) * 3 + (i ~/ 3) * 1.5;
+            _dot(c, x, 18 + l * 52, 1, Color.fromRGBO(255, 255, 255, 0.95 - l * 0.4));
           }
           for (var i = 0; i < 3; i++) {
             final l = _life(i, 40);
-            c.drawCircle(Offset(20.0 + i * 8 + 4 * math.sin((t + i * 7) * 0.1), 50 - l * 34), 4 + l * 4,
+            c.drawCircle(Offset(19.0 + i * 8 + 4 * math.sin((t + i * 7) * 0.1), 60 - l * 40), 4 + l * 4,
                 Paint()..color = Color.fromRGBO(255, 255, 255, 0.25 * (1 - l)));
           }
         }
@@ -2446,7 +2446,7 @@ class _FurnitureFx extends CustomPainter {
         'piano' => const Size(90, 85),
         'lava_lamp' => const Size(32, 64),
         'moon_lamp' => const Size(34, 45),
-        'shower' => const Size(52, 77),
+        'shower' => const Size(54, 82),
         'fountain' => const Size(41, 50),
         'bread_oven' => const Size(49, 61),
         'carousel_box' => const Size(39, 48),

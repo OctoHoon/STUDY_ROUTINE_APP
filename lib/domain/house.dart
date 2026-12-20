@@ -278,10 +278,10 @@ const houseFootprints = <String, (int, int)>{
   'cat_tower': (2, 1),
   // 12-19 새 가구
   'rocking_chair': (2, 1),
-  'hammock': (3, 1),
+  'hammock': (4, 1),
   'bread_oven': (2, 1),
   'shower': (3, 2),
-  'toilet': (2, 1),
+  'toilet': (1, 1),
   'laundry': (2, 1),
   'vanity': (2, 1),
   'lava_lamp': (1, 1),
@@ -294,7 +294,7 @@ const houseFootprints = <String, (int, int)>{
 };
 
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.35, 'toilet': 1.25, 'vanity': 1.15};
+const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.25, 'vanity': 1.15, 'wardrobe': 1.5, 'beach_umbrella': 1.6};
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);
@@ -332,7 +332,13 @@ enum HouseTurn {
 }
 
 /// 옆·뒷모습 그림이 있는 가구.
-const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk_beach', 'desk_coral', 'desk_luxury', 'desk_farm', 'desk_wizard', 'desk_star', 'bookshelf', 'easel'};
+const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk_beach', 'desk_coral', 'desk_luxury', 'desk_farm', 'desk_wizard', 'desk_star', 'bookshelf', 'easel', ...houseTurnFourSince1220};
+
+/// 12-20 앞·뒤(+옆) 그림을 새로 그린 가구. 예전 저장본의 뒤집기(rot 1)는 불러올 때 옮긴다.
+const houseTurnFourSince1220 = {'sofa', 'garden_bench', 'rocking_chair', 'toilet'};
+
+/// 옆모습이 어색해 앞·뒤로만 돌리는 가구(책상 말고).
+const houseFrontBackItems = {'rocking_chair', 'toilet'};
 
 /// 옆으로 돌렸을 때 차지하는 칸(가로, 세로).
 const houseSideFootprints = <String, (int, int)>{
@@ -348,10 +354,12 @@ const houseSideFootprints = <String, (int, int)>{
   'desk_star': (2, 3),
   'bookshelf': (1, 3),
   'easel': (2, 3),
+  'sofa': (2, 3),
+  'garden_bench': (2, 4),
 };
 
 /// 책상은 앞·뒤로만 돌린다(옆으로 앉은 공부 모습이 없어서, 12-17 사용자 결정).
-bool houseFrontBackOnly(String id) => id.startsWith('desk_') && houseTurnFour.contains(id);
+bool houseFrontBackOnly(String id) => (id.startsWith('desk_') && houseTurnFour.contains(id)) || houseFrontBackItems.contains(id);
 
 HouseTurn houseTurnOf(String id) {
   if (houseTurnFour.contains(id)) return HouseTurn.four;

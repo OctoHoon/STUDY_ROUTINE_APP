@@ -84,6 +84,10 @@ class _RecordsScreenState extends State<RecordsScreen> {
             for (var d = 1; d <= days; d++) _dayCell(context, c, DateTime(month.year, month.month, d)),
           ],
         ),
+        if (monthMinutes > 0) ...[
+          const SizedBox(height: 16),
+          _MonthTasks(controller: c, prefix: prefix, total: monthMinutes),
+        ],
         const SizedBox(height: 20),
         WeekSummaryCard(controller: c),
         const SizedBox(height: 12),
@@ -182,6 +186,68 @@ String _eulReul(String w) {
   final u = w.codeUnitAt(w.length - 1);
   if (u < 0xAC00 || u > 0xD7A3) return '을(를)';
   return (u - 0xAC00) % 28 == 0 ? '를' : '을';
+}
+
+/// 이번 달 할 일별 시간(많은 순). 지운 할 일은 '지운 할 일'로 묶는다.
+class _MonthTasks extends StatelessWidget {
+  const _MonthTasks({required this.controller, required this.prefix, required this.total});
+  final AppController controller;
+  final String prefix;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final by = <String, int>{};
+    for (final s in c.state.sessions) {
+      if (!logicalDayKey(s.end).startsWith('$prefix-') || s.creditedMinutes <= 0) continue;
+      final known = c.state.tasks.any((t) => t.id == s.taskId);
+      final k = known ? s.taskId : '';
+      by[k] = (by[k] ?? 0) + s.creditedMinutes;
+    }
+    final rows = by.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final top = rows.first.value;
+    return Container(
+      key: const Key('monthTasks'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF2),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: inkColor, width: 2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('이번 달 할 일별', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: inkColor)),
+        const SizedBox(height: 8),
+        for (final e in rows)
+          if (e.key.isEmpty ? null : c.state.tasks.firstWhere((t) => t.id == e.key) case final task)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(task?.title ?? '지운 할 일',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                ),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: e.value / top,
+                      minHeight: 8,
+                      backgroundColor: const Color(0xFFF1E9D8),
+                      color: task == null ? const Color(0xFFBFB3A0) : categoryColors[task.category],
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 70,
+                  child: Text(_hm(e.value), textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+                ),
+              ]),
+            ),
+      ]),
+    );
+  }
 }
 
 String _hm(int minutes) {

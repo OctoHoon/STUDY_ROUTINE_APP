@@ -94,7 +94,7 @@ class _TimerScreenState extends State<TimerScreen> {
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
-        // 작은 폰에서도 끝내기 버튼이 화면 안에 보이게 시계 크기를 남은 높이에 맞춘다.
+        // 작은 폰에서도 여기까지 버튼이 화면 안에 보이게 시계 크기를 남은 높이에 맞춘다.
         final houseH = box.maxWidth * (336 / 480) + 24;
         // 뽀모도로는 뺐다(12-18). 예전에 켠 채 진행 중인 기록만 막대를 보여 끌 수 있게 한다.
         final pomoH = a.pomodoro ? 64.0 : 0.0;
@@ -243,7 +243,7 @@ class _TimerScreenState extends State<TimerScreen> {
                     side: const BorderSide(color: inkColor, width: 2),
                   ),
                   onPressed: _stop,
-                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text('끝내기', maxLines: 1, style: TextStyle(fontSize: 16)))),
+                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text('여기까지', maxLines: 1, style: TextStyle(fontSize: 16)))),
                 ),
               ),
             ])),

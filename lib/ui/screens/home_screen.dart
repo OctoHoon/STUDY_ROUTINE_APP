@@ -128,6 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final next = species.nextThreshold(st.sunshine);
     String hm(int m) =>
         m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : '$m분';
+    // 'n 남음' 글귀는 시각(1:01)처럼 읽히지 않게 '1시간 1분'으로.
+    String hmL(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
     final sub = [
       // 단계는 이름 대신 점으로(사용자: '고양이 청소년' 같은 말은 딱딱함).
       '${species.label} ${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
@@ -248,6 +250,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   right: 0,
                   bottom: _petAtBottom(c) ? 4 : 10,
                   child: Center(
+                    child: ConstrainedBox(
+                    // 할 일 이름이 길어도 카드 밖으로 넘치지 않게 줄임표로.
+                    constraints: BoxConstraints(maxWidth: box.maxWidth - 12),
                     child: FilledButton.icon(
                       key: const Key('quickStart'),
                       style: FilledButton.styleFrom(
@@ -261,9 +266,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         c.start(next.id);
                       },
                       icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text('${next.title} 시작 · ${hm(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음',
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      // 이름이 길면 이름만 줄이고 남은 시간은 늘 보이게.
+                      label: DefaultTextStyle.merge(
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Flexible(child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Text(' 시작 · ${hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음', maxLines: 1),
+                        ]),
+                      ),
                         ),
+                    ),
                   ),
                 ),
               Positioned(left: 0, right: 0, top: 0, child: Row(children: [
@@ -283,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const Spacer(),
                   Text(
-                    done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(math.max(0, c.todayGoalMinutes - goalMin))} 남음',
+                    done ? '오늘 목표 ${hmL(c.todayGoalMinutes)} 달성!' : '목표까지 ${hmL(math.max(0, c.todayGoalMinutes - goalMin))} 남음',
                     key: const Key('goalLeft'),
                     style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),

@@ -364,9 +364,14 @@ class AppController extends ChangeNotifier {
 
   int get creditedToday => creditedOn(todayKey);
 
-  int taskCreditedToday(String taskId) => sessionsOn(todayKey)
+  int taskCreditedToday(String taskId) => taskCreditedOn(todayKey, taskId);
+
+  int taskCreditedOn(String day, String taskId) => sessionsOn(day)
       .where((s) => s.taskId == taskId)
       .fold(0, (a, s) => a + s.creditedMinutes);
+
+  /// 어제(논리 하루) 키. 깜빡한 기록은 어제 것까지 넣을 수 있다(12-20 사용자).
+  String get yesterdayKey => dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 1)));
 
   int? get daysSinceLastRecord {
     final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) logicalDayKey(s.end), ...state.stamps];
@@ -406,6 +411,11 @@ class AppController extends ChangeNotifier {
   }
 
   /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 홈 시계의 목표 %가 된다.
+  int goalMinutesOn(String day) {
+    final sum = tasksOn(day).fold<int>(0, (a, t) => a + t.targetMinutes);
+    return sum < 60 ? 60 : sum;
+  }
+
   int get todayGoalMinutes {
     final sum = tasksToday.fold<int>(0, (a, t) => a + t.targetMinutes);
     return sum < 60 ? 60 : sum;
@@ -618,7 +628,7 @@ class AppController extends ChangeNotifier {
     final reward = computeSessionReward(
       sessionMinutes: rawMinutes,
       creditedTodayBefore: creditedOn(today),
-      taskCreditedBefore: taskCreditedToday(a.taskId),
+      taskCreditedBefore: taskCreditedOn(today, a.taskId),
       taskTargetMinutes: task?.targetMinutes ?? 0,
     );
 
@@ -649,8 +659,8 @@ class AppController extends ChangeNotifier {
     state.active = null;
     var perfSeeds = 0, perfSun = 0;
     if (reward.creditedMinutes > 0 && !allDoneBefore && _allTasksDone(today)) {
-      perfSeeds = Rules.perfectDaySeedsFor(todayGoalMinutes);
-      perfSun = Rules.perfectDaySunshineFor(todayGoalMinutes);
+      perfSeeds = Rules.perfectDaySeedsFor(goalMinutesOn(today));
+      perfSun = Rules.perfectDaySunshineFor(goalMinutesOn(today));
       state.seeds += perfSeeds;
       state.sunshine += perfSun;
     }
@@ -686,12 +696,17 @@ class AppController extends ChangeNotifier {
     if (taskById(taskId) == null) return (null, '할 일을 골라 주세요.');
     if (!end.isAfter(start)) return (null, '끝난 시각이 시작보다 늦어야 해요.');
     if (end.isAfter(clock().add(const Duration(minutes: 1)))) return (null, '아직 오지 않은 시각이에요.');
-    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return (null, '오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
+    final day = logicalDayKey(end);
+    if (logicalDayKey(start) != day || (day != todayKey && day != yesterdayKey)) {
+      return (null, '오늘이나 어제(새벽 4시 기준) 기록만 넣을 수 있어요.');
+    }
     for (final x in state.sessions) {
       if (x.start.isBefore(end) && start.isBefore(x.end)) return (null, '그 시간에 이미 다른 기록이 있어요.');
     }
     state.active = ActiveSession(taskId: taskId, start: start);
     final r = await stop(endAt: end);
+    // 어제 기록을 넣었으면 마감 못 한 어제에 도장을 찍어 연속 출석을 이어 준다.
+    if (day != todayKey) await stampMissedDays();
     return (r, null);
   }
 

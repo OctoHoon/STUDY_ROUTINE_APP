@@ -631,7 +631,7 @@ void main() {
     expect(r3!.bonusSeeds, greaterThan(0));
   });
 
-  test('깜빡한 기록 넣기: 오늘 안·안 겹칠 때만, 보상은 보통 기록과 같고 지우면 씨앗을 돌려놓는다', () async {
+  test('깜빡한 기록 넣기: 오늘·어제 안·안 겹칠 때만, 보상은 보통 기록과 같고 지우면 씨앗을 돌려놓는다', () async {
     final t = c.state.tasks.first;
     now = DateTime(2026, 12, 7, 12);
     final seeds0 = c.state.seeds;
@@ -643,7 +643,8 @@ void main() {
     // 겹치는 시간·미래·어제는 안 된다.
     expect((await c.addForgotten(t.id, DateTime(2026, 12, 7, 10, 30), DateTime(2026, 12, 7, 11))).$2, isNotNull);
     expect((await c.addForgotten(t.id, DateTime(2026, 12, 7, 12, 30), DateTime(2026, 12, 7, 13))).$2, isNotNull);
-    expect((await c.addForgotten(t.id, DateTime(2026, 12, 6, 20), DateTime(2026, 12, 6, 21))).$2, isNotNull);
+    // 그저께는 안 된다.
+    expect((await c.addForgotten(t.id, DateTime(2026, 12, 5, 20), DateTime(2026, 12, 5, 21))).$2, isNotNull);
     // 기록 중엔 안 된다.
     await c.start(t.id);
     expect((await c.addForgotten(t.id, DateTime(2026, 12, 7, 8), DateTime(2026, 12, 7, 8, 30))).$2, isNotNull);
@@ -654,6 +655,13 @@ void main() {
     expect(await c.deleteSession(s), isTrue);
     expect(c.state.seeds, before - s.seeds);
     expect(c.taskCreditedToday(t.id), 0);
+    // 어제(새벽 1시까지 포함)는 넣을 수 있고, 마감 못 한 어제에 도장이 찍힌다.
+    final (ry, ey) = await c.addForgotten(t.id, DateTime(2026, 12, 7, 0, 30), DateTime(2026, 12, 7, 1, 30));
+    expect(ey, isNull);
+    expect(ry!.reward.creditedMinutes, 60);
+    expect(c.creditedOn('2026-12-06'), 60);
+    expect(c.taskCreditedToday(t.id), 0);
+    expect(c.state.stamps, contains('2026-12-06'));
   });
 
   test('요일 할 일: 그 요일에만 오늘 목표에 들어가고, 저장해도 남는다', () async {

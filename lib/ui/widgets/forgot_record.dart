@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
+import '../keep_words.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
 import 'currency.dart';
 import 'day_clock.dart';
 
 /// 기록 버튼을 깜빡하고 안 눌렀을 때 오늘 기록을 넣는 창(12-20 사용자 입장 점검).
-Future<void> showForgotRecord(BuildContext context, AppController c, {String? taskId}) async {
+Future<void> showForgotRecord(BuildContext context, AppController c, {String? taskId, bool yesterday = false}) async {
   if (c.state.active != null) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록 중일 때는 넣을 수 없어요.')));
     return;
@@ -17,7 +18,7 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => _ForgotSheet(c: c, taskId: taskId),
+    builder: (ctx) => _ForgotSheet(c: c, taskId: taskId, yesterday: yesterday),
   );
   if (res == null || !context.mounted) return;
   final species = c.state.species;
@@ -32,9 +33,10 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
 }
 
 class _ForgotSheet extends StatefulWidget {
-  const _ForgotSheet({required this.c, this.taskId});
+  const _ForgotSheet({required this.c, this.taskId, this.yesterday = false});
   final AppController c;
   final String? taskId;
+  final bool yesterday;
 
   @override
   State<_ForgotSheet> createState() => _ForgotSheetState();
@@ -42,8 +44,24 @@ class _ForgotSheet extends StatefulWidget {
 
 class _ForgotSheetState extends State<_ForgotSheet> {
   late String? _task = widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
-  late DateTime _end = _freeEnd(_roundDown(widget.c.clock()));
   int _minutes = 30;
+  late bool _yesterday = widget.yesterday;
+  late DateTime _end = _freeEnd(_yesterday ? _at(widget.c.yesterdayKey, 21, 0) : _roundDown(widget.c.clock()));
+
+  /// 논리 하루 [day]의 h:m. 새벽 0~4시는 다음 달력 날짜에 붙는다.
+  static DateTime _at(String day, int h, int m) {
+    final b = DateTime.parse(day);
+    return DateTime(b.year, b.month, b.day + (h < dayStartHour ? 1 : 0), h, m);
+  }
+
+  void _setDay(bool y) {
+    if (y == _yesterday) return;
+    final c = widget.c;
+    setState(() {
+      _yesterday = y;
+      _end = _freeEnd(y ? _at(c.yesterdayKey, 21, 0) : _roundDown(c.clock()));
+    });
+  }
 
   bool _overlaps(DateTime start, DateTime end) =>
       widget.c.state.sessions.any((x) => x.start.isBefore(end) && start.isBefore(x.end));
@@ -73,7 +91,20 @@ class _ForgotSheetState extends State<_ForgotSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('깜빡한 기록 넣기', textAlign: TextAlign.center, style: t.titleLarge),
           const SizedBox(height: 4),
-          Text('오늘 한 걸 기록 버튼 없이 넣어요. 보상도 똑같이 받아요.', textAlign: TextAlign.center, style: t.bodySmall),
+          Text(keepWords('기록 버튼을 깜빡한 시간을 오늘이나 어제에 넣어요. 보상도 똑같이 받아요.'), textAlign: TextAlign.center, style: t.bodySmall),
+          const SizedBox(height: 12),
+          Center(
+            child: SegmentedButton<bool>(
+              key: const Key('forgotDay'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('오늘')),
+                ButtonSegment(value: true, label: Text('어제')),
+              ],
+              selected: {_yesterday},
+              onSelectionChanged: (v) => _setDay(v.first),
+            ),
+          ),
           const SizedBox(height: 14),
           if (widget.taskId == null) ...[
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -116,17 +147,13 @@ class _ForgotSheetState extends State<_ForgotSheet> {
               onPressed: () async {
                 final p = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_end));
                 if (p == null) return;
-                final now = c.clock();
-                var e = DateTime(now.year, now.month, now.day, p.hour, p.minute);
-                // 새벽(0~4시) 하루는 전날에 붙는다: 지금이 새벽이 아닌데 고른 시각이 미래면 하루 전으로.
-                if (e.isAfter(now)) e = e.subtract(const Duration(days: 1));
-                setState(() => _end = e);
+                setState(() => _end = _at(_yesterday ? c.yesterdayKey : c.todayKey, p.hour, p.minute));
               },
               child: Text(_hm(_end)),
             ),
           ]),
           const SizedBox(height: 6),
-          Text('${_hm(start)} – ${_hm(_end)} · $_minutes분', textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
+          Text('${_yesterday ? '어제 ' : ''}${_hm(start)} – ${_hm(_end)} · $_minutes분', textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
           if (_overlaps(start, _end))
             Padding(
               padding: const EdgeInsets.only(top: 4),

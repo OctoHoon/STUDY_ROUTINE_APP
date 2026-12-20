@@ -42,8 +42,21 @@ class _ForgotSheet extends StatefulWidget {
 
 class _ForgotSheetState extends State<_ForgotSheet> {
   late String? _task = widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
-  late DateTime _end = _roundDown(widget.c.clock());
+  late DateTime _end = _freeEnd(_roundDown(widget.c.clock()));
   int _minutes = 30;
+
+  bool _overlaps(DateTime start, DateTime end) =>
+      widget.c.state.sessions.any((x) => x.start.isBefore(end) && start.isBefore(x.end));
+
+  /// 처음 보여 줄 끝 시각: 지금이 다른 기록과 겹치면 그 기록 시작 전으로 당긴다.
+  DateTime _freeEnd(DateTime e) {
+    for (var i = 0; i < 20; i++) {
+      final hit = widget.c.state.sessions.where((x) => x.start.isBefore(e) && e.subtract(Duration(minutes: _minutes)).isBefore(x.end));
+      if (hit.isEmpty) return e;
+      e = hit.map((x) => x.start).reduce((a, b) => a.isBefore(b) ? a : b);
+    }
+    return e;
+  }
 
   static DateTime _roundDown(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % 5);
 
@@ -114,10 +127,16 @@ class _ForgotSheetState extends State<_ForgotSheet> {
           ]),
           const SizedBox(height: 6),
           Text('${_hm(start)} – ${_hm(_end)} · $_minutes분', textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
+          if (_overlaps(start, _end))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('그 시간엔 이미 다른 기록이 있어요. 끝난 시각을 바꿔 주세요.',
+                  textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: const Color(0xFFD64545))),
+            ),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('forgotSave'),
-            onPressed: _task == null ? null : () => Navigator.pop(context, (_task!, start, _end)),
+            onPressed: _task == null || _overlaps(start, _end) ? null : () => Navigator.pop(context, (_task!, start, _end)),
             child: const Padding(padding: EdgeInsets.all(10), child: Text('넣기')),
           ),
         ]),

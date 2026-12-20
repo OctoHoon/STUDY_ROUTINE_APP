@@ -17,7 +17,7 @@ void main() {
     await t.tap(find.text('go'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('모습이'), findsOneWidget);
+    expect(_plain('모습이'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
     expect(find.text('빛이 나고 있어요…!'), findsOneWidget);
     await t.tap(find.byKey(const Key('evolveTitle'))); // 건너뛰기
@@ -53,7 +53,7 @@ void main() {
     }
     expect(sawWhiteNew, isTrue); // 실루엣 깜빡임은 있다
     await t.pump(const Duration(seconds: 1));
-    expect(find.textContaining('자랐어요'), findsOneWidget);
+    expect(_plain('자랐어요'), findsOneWidget);
     await t.tap(find.byKey(const Key('evolveOk')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
@@ -66,3 +66,6 @@ void main() {
     expect(euro('꽃'), '꽃으로');
   });
 }
+
+/// 낱말 붙임 기호(U+2060)를 빼고 글자를 찾는다.
+Finder _plain(String t) => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').replaceAll('\u2060', '').contains(t));

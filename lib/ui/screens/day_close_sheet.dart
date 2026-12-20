@@ -94,7 +94,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: inkColor, width: 2),
                 ),
-                child: Text(ask, style: const TextStyle(fontSize: 14, color: inkColor)),
+                child: Text(keepWords(ask), style: const TextStyle(fontSize: 14, color: inkColor)),
               ),
             ),
           ]),
@@ -118,7 +118,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
           TextField(
             key: const Key('closeNote'),
             controller: _note,
-            maxLength: 40,
+            maxLength: 100,
             decoration: const InputDecoration(
               hintText: '한 줄 일기 (비워도 돼요)',
               border: OutlineInputBorder(),
@@ -266,13 +266,13 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       border: Border.all(color: inkColor, width: 3),
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(widget.note ?? '출석 도장 쾅!', style: const TextStyle(fontSize: 15, color: stampInk)),
+                      Text(keepWords(widget.note ?? '출석 도장 쾅!'), style: const TextStyle(fontSize: 15, color: stampInk)),
                       const SizedBox(height: 4),
                       Text('연속 출석 ${r.streak}일째',
                           style: TextStyle(
                               fontSize: r.milestone ? 34 : 28, color: inkColor, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
-                      Text(_cheerLine, style: const TextStyle(fontSize: 15, color: inkColor)),
+                      Text(keepWords(_cheerLine), style: const TextStyle(fontSize: 15, color: inkColor)),
                       const SizedBox(height: 10),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: '씨앗', prefix: '+'),

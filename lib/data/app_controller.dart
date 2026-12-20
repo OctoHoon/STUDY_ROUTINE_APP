@@ -329,6 +329,17 @@ class AppController extends ChangeNotifier {
   // ---------- 집계 ----------
   String get todayKey => logicalDayKey(clock());
 
+  String? _seenDay;
+
+  /// 앱을 켜 둔 채 새벽 4시가 지나면 화면을 새 하루로 다시 그린다(12-20 점검).
+  bool checkDayChange() {
+    final k = todayKey;
+    final changed = _seenDay != null && _seenDay != k;
+    _seenDay = k;
+    if (changed) notifyListeners();
+    return changed;
+  }
+
   Iterable<SessionRecord> sessionsOn(String day) =>
       state.sessions.where((s) => logicalDayKey(s.end) == day);
 

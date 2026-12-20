@@ -195,7 +195,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const Key('closeAsk')), findsOneWidget);
-    expect(find.textContaining('남았지만'), findsOneWidget); // 모자라도 칭찬
+    expect(_plain('남았지만'), findsOneWidget); // 모자라도 칭찬
     await tester.enterText(find.byKey(const Key('closeNote')), '조금이라도 했다');
     await tester.pump(const Duration(milliseconds: 100));
     await tester.ensureVisible(find.byKey(const Key('stampButton')));
@@ -263,3 +263,6 @@ void main() {
     expect(c.taskById(id)!.title, '우쿨렐레 연습');
   });
 }
+
+/// 낱말 붙임 기호(U+2060)를 빼고 글자를 찾는다.
+Finder _plain(String t) => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').replaceAll('\u2060', '').contains(t));

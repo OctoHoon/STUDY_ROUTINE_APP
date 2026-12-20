@@ -129,7 +129,11 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     c.addListener(_update);
-    _minute = Timer.periodic(const Duration(minutes: 1), (_) => _update());
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+      c.checkDayChange();
+      _update();
+    });
+    c.checkDayChange();
     _checkGoalBell(silent: true); // 앱을 다시 켰을 때 이미 지난 순간은 조용히 넘긴다
     _bellTick = Timer.periodic(const Duration(seconds: 2), (_) => _checkGoalBell());
     _update();
@@ -138,6 +142,7 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     MusicPlayer.pauseForBackground(s != AppLifecycleState.resumed);
+    if (s == AppLifecycleState.resumed) c.checkDayChange();
   }
 
   @override

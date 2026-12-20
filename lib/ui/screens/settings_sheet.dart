@@ -41,23 +41,23 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               SwitchListTile(
                 key: const Key('setMusic'),
                 title: const Text('배경음'),
-                subtitle: const Text('집에서 나오는 곡(밤엔 느린 피아노). 다른 앱 음악과 같이 나와요'),
+                subtitle: Text(keepWords('집에서 나오는 곡(밤엔 느린 피아노). 다른 앱 음악과 같이 나와요')),
                 value: st.musicOn,
                 onChanged: (v) => c.setMusic(on: v),
               ),
               SwitchListTile(
                 key: const Key('setFocusMusic'),
                 title: const Text('기록하는 동안 소리'),
-                subtitle: const Text('기본은 활동별 음악이에요. 기록 화면 왼쪽 아래 버튼으로 장작·빗소리·새소리·파도로 바꿀 수 있어요'),
+                subtitle: Text(keepWords('기본은 활동별 음악이에요. 기록 화면 왼쪽 아래 버튼으로 장작·빗소리·새소리·파도로 바꿀 수 있어요')),
                 value: st.focusMusicOn,
                 onChanged: st.musicOn ? (v) => c.setMusic(focus: v) : null,
               ),
               SwitchListTile(
                 key: const Key('setReminder'),
                 title: const Text('저녁 마감 알림'),
-                subtitle: Text(Reminder.supported
+                subtitle: Text(keepWords(Reminder.supported
                     ? '매일 $atText에 한 번 알려 줘요'
-                    : '휴대폰 앱에서 동작해요 (웹 시험판은 알림 없음)'),
+                    : '휴대폰 앱에서 동작해요 (웹 시험판은 알림 없음)')),
                 value: st.reminderOn,
                 onChanged: (v) async {
                   await c.setReminder(on: v);
@@ -100,7 +100,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 key: const Key('exportCsv'),
                 leading: const Icon(Icons.ios_share),
                 title: const Text('기록 내보내기'),
-                subtitle: const Text('기록과 한 줄 일기를 표 파일(CSV)로 저장하거나 보내요'),
+                subtitle: Text(keepWords('기록과 한 줄 일기를 표 파일(CSV)로 저장하거나 보내요')),
                 onTap: () async {
                   final csv = c.exportCsv();
                   final name = 'haru-records-${c.todayKey}.csv';
@@ -122,7 +122,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 key: const Key('backupMake'),
                 leading: const Icon(Icons.save_alt),
                 title: const Text('백업 파일 만들기'),
-                subtitle: const Text('펫·씨앗·기록·방을 모두 파일 하나에 담아요. 파일 앱이나 메일에 저장해 두세요.'),
+                subtitle: Text(keepWords('펫·씨앗·기록·방을 모두 파일 하나에 담아요. 파일 앱이나 메일에 저장해 두세요.')),
                 onTap: () async {
                   final name = c.backupFileName;
                   try {
@@ -143,16 +143,16 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 key: const Key('backupLoad'),
                 leading: const Icon(Icons.restore),
                 title: const Text('백업 불러오기'),
-                subtitle: const Text('백업 파일로 되돌려요. 지금 기록은 백업 내용으로 바뀌어요.'),
+                subtitle: Text(keepWords('백업 파일로 되돌려요. 지금 기록은 백업 내용으로 바뀌어요.')),
                 onTap: () {
                   Navigator.pop(ctx);
                   pickAndRestoreBackup(context, c);
                 },
               ),
-              const ListTile(
-                leading: Icon(Icons.cloud_outlined),
-                title: Text('자동 백업'),
-                subtitle: Text('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.'),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: const Text('자동 백업'),
+                subtitle: Text(keepWords('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.')),
               ),
             ]),
           ),

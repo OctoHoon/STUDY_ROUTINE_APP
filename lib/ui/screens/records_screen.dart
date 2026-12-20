@@ -508,6 +508,8 @@ class _DaySheetState extends State<_DaySheet> {
             ),
           ),
           Row(children: [
+            // 기록·도장이 있는 날은 휴가로 바꿀 일이 없다.
+            if (vacation || (!stamped && sessions.isEmpty))
             TextButton(
               onPressed: () async {
                 final ok = await c.toggleVacation(widget.day);

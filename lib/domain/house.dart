@@ -294,7 +294,9 @@ const houseFootprints = <String, (int, int)>{
 };
 
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.25, 'vanity': 1.15, 'wardrobe': 1.5, 'beach_umbrella': 1.6};
+const houseArtTweak = <String, double>{'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.25, 'vanity': 1.15, 'wardrobe': 1.5, 'beach_umbrella': 1.6,
+    // 정면 그림(_front)은 비스듬한 원래 그림과 크기를 맞춘다.
+    'fridge_front': 1.5, 'stove_front': 1.35, 'wardrobe_front': 1.2, 'cat_tower_front': 1.24, 'grandfather_clock_front': 1.06};
 
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);
@@ -329,7 +331,13 @@ enum HouseTurn {
 
   /// 좌우 뒤집기만(운동 기구·화분 등).
   flip,
+
+  /// 비스듬한 그림 + 거울 + 정면 그림(id_front). 냉장고·오븐 등(12-20 사용자 요청).
+  tilt,
 }
+
+/// 비스듬하게 그려져 정면 그림을 따로 둔 가구.
+const houseTiltItems = {'fridge', 'stove', 'wardrobe', 'grandfather_clock', 'cat_tower'};
 
 /// 옆·뒷모습 그림이 있는 가구.
 const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk_beach', 'desk_coral', 'desk_luxury', 'desk_farm', 'desk_wizard', 'desk_star', 'bookshelf', 'easel', ...houseTurnFourSince1220};
@@ -338,7 +346,7 @@ const houseTurnFour = {'desk_wood', 'desk_pink', 'desk_log', 'desk_white', 'desk
 const houseTurnFourSince1220 = {'sofa', 'garden_bench', 'rocking_chair', 'toilet'};
 
 /// 옆모습이 어색해 앞·뒤로만 돌리는 가구(책상 말고).
-const houseFrontBackItems = {'rocking_chair', 'toilet'};
+const houseFrontBackItems = {'rocking_chair'};
 
 /// 옆으로 돌렸을 때 차지하는 칸(가로, 세로).
 const houseSideFootprints = <String, (int, int)>{
@@ -356,6 +364,7 @@ const houseSideFootprints = <String, (int, int)>{
   'easel': (2, 3),
   'sofa': (2, 3),
   'garden_bench': (2, 4),
+  'toilet': (2, 1),
 };
 
 /// 책상은 앞·뒤로만 돌린다(옆으로 앉은 공부 모습이 없어서, 12-17 사용자 결정).
@@ -363,6 +372,7 @@ bool houseFrontBackOnly(String id) => (id.startsWith('desk_') && houseTurnFour.c
 
 HouseTurn houseTurnOf(String id) {
   if (houseTurnFour.contains(id)) return HouseTurn.four;
+  if (houseTiltItems.contains(id)) return HouseTurn.tilt;
   if (id.startsWith('bed_')) return HouseTurn.bed;
   if (id == 'yoga' || id.startsWith('rug_')) return HouseTurn.quarter;
   return HouseTurn.flip;
@@ -374,6 +384,7 @@ int houseTurnCount(String id) => switch (houseTurnOf(id)) {
       HouseTurn.quarter => 4,
       HouseTurn.bed => 3,
       HouseTurn.flip => 2,
+      HouseTurn.tilt => 3,
     };
 
 /// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위). [rot]은 방향 번호(종류마다 뜻이 다름).
@@ -389,6 +400,7 @@ class HousePlacement {
         HouseTurn.bed => 2,
         HouseTurn.flip => 1,
         HouseTurn.quarter => 2,
+        HouseTurn.tilt => 1,
       };
 
   HouseTurn get turn => houseTurnOf(itemId);
@@ -398,6 +410,7 @@ class HousePlacement {
         HouseTurn.four => rot == 3,
         HouseTurn.bed => rot == 2,
         HouseTurn.flip => rot == 1,
+        HouseTurn.tilt => rot == 1,
         HouseTurn.quarter => false,
       };
 
@@ -413,7 +426,7 @@ class HousePlacement {
   bool get back => turn == HouseTurn.four && rot == 2;
 
   /// 쓸 그림 이름(가구 id, id_side, id_back).
-  String get artId => side ? '${itemId}_side' : (back ? '${itemId}_back' : itemId);
+  String get artId => side ? '${itemId}_side' : (back ? '${itemId}_back' : (turn == HouseTurn.tilt && rot == 2 ? '${itemId}_front' : itemId));
 
   FurnitureItem get item => furnitureById(itemId)!;
   (int, int) get size {

@@ -1243,7 +1243,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       height: oh,
       child: Stack(clipBehavior: Clip.none, children: [
         img,
-        Positioned.fill(child: CustomPaint(painter: _FurnitureFx(id, t, night, ow, oh))),
+        Positioned.fill(child: CustomPaint(painter: _FurnitureFx(id, t, night, ow, oh, front: p.artId.endsWith('_front')))),
       ]),
     );
   }
@@ -1251,7 +1251,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   /// 그림 크기(너무 큰 그림은 houseArtTweak 만큼 줄인다).
   (double, double) _artSize(HousePlacement p) {
     final (w, h) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (16, 16);
-    final k = houseArtTweak[p.itemId] ?? 1.0;
+    final k = houseArtTweak[p.artId] ?? houseArtTweak[p.itemId] ?? 1.0;
     return ((w * k).roundToDouble(), (h * k).roundToDouble());
   }
 
@@ -2236,7 +2236,8 @@ const houseRockItems = {'rocking_chair': 0.05, 'hammock': 0.035, 'balloons': 0.0
 const _clockGlass = Color(0xFF292330);
 
 class _FurnitureFx extends CustomPainter {
-  _FurnitureFx(this.id, this.t, this.night, this.w, this.h);
+  _FurnitureFx(this.id, this.t, this.night, this.w, this.h, {this.front = false});
+  final bool front;
   final String id;
   final int t;
   final bool night;
@@ -2333,8 +2334,8 @@ class _FurnitureFx extends CustomPainter {
         // 추가 똑딱똑딱 흔들린다.
         final a = 0.35 * math.sin(t * 0.52);
         // 그림에 그려진 멈춘 추는 유리색으로 덮고 그 위에 흔들리는 추를 그린다.
-        c.drawRect(const Rect.fromLTWH(20, 50, 16, 27), Paint()..color = _clockGlass);
-        const top = Offset(28, 51);
+        c.drawRect(front ? const Rect.fromLTWH(14, 53, 20, 27) : const Rect.fromLTWH(20, 50, 16, 27), Paint()..color = _clockGlass);
+        final top = front ? const Offset(24, 54) : const Offset(28, 51);
         final bob = top + Offset(math.sin(a) * 17, math.cos(a) * 17);
         c.drawLine(top, bob, Paint()..color = const Color(0xFF8A6A2A)..strokeWidth = 1.5);
         c.drawCircle(bob, 4, Paint()..color = const Color(0xFFE8B83A));

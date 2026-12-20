@@ -20,7 +20,11 @@ class SfxPlayer {
       // 긴 학교 종은 짧은 소리용 재생기(lowLatency)로는 잘릴 수 있어 일반 재생기로.
       final long = s == Sfx.bellStart || s == Sfx.bellDone;
       final p = _players.putIfAbsent(
-          s, () => AudioPlayer()..setPlayerMode(long ? PlayerMode.mediaPlayer : PlayerMode.lowLatency));
+          s,
+          () => AudioPlayer()
+            // 재생 위치는 안 쓴다. 기본값(FramePositionUpdater)은 소리가 나는 내내 화면을 매 프레임 다시 그려 배터리를 먹는다.
+            ..positionUpdater = null
+            ..setPlayerMode(long ? PlayerMode.mediaPlayer : PlayerMode.lowLatency));
       p.stop().then((_) => p.play(AssetSource('sfx/${s.name}.wav'), volume: 0.6)).catchError((_) {});
     } catch (_) {
       // 소리가 안 나도 앱은 그대로 쓴다.

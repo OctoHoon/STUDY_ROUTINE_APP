@@ -22,7 +22,10 @@ class MusicTrack {
     }
   }
 
-  AudioPlayer get _player => _p ??= AudioPlayer()..setReleaseMode(ReleaseMode.loop);
+  // 재생 위치는 안 쓴다. 기본값(FramePositionUpdater)은 음악이 나오는 내내 화면을 매 프레임 다시 그려 배터리를 먹는다.
+  AudioPlayer get _player => _p ??= AudioPlayer()
+    ..positionUpdater = null
+    ..setReleaseMode(ReleaseMode.loop);
 
   /// 웹에서만 필요(사용자 동작 안에서 미리 깨우기).
   void prime() {}

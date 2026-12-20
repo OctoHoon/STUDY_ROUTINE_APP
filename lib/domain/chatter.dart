@@ -63,7 +63,7 @@ List<String> petLines(ChatterContext c) {
   } else if (h >= 19 && h < 23) {
     out.addAll(['오늘 하루 어땠어?', '밤하늘에 별이 떴어!']);
   } else {
-    out.add('너무 늦게까지 무리하지 마…');
+    out.addAll(['너무 늦게까지 무리하지 마…', '나 먼저 졸려… 하암.', '내일의 너도 응원할게.']);
   }
   // 목표
   if (c.goalMinutes > 0) {
@@ -82,6 +82,15 @@ List<String> petLines(ChatterContext c) {
   if (c.snacksLeft > 0 && h >= 15 && h < 18) out.add('배고파… 간식 하나 줄래?');
   if (c.freeSnack && h >= 6) out.add('오늘 새싹 비스킷 공짜래! 상점에 있어~');
   if (c.stage == c.lastStage) out.add('다 자랐어도 너랑 노는 게 제일 좋아!');
+  // 아무 때나 하는 다정한 말(같은 말만 되풀이하지 않게).
+  out.addAll([
+    '물 한 잔 마시고 하자!',
+    '허리 쭉! 자세 바르게~',
+    '작은 걸음도 걸음이야.',
+    '어제보다 조금만 더, 그거면 돼.',
+    '쉬는 것도 실력이야.',
+    '너랑 있으면 시간이 금방 가.',
+  ]);
   // 가끔 사용 팁
   out.addAll(['나를 톡 쓰다듬어 줘!', '꾹 누르면 나를 옮길 수 있어.']);
   return out;

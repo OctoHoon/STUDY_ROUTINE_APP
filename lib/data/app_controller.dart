@@ -652,6 +652,37 @@ class AppController extends ChangeNotifier {
     );
   }
 
+  /// 깜빡하고 안 켠 기록을 오늘 안에 넣는다(12-20 사용자 점검). 보상은 보통 기록과 같다.
+  /// 실패하면 이유 문구를, 성공하면 null과 보상을 돌려준다.
+  Future<(StopResult?, String?)> addForgotten(String taskId, DateTime start, DateTime end) async {
+    if (state.active != null) return (null, '기록 중일 때는 넣을 수 없어요.');
+    if (taskById(taskId) == null) return (null, '할 일을 골라 주세요.');
+    if (!end.isAfter(start)) return (null, '끝난 시각이 시작보다 늦어야 해요.');
+    if (end.isAfter(clock().add(const Duration(minutes: 1)))) return (null, '아직 오지 않은 시각이에요.');
+    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return (null, '오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
+    for (final x in state.sessions) {
+      if (x.start.isBefore(end) && start.isBefore(x.end)) return (null, '그 시간에 이미 다른 기록이 있어요.');
+    }
+    state.active = ActiveSession(taskId: taskId, start: start);
+    final r = await stop(endAt: end);
+    return (r, null);
+  }
+
+  /// 오늘 기록 하나를 지운다. 받은 씨앗은 돌려놓고, 햇살은 지금 단계 아래로는 내리지 않는다.
+  Future<bool> deleteSession(SessionRecord s) async {
+    if (logicalDayKey(s.end) != todayKey) return false;
+    if (!state.sessions.remove(s)) return false;
+    state.seeds = math.max(0, state.seeds - s.seeds);
+    final sp = state.species;
+    if (sp != null) {
+      final st = sp.stageFor(state.sunshine);
+      final floor = st == 0 ? 0 : sp.thresholds[st - 1];
+      state.sunshine = math.max(floor, state.sunshine - s.creditedMinutes);
+    }
+    await _commit();
+    return true;
+  }
+
   /// 오늘 목표를 아직 못 채운 할 일 수.
   int get tasksLeftToday {
     var n = 0;

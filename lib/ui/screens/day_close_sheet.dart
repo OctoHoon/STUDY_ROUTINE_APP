@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
@@ -23,7 +24,7 @@ Future<void> showDayCloseSheet(BuildContext context, AppController c) async {
       builder: (ctx) => AlertDialog(
         key: const Key('earlyCloseDialog'),
         title: const Text('아직 낮인데 마감할까요?'),
-        content: const Text('마감해도 오늘 기록은 계속 쌓여요.\n저녁에 마감하면 하루를 다 담을 수 있어요.'),
+        content: Text(keepWords('마감해도 오늘 기록은 계속 쌓여요.\n저녁에 마감하면 하루를 다 담을 수 있어요.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('나중에')),
           FilledButton(

@@ -16,6 +16,7 @@ import '../widgets/pet_sprite.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import '../widgets/done_early.dart';
+import '../widgets/forgot_record.dart';
 import 'day_close_sheet.dart';
 import 'evolve_scene.dart' show eunNeun;
 import 'goal_achieved.dart';
@@ -44,24 +45,46 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 할 일 칩을 길게 누르면: 오늘은 다 했어요 / 되돌리기.
   Future<void> _taskMenu(BuildContext context, TaskItem t) async {
     final c = widget.controller;
-    if (t.targetMinutes <= 0) return;
-    if (c.taskDoneEarly(t.id)) {
-      final undo = await showModalBottomSheet<bool>(
-        context: context,
-        builder: (ctx) => SafeArea(
-          child: ListTile(
-            key: const Key('undoDoneEarly'),
-            leading: const Icon(Icons.undo),
-            title: Text('${t.title} 다 한 걸로 한 것 되돌리기'),
-            onTap: () => Navigator.pop(ctx, true),
+    // 길게 누르면: 깜빡한 기록 넣기 · 일찍 끝났어요(다 했어요) · 다 한 것 되돌리기.
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(padding: const EdgeInsets.all(12), child: Text(t.title, style: Theme.of(ctx).textTheme.titleMedium)),
+          ListTile(
+            key: const Key('menuForgot'),
+            leading: const Icon(Icons.history),
+            title: const Text('깜빡한 기록 넣기'),
+            subtitle: const Text('기록 버튼 없이 한 시간을 넣어요'),
+            onTap: () => Navigator.pop(ctx, 'forgot'),
           ),
-        ),
-      );
-      if (undo == true) await c.undoDoneEarly(t.id);
-      return;
+          if (t.targetMinutes > 0 && c.taskDoneEarly(t.id))
+            ListTile(
+              key: const Key('undoDoneEarly'),
+              leading: const Icon(Icons.undo),
+              title: const Text('다 한 걸로 한 것 되돌리기'),
+              onTap: () => Navigator.pop(ctx, 'undo'),
+            )
+          else if (t.targetMinutes > 0 && !c.taskDoneToday(t.id))
+            ListTile(
+              key: const Key('menuDoneEarly'),
+              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF3E8E46)),
+              title: const Text('오늘은 다 했어요'),
+              subtitle: const Text('목표보다 일찍 끝났을 때 달성으로 해요'),
+              onTap: () => Navigator.pop(ctx, 'done'),
+            ),
+        ]),
+      ),
+    );
+    if (!context.mounted || pick == null) return;
+    switch (pick) {
+      case 'forgot':
+        await showForgotRecord(context, c, taskId: t.id);
+      case 'undo':
+        await c.undoDoneEarly(t.id);
+      case 'done':
+        await confirmDoneEarly(context, c, t);
     }
-    if (c.taskDoneToday(t.id)) return;
-    await confirmDoneEarly(context, c, t);
   }
 
   final _pages = PageController();

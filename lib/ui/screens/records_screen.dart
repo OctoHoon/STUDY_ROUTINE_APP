@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
+import '../widgets/forgot_record.dart';
 import '../keep_words.dart';
 
 import '../../data/app_controller.dart';
@@ -383,6 +385,24 @@ class _DaySheetState extends State<_DaySheet> {
     super.dispose();
   }
 
+  Future<void> _askDelete(AppController c, SessionRecord s) async {
+    final hm = DateFormat('HH:mm');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('이 기록을 지울까요?'),
+        content: Text(keepWords('${c.taskById(s.taskId)?.title ?? '지운 할 일'} ${hm.format(s.start)}–${hm.format(s.end)} · ${s.creditedMinutes}분\n받은 씨앗 ${s.seeds}개도 돌려놓아요.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          FilledButton(key: const Key('deleteSessionOk'), onPressed: () => Navigator.pop(ctx, true), child: const Text('지우기')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await c.deleteSession(s);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -425,7 +445,10 @@ class _DaySheetState extends State<_DaySheet> {
             ),
           const SizedBox(height: 8),
           for (final s in sessions)
-            Padding(
+            InkWell(
+              // 오늘 기록은 눌러서 지울 수 있다(잘못 켠 기록 정리).
+              onTap: _key == c.todayKey ? () => _askDelete(c, s) : null,
+              child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
                 Container(
@@ -444,6 +467,20 @@ class _DaySheetState extends State<_DaySheet> {
                   child: Text('${s.creditedMinutes}분', textAlign: TextAlign.right, style: t.bodyLarge),
                 ),
               ]),
+            ),
+            ),
+          if (_key == c.todayKey && c.state.active == null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('dayForgot'),
+                onPressed: () async {
+                  await showForgotRecord(context, c);
+                  if (mounted) setState(() {});
+                },
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(sessions.isEmpty ? '깜빡한 기록 넣기' : '깜빡한 기록 넣기 · 기록을 누르면 지울 수 있어요'),
+              ),
             ),
           if (c.fortuneOn(_key) case final f?) ...[
             const SizedBox(height: 12),

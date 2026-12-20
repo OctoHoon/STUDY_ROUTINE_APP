@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:convert';
@@ -187,14 +188,14 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
     context: context,
     builder: (dctx) => AlertDialog(
       title: const Text('이 백업으로 되돌릴까요?'),
-      content: Text([
+      content: Text(keepWords([
         if (info.at != null) '만든 때: ${d(info.at!)}',
         if (info.pet != null) '펫: ${info.pet}',
         '도장 ${info.days}개 · 기록 ${info.minutes ~/ 60}시간 ${info.minutes % 60}분',
         '씨앗 ${info.seeds}',
         '',
         '지금 앱의 기록은 이 백업 내용으로 바뀌어요.',
-      ].join('\n')),
+      ].join('\n'))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('그만두기')),
         FilledButton(key: const Key('backupConfirm'), onPressed: () => Navigator.pop(dctx, true), child: const Text('되돌리기')),

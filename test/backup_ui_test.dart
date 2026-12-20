@@ -34,11 +34,14 @@ void main() {
 
     await t.tap(find.text('load'));
     await t.pumpAndSettle();
-    expect(find.textContaining('나비'), findsOneWidget);
-    expect(find.textContaining('1시간 15분'), findsOneWidget);
+    expect(_plain('나비'), findsOneWidget);
+    expect(_plain('1시간 15분'), findsOneWidget);
     await t.tap(find.byKey(const Key('backupConfirm')));
     await t.pumpAndSettle();
     expect(b.state.petName, '나비');
     expect(find.text('백업을 불러왔어요!'), findsOneWidget);
   });
 }
+
+/// 낱말 붙임 기호(U+2060)를 빼고 글자를 찾는다.
+Finder _plain(String t) => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').replaceAll('\u2060', '').contains(t));

@@ -630,4 +630,29 @@ void main() {
     final r3 = await c.markDoneEarly(t2.id);
     expect(r3!.bonusSeeds, greaterThan(0));
   });
+
+  test('깜빡한 기록 넣기: 오늘 안·안 겹칠 때만, 보상은 보통 기록과 같고 지우면 씨앗을 돌려놓는다', () async {
+    final t = c.state.tasks.first;
+    now = DateTime(2026, 12, 7, 12);
+    final seeds0 = c.state.seeds;
+    final (r, err) = await c.addForgotten(t.id, DateTime(2026, 12, 7, 10), DateTime(2026, 12, 7, 10, 40));
+    expect(err, isNull);
+    expect(r!.reward.creditedMinutes, 40);
+    expect(c.taskCreditedToday(t.id), 40);
+    expect(c.state.seeds, greaterThan(seeds0));
+    // 겹치는 시간·미래·어제는 안 된다.
+    expect((await c.addForgotten(t.id, DateTime(2026, 12, 7, 10, 30), DateTime(2026, 12, 7, 11))).$2, isNotNull);
+    expect((await c.addForgotten(t.id, DateTime(2026, 12, 7, 12, 30), DateTime(2026, 12, 7, 13))).$2, isNotNull);
+    expect((await c.addForgotten(t.id, DateTime(2026, 12, 6, 20), DateTime(2026, 12, 6, 21))).$2, isNotNull);
+    // 기록 중엔 안 된다.
+    await c.start(t.id);
+    expect((await c.addForgotten(t.id, DateTime(2026, 12, 7, 8), DateTime(2026, 12, 7, 8, 30))).$2, isNotNull);
+    await c.cancelActive();
+    // 지우면 그 기록의 씨앗을 돌려놓는다.
+    final s = c.state.sessions.last;
+    final before = c.state.seeds;
+    expect(await c.deleteSession(s), isTrue);
+    expect(c.state.seeds, before - s.seeds);
+    expect(c.taskCreditedToday(t.id), 0);
+  });
 }

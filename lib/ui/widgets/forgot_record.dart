@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+
+import '../../data/app_controller.dart';
+import '../../domain/models.dart';
+import '../screens/reward_dialog.dart';
+import '../sfx.dart';
+import 'currency.dart';
+import 'day_clock.dart';
+
+/// 기록 버튼을 깜빡하고 안 눌렀을 때 오늘 기록을 넣는 창(12-20 사용자 입장 점검).
+Future<void> showForgotRecord(BuildContext context, AppController c, {String? taskId}) async {
+  if (c.state.active != null) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록 중일 때는 넣을 수 없어요.')));
+    return;
+  }
+  final res = await showModalBottomSheet<(String, DateTime, DateTime)>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => _ForgotSheet(c: c, taskId: taskId),
+  );
+  if (res == null || !context.mounted) return;
+  final species = c.state.species;
+  final (r, err) = await c.addForgotten(res.$1, res.$2, res.$3);
+  if (!context.mounted) return;
+  if (err != null) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(err)));
+    return;
+  }
+  SfxPlayer.play(Sfx.goal);
+  if (r != null && species != null) await showRewardDialog(context, r, species, c);
+}
+
+class _ForgotSheet extends StatefulWidget {
+  const _ForgotSheet({required this.c, this.taskId});
+  final AppController c;
+  final String? taskId;
+
+  @override
+  State<_ForgotSheet> createState() => _ForgotSheetState();
+}
+
+class _ForgotSheetState extends State<_ForgotSheet> {
+  late String? _task = widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
+  late DateTime _end = _roundDown(widget.c.clock());
+  int _minutes = 30;
+
+  static DateTime _roundDown(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % 5);
+
+  String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    final start = _end.subtract(Duration(minutes: _minutes));
+    final t = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('깜빡한 기록 넣기', textAlign: TextAlign.center, style: t.titleLarge),
+          const SizedBox(height: 4),
+          Text('오늘 한 걸 기록 버튼 없이 넣어요. 보상도 똑같이 받아요.', textAlign: TextAlign.center, style: t.bodySmall),
+          const SizedBox(height: 14),
+          if (widget.taskId == null) ...[
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final k in c.state.tasks)
+                ChoiceChip(
+                  key: Key('forgotTask-${k.id}'),
+                  label: Text(k.title),
+                  avatar: CircleAvatar(backgroundColor: categoryColors[k.category], radius: 6),
+                  selected: _task == k.id,
+                  onSelected: (_) => setState(() => _task = k.id),
+                ),
+            ]),
+            const SizedBox(height: 14),
+          ] else
+            Text(c.taskById(widget.taskId!)?.title ?? '', textAlign: TextAlign.center, style: t.titleMedium),
+          Text('얼마나 했나요?', style: t.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, children: [
+            for (final m in const [15, 30, 45, 60, 90, 120])
+              ChoiceChip(
+                key: Key('forgotMin-$m'),
+                label: Text(m < 60 ? '$m분' : '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}분'}'),
+                selected: _minutes == m,
+                onSelected: (_) => setState(() => _minutes = m),
+              ),
+          ]),
+          Slider(
+            value: _minutes.toDouble(),
+            min: 5,
+            max: 240,
+            divisions: 47,
+            label: '$_minutes분',
+            onChanged: (v) => setState(() => _minutes = v.round()),
+          ),
+          Row(children: [
+            Text('끝난 시각', style: t.titleSmall),
+            const Spacer(),
+            OutlinedButton(
+              key: const Key('forgotEnd'),
+              onPressed: () async {
+                final p = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_end));
+                if (p == null) return;
+                final now = c.clock();
+                var e = DateTime(now.year, now.month, now.day, p.hour, p.minute);
+                // 새벽(0~4시) 하루는 전날에 붙는다: 지금이 새벽이 아닌데 고른 시각이 미래면 하루 전으로.
+                if (e.isAfter(now)) e = e.subtract(const Duration(days: 1));
+                setState(() => _end = e);
+              },
+              child: Text(_hm(_end)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text('${_hm(start)} – ${_hm(_end)} · $_minutes분', textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('forgotSave'),
+            onPressed: _task == null ? null : () => Navigator.pop(context, (_task!, start, _end)),
+            child: const Padding(padding: EdgeInsets.all(10), child: Text('넣기')),
+          ),
+        ]),
+      ),
+    );
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
@@ -13,9 +14,9 @@ Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t)
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text('${t.title} 다 했어요?'),
-      content: Text(
+      content: Text(keepWords(
         '목표 ${t.targetMinutes}분 중 $done분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n'
-        '목표 보너스도 받아요!',
+        '목표 보너스도 받아요!'),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('더 할래요')),

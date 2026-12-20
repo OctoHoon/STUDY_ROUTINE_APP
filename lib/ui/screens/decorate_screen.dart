@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 
 import '../sfx.dart';
 import '../../data/app_controller.dart';
@@ -261,7 +262,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${r.name} 붙이기'),
-        content: Text('씨앗 ${r.price}개로 집 옆에 ${r.name}을(를) 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개'),
+        content: Text(keepWords('씨앗 ${r.price}개로 집 옆에 ${r.name}을(를) 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(
@@ -701,7 +702,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${sp.label} 데려오기'),
-        content: Text('${c.state.petName ?? '지금 펫'}은(는) 쉬러 가고 ${sp.label}을(를) 다시 키워요. 자란 만큼 그대로 이어져요.'),
+        content: Text(keepWords('${c.state.petName ?? '지금 펫'}은(는) 쉬러 가고 ${sp.label}을(를) 다시 키워요. 자란 만큼 그대로 이어져요.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(

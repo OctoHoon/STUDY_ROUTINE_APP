@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 
 import '../sfx.dart';
 import '../../data/app_controller.dart';
@@ -68,9 +69,9 @@ class TasksScreen extends StatelessWidget {
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            '지금 하는 기록을 먼저 끝내 주세요. 아래 막대를 누르면 돌아가요.',
+                        SnackBar(
+                          content: Text(keepWords(
+                            '지금 하는 기록을 먼저 끝내 주세요. 아래 막대를 누르면 돌아가요.'),
                           ),
                         ),
                       );
@@ -91,7 +92,7 @@ class TasksScreen extends StatelessWidget {
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text('"${t.title}"을(를) 지울까요? 지난 기록은 남아요.'),
+        content: Text(keepWords('"${t.title}"을(를) 지울까요? 지난 기록은 남아요.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('아니요')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('지우기')),

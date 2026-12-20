@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 import '../widgets/done_early.dart';
 
 import '../music.dart';
@@ -58,7 +59,7 @@ class _TimerScreenState extends State<TimerScreen> {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: const Text('아직 하고 있나요?'),
-        content: const Text('3시간째 기록 중이에요. 계속하고 있다면 알려 주세요.'),
+        content: Text(keepWords('3시간째 기록 중이에요. 계속하고 있다면 알려 주세요.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('아까 끝났어요')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('계속 하는 중')),

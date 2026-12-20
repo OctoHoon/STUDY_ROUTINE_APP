@@ -75,6 +75,8 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
   bool _rose = false, _revealed = false;
 
   bool get _hatch => widget.from == 0;
+  // 새싹이는 알이 아니라 씨앗에서 싹이 튼다.
+  bool get _seed => widget.species == Species.sprout;
 
   @override
   void initState() {
@@ -170,10 +172,10 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
 
     final stageName = s.names[widget.to];
     final title = revealed
-        ? (_hatch ? '알에서 ${iGa(widget.name)} 깨어났어요!' : '${iGa(widget.name)} ${euro(stageName)} 자랐어요!')
+        ? (_hatch ? (_seed ? '${iGa(widget.name)} 싹을 틔웠어요!' : '알에서 ${iGa(widget.name)} 깨어났어요!') : '${iGa(widget.name)} ${euro(stageName)} 자랐어요!')
         : ms < _tWarn
             ? '어? ${widget.name}의 모습이…!'
-            : (_hatch ? '알이 들썩들썩…!' : '빛이 나고 있어요…!');
+            : (_hatch ? (_seed ? '씨앗이 들썩들썩…!' : '알이 들썩들썩…!') : '빛이 나고 있어요…!');
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

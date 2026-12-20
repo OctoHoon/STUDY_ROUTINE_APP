@@ -33,6 +33,21 @@ class HaruApp extends StatelessWidget {
       title: appTitle,
       debugShowCheckedModeBanner: false,
       theme: haruTheme(),
+      // 태블릿·컴퓨터처럼 넓은 화면에선 폰 폭(최대 560)으로 가운데에 보여 준다(집·시계가 너무 커지지 않게).
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        const maxW = 560.0;
+        if (mq.size.width <= maxW) return child!;
+        return ColoredBox(
+          color: const Color(0xFF2A1E1C),
+          child: Center(
+            child: SizedBox(
+              width: maxW,
+              child: MediaQuery(data: mq.copyWith(size: Size(maxW, mq.size.height)), child: ClipRect(child: child!)),
+            ),
+          ),
+        );
+      },
       home: MusicDirector(
         controller: controller,
         child: ListenableBuilder(

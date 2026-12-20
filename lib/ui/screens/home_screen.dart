@@ -17,6 +17,7 @@ import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import '../widgets/done_early.dart';
 import '../widgets/forgot_record.dart';
+import '../widgets/goal_editor.dart';
 import 'day_close_sheet.dart';
 import '../keep_words.dart' show eunNeun;
 import 'goal_achieved.dart';
@@ -465,58 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _editGoal(BuildContext context) async {
-    final t = TextEditingController(text: controller.state.goal);
-    final v = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('다짐 바꾸기'),
-        content: TextField(controller: t, maxLength: Rules.maxGoalChars, autofocus: true),
-        actions: [
-          TextButton(
-            key: const Key('goalDone'),
-            onPressed: () => Navigator.pop(ctx, '\u0000done'),
-            child: const Text('이뤘어요!'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, t.text),
-            child: const Text('걸기'),
-          ),
-        ],
-      ),
-    );
-    if (v == '\u0000done') {
-      final goal = controller.state.goal ?? '';
-      await controller.achieveGoal();
-      if (!context.mounted) return;
-      await showGoalAchieved(context, goal);
-      if (!context.mounted) return;
-      final t2 = TextEditingController();
-      final next = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('새 다짐을 걸까요?'),
-          content: TextField(
-            controller: t2,
-            maxLength: Rules.maxGoalChars,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: '다음 다짐'),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('나중에')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, t2.text), child: const Text('걸기')),
-          ],
-        ),
-      );
-      if (next != null && next.trim().isNotEmpty) await controller.updateGoal(next);
-      return;
-    }
-    if (v != null && v.trim().isNotEmpty) await controller.updateGoal(v);
-  }
+  Future<void> _editGoal(BuildContext context) => showGoalEditor(context, controller);
 
   Future<void> _editName(BuildContext context) async {
     final t = TextEditingController(text: controller.state.petName);

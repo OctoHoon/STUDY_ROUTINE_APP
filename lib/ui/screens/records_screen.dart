@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../keep_words.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
@@ -453,7 +454,7 @@ class _DaySheetState extends State<_DaySheet> {
                 color: const Color(0xFFFFF6D8),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text('🍑 $f', style: t.bodyMedium),
+              child: Text('🍑 ${niceLines(f)}', style: t.bodyMedium),
             ),
           ],
           const SizedBox(height: 12),

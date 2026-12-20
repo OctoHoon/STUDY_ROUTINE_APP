@@ -116,6 +116,7 @@ class AppController extends ChangeNotifier {
     _refitTile24();
     _raiseCeiling();
     _turnFourMigrate();
+    _hooksMigrate();
     _fitHouseWindows();
     _fillHallStart();
     notifyListeners();
@@ -981,6 +982,61 @@ class AppController extends ChangeNotifier {
       if (houseTurnFourSince1220.contains(p.itemId) && p.rot == 1) state.house[i] = p.copyWith(rot: houseFrontBackOnly(p.itemId) ? 0 : 3);
     }
     _relocateBlocked();
+  }
+
+  /// 12-20 벽 장식 자리를 같은 간격 고리로 바꿨다: 걸린 장식은 같은 방의 가장 가까운 고리로, 줄 장식은 줄 자리로.
+  void _hooksMigrate() {
+    if (state.owned.contains('hooks1220')) return;
+    state.owned.add('hooks1220');
+    final re = RegExp(r'^h(\d+)-(\d+)$');
+    double? oldCx(String slot) {
+      final m = re.firstMatch(slot);
+      return m == null ? null : (int.parse(m.group(2)!) + 0.5) * houseTile;
+    }
+
+    String? nearest(int room, double cx, String id, Map<String, String> wall) {
+      String? best;
+      var bd = double.infinity;
+      for (final s in houseWallSlots) {
+        if (s.room != room || s.id == mottoSlotId || !houseCanHang(wall, state.rooms, id, s.id)) continue;
+        final d = (s.cx - cx).abs();
+        if (d < bd) {
+          bd = d;
+          best = s.id;
+        }
+      }
+      return best;
+    }
+
+    final old = state.wall.entries.toList()..sort((a, b) => (oldCx(a.key) ?? 0).compareTo(oldCx(b.key) ?? 0));
+    state.wall.clear();
+    final moved = <String, String>{};
+    for (final e in old) {
+      if (e.key == mottoSlotId || (houseWallSlotById(e.key)?.garland ?? false)) {
+        state.wall[e.key] = e.value;
+        continue;
+      }
+      final m = re.firstMatch(e.key);
+      final cx = oldCx(e.key);
+      if (m == null || cx == null) continue;
+      final to = nearest(int.parse(m.group(1)!), cx, e.value, state.wall);
+      if (to == null) continue;
+      state.wall[to] = e.value;
+      moved[e.key] = to;
+    }
+    for (final k in state.owned.where((k) => k.startsWith('winGiven:')).toList()) {
+      final slot = k.substring('winGiven:'.length);
+      if (houseWallSlotById(slot) != null && !moved.containsKey(slot)) continue;
+      state.owned.remove(k);
+      final m = re.firstMatch(slot);
+      final cx = oldCx(slot);
+      if (moved[slot] case final to?) {
+        state.owned.add('winGiven:$to');
+      } else if (m != null && cx != null) {
+        final to = nearest(int.parse(m.group(1)!), cx, houseWindowId, {});
+        if (to != null) state.owned.add('winGiven:$to');
+      }
+    }
   }
 
   void _raiseCeiling() {

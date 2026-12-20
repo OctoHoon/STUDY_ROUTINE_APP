@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 
 import '../../data/app_controller.dart';
 import '../widgets/currency.dart';
@@ -62,7 +63,7 @@ class FruitScreen extends StatelessWidget {
                       Text(d.replaceAll('-', '.'), style: const TextStyle(fontSize: 12, color: _sub)),
                     ]),
                     const SizedBox(height: 6),
-                    Text(f, style: const TextStyle(fontSize: 15, height: 1.5, color: inkColor)),
+                    Text(niceLines(f), style: const TextStyle(fontSize: 15, height: 1.5, color: inkColor)),
                   ]),
                 ),
           ],

@@ -27,16 +27,20 @@ void main() {
     c.state.seeds = 1000;
     expect(await c.buyWall('win_farm'), isTrue);
     expect(c.state.seeds, 500);
-    // 벽은 한 칸마다 자리가 있다(12-19). 창문 폭이 두 칸이라 세 칸씩 띄워 쓴다.
-    final all = houseWallSlots.where((s) => s.room == startRoomId && s.id != mottoSlotId).toList();
-    final mine = [all[0], all[3], all[6]];
-    expect(all.length, greaterThanOrEqualTo(12));
+    // 벽 고리는 같은 간격으로 놓인다(12-20). 공부방 벽엔 고리 4개.
+    c.state.rooms.add(1);
+    final all = houseWallSlots.where((s) => s.room == 1 && !s.garland).toList();
+    final mine = [all[0], all[1], all[2]];
+    expect(all.length, 4);
+    for (var k = 1; k < all.length; k++) {
+      expect(all[k].cx - all[k - 1].cx, closeTo(all[1].cx - all[0].cx, 0.01));
+    }
     await c.hangWall('win_farm', mine[0].id);
     expect(c.wallSlotOf('win_farm'), mine[0].id);
     await c.hangWall('win_farm', mine[1].id);
     expect(c.state.wall, {mine[1].id: 'win_farm'});
     // 아직 안 연 방의 벽에는 못 건다.
-    final locked = houseWallSlots.firstWhere((s) => s.room == 1);
+    final locked = houseWallSlots.firstWhere((s) => s.room == 5);
     await c.hangWall('win_farm', locked.id);
     expect(c.state.wall, {mine[1].id: 'win_farm'});
     final again = AppState.fromJsonString(c.state.toJsonString());
@@ -56,11 +60,21 @@ void main() {
     // 끌어서 옮기기: 붙은 칸(겹침)은 안 되고, 떨어진 칸은 된다.
     final at = c.wallSlotOf('win_farm')!;
     final i = all.indexWhere((x) => x.id == at);
-    expect(await c.moveWall(at, all[i == 0 ? 1 : i - 1].id), isTrue); // 한 칸 옆(혼자면 된다)
+    expect(await c.moveWall(at, all[i == 0 ? 1 : i - 1].id), isTrue); // 옆 고리(혼자면 된다)
     final at2 = c.wallSlotOf('win_farm')!;
-    expect(await c.moveWall(at2, mottoSlotId), isTrue);
+    expect(await c.moveWall(at2, all[3].id), isTrue);
     await c.takeDownWall('win_farm');
     expect(c.state.wall, isEmpty);
+    // 줄 장식은 벽 위쪽 줄 자리에만, 벽 폭을 꽉 채운다.
+    c.state.seeds = 1000;
+    expect(await c.buyWall('dec_lights'), isTrue);
+    final g = houseWallSlots.firstWhere((s) => s.room == 1 && s.garland);
+    await c.hangWall('dec_lights', all[0].id);
+    expect(c.state.wall, isEmpty);
+    await c.hangWall('dec_lights', g.id);
+    expect(c.state.wall, {g.id: 'dec_lights'});
+    expect(g.span, greaterThan(houseTile * 10));
+    await c.takeDownWall('dec_lights');
     await c.hangWall('dec_clock', mine[0].id); // 안 산 건 못 건다
     expect(c.state.wall, isEmpty);
   });

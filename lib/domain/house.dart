@@ -65,14 +65,20 @@ List<(String, Offset)> houseWindowsFor(Set<int> open) {
     final above = houseRooms.any((o) => o.id != r.id && open.contains(o.id) && o.y + o.h == r.y - 1 && o.x < r.x + r.w && r.x < o.x + o.w);
     if (above) continue;
     for (final c in houseWindowCols(r)) {
-      out.add(('h${r.id}-$c', Offset(c * houseTile + houseTile / 2 - houseWindowSize.width / 2, r.y * houseTile + 18)));
+      final s = houseWallSlotById('h${r.id}-$c');
+      if (s == null) continue;
+      out.add((s.id, Offset(s.cx - houseWindowSize.width / 2, r.y * houseTile + 18)));
     }
   }
   return out;
 }
 
 /// 방의 창문 자리 칸(좁은 방 1개, 넓은 방 2개).
-List<int> houseWindowCols(HouseRoom r) => r.w < 10 ? [r.x + r.w ~/ 2] : [r.x + r.w ~/ 4, r.x + r.w - r.w ~/ 4 - 1];
+List<int> houseWindowCols(HouseRoom r) {
+  final h = _plainHooks(r);
+  if (h.isEmpty) return const [];
+  return (h.length <= 2 ? h : [h.first, h.last]).map((c) => c.floor()).toList();
+}
 
 /// 방 테마(벽지·바닥) 그림: 집 전체 크기, 방 영역만 잘라 덮는다. tools/house/compose_themes.py.
 String houseThemeAsset(String id) => 'assets/house/themes/$id.png';
@@ -663,14 +669,69 @@ FurnitureRole houseRoleFor(TaskCategory c) => roleFor(c);
 
 /// 벽에 거는 자리(방 벽지 띠 위, 그림 가운데 x와 위쪽 y). 원래 창문 자리와 그 사이 빈 벽.
 class HouseWallSlot {
-  const HouseWallSlot(this.id, this.room, this.cx, this.top);
+  const HouseWallSlot(this.id, this.room, this.cx, this.top, {this.span = 0});
   final String id;
   final int room;
   final double cx, top;
+
+  /// 줄 장식 자리면 벽 폭(0이면 고리 하나에 거는 보통 자리).
+  final double span;
+  bool get garland => span > 0;
 }
 
-/// 옆으로 긴 벽 장식(꼬마전구·깃발 줄)의 폭.
-const houseWallWide = <String, double>{'dec_lights': 72, 'dec_bunting': 66};
+/// 벽 위쪽을 가로질러 거는 줄 장식(꼬마전구·깃발 줄). 벽 한 면을 꽉 채운다(12-20 사용자 요청).
+const houseGarlandItems = {'dec_lights', 'dec_bunting'};
+
+/// 줄 장식 높이(집 그림 좌표).
+const houseGarlandH = 26.0;
+
+/// 옆으로 긴 벽 장식 폭(예전 값, 이제 줄 장식은 벽 폭에 맞춘다).
+const houseWallWide = <String, double>{};
+
+/// 벽 고리 사이 최소 간격(창문 64 + 여유).
+const _hookPitch = 72.0;
+
+/// 방 벽 띠에서 문 칸으로 나뉜 구간(칸 번호 처음, 끝).
+List<(int, int)> _wallSegments(HouseRoom r) {
+  final doorCols = {
+    for (final d in houseDoors)
+      if (d.a != d.b)
+        for (final t in d.tiles)
+          if (t.$2 >= r.y && t.$2 < r.floorTop && t.$1 >= r.left && t.$1 <= r.right) t.$1,
+  };
+  final out = <(int, int)>[];
+  int? start;
+  for (var k = r.left + 1; k <= r.right; k++) {
+    final ok = k <= r.right - 1 && !doorCols.contains(k);
+    if (ok) {
+      start ??= k;
+    } else if (start != null) {
+      out.add((start, k - 1));
+      start = null;
+    }
+  }
+  return out;
+}
+
+/// 벽 고리 위치(칸 단위 가운데 x). 구간마다 같은 간격으로 나눈다.
+List<double> _wallHooks(HouseRoom r) => [
+      for (final (a, b) in _wallSegments(r))
+        if ((b - a + 1) * houseTile >= _hookPitch - 8)
+          for (var i = 0, n = math.max(1, ((b - a + 1) * houseTile) ~/ _hookPitch); i < n; i++) a + (b - a + 1) * (i + 0.5) / n,
+    ];
+
+/// 거실 다짐 액자가 쓰는 고리(가운데에 가장 가까운 것).
+double _mottoHook(HouseRoom r) {
+  final hooks = _wallHooks(r);
+  return hooks.reduce((x, y) => (x - 19.5).abs() <= (y - 19.5).abs() ? x : y);
+}
+
+List<double> _plainHooks(HouseRoom r) {
+  final hooks = _wallHooks(r);
+  if (r.id != startRoomId) return hooks;
+  final m = _mottoHook(r);
+  return [for (final h in hooks) if (h != m) h];
+}
 
 /// 벽 장식 그림 한 변(집 그림 좌표).
 const houseWallArt = 52.0;
@@ -684,7 +745,7 @@ double houseWallWidth(String id) {
   if (w == null) return houseWallArt;
   if (w.motto) return houseMottoSize.width;
   if (id == houseWindowId) return houseWindowSize.width;
-  return houseWallWide[id] ?? houseWallArt;
+  return houseWallArt;
 }
 
 /// [slot]에 [id]를 걸 수 있나: 방 벽 안에 들어가고, 문 통로를 가리지 않고, 다른 장식과 겹치지 않아야 한다.
@@ -693,6 +754,9 @@ bool houseCanHang(Map<String, String> wall, Set<int> open, String id, String slo
   if (s == null || !open.contains(s.room)) return false;
   // 다른 장식이 걸린 자리는 먼저 떼야 한다.
   if (wall[slot] case final other? when other != id) return false;
+  // 줄 장식은 줄 자리에만, 나머지는 고리에만.
+  if (s.garland != houseGarlandItems.contains(id)) return false;
+  if (s.garland) return true;
   final r = houseRoomById(s.room);
   final half = houseWallWidth(id) / 2;
   final a = s.cx - half, b = s.cx + half;
@@ -709,7 +773,7 @@ bool houseCanHang(Map<String, String> wall, Set<int> open, String id, String slo
   for (final e in wall.entries) {
     if (e.key == slot) continue;
     final o = houseWallSlotById(e.key);
-    if (o == null || o.room != s.room) continue;
+    if (o == null || o.room != s.room || o.garland) continue;
     final oh = houseWallWidth(e.value) / 2;
     if (a < o.cx + oh + 2 && b > o.cx - oh - 2) return false;
   }
@@ -720,23 +784,21 @@ final List<HouseWallSlot> houseWallSlots = () {
   final out = <HouseWallSlot>[];
   for (final r in houseRooms) {
     if (!r.themeable) continue;
-    final doorCols = {
-      for (final d in houseDoors)
-        for (final t in d.tiles)
-          if (t.$2 >= r.y && t.$2 < r.floorTop && t.$1 >= r.left && t.$1 <= r.right) t.$1,
-    };
-    // 벽 한 칸마다 자리(12-19 칸 형식). 겹침·문 통로는 houseCanHang 이 막는다.
-    final cols = <int>[
-      for (var k = r.left + 1; k <= r.right - 1; k++)
-        if (!doorCols.contains(k)) k,
-    ];
-    for (final k in cols) {
-      out.add(HouseWallSlot('h${r.id}-$k', r.id, k * houseTile + houseTile / 2, r.y * houseTile + 16));
+    // 고리: 벽 구간마다 같은 간격(12-20, 들쭉날쭉하지 않게).
+    for (final c in _plainHooks(r)) {
+      out.add(HouseWallSlot('h${r.id}-${c.floor()}', r.id, c * houseTile, r.y * houseTile + 16));
+    }
+    // 줄 장식: 벽 구간 하나를 꽉 채운다.
+    for (final (a, b) in _wallSegments(r)) {
+      if (b - a + 1 < 3) continue;
+      // 방 끝 벽 칸까지 이어 벽 한 면을 꽉 채운다.
+      final x0 = a == r.left + 1 ? r.left : a, x1 = b == r.right - 1 ? r.right : b;
+      out.add(HouseWallSlot('g${r.id}-$a', r.id, (x0 + x1 + 1) / 2 * houseTile, r.y * houseTile + 3, span: (x1 - x0 + 1) * houseTile - 8));
     }
   }
-  // 거실 위쪽 벽 가훈 액자 자리(책장과 책상 사이).
+  // 거실 위쪽 벽 다짐 액자 자리(가운데 고리).
   final lr = houseRooms.firstWhere((r) => r.id == startRoomId);
-  out.add(HouseWallSlot(mottoSlotId, startRoomId, 19.0 * houseTile, lr.y * houseTile + 16));
+  out.add(HouseWallSlot(mottoSlotId, startRoomId, _mottoHook(lr) * houseTile, lr.y * houseTile + 16));
   return out;
 }();
 

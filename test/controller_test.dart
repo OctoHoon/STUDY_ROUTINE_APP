@@ -580,8 +580,8 @@ void main() {
     final c2 = AppController(storage: st, clock: () => now);
     await c2.load();
     expect(c2.state.house.map((p) => (p.itemId, p.x)), containsAll([('desk_wood', 21), ('bed_quilt', 32)]));
-    expect(c2.state.wall['h6-17'], 'win_house');
-    expect(c2.state.wall['h4-34'], 'win_house');
+    expect(c2.state.wall['h6-${houseWindowCols(houseRoomById(6)).first}'], 'win_house');
+    expect(c2.state.wall['h4-${houseWindowCols(houseRoomById(4)).first}'], 'win_house');
     await c2.load();
     expect(c2.state.house.firstWhere((p) => p.itemId == 'bed_quilt').x, 32); // 한 번만
   });

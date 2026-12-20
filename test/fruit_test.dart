@@ -1,3 +1,4 @@
+import 'package:haru_sprout/ui/keep_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
@@ -18,7 +19,7 @@ void main() {
     c.notifyListeners();
     await t.pump();
     expect(find.text('2개'), findsOneWidget);
-    expect(find.text(fortunes[1]), findsOneWidget);
-    expect(t.getTopLeft(find.text(fortunes[1])).dy < t.getTopLeft(find.text(fortunes[0])).dy, isTrue);
+    expect(find.text(niceLines(fortunes[1])), findsOneWidget);
+    expect(t.getTopLeft(find.text(niceLines(fortunes[1]))).dy < t.getTopLeft(find.text(niceLines(fortunes[0]))).dy, isTrue);
   });
 }

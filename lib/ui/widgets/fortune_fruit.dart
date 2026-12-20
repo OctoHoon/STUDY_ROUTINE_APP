@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../keep_words.dart';
 
 import '../sfx.dart';
 import 'currency.dart';
@@ -126,7 +127,7 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             const Text('🌱 오늘의 한 줄', style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                             const SizedBox(height: 10),
-                            Text(widget.text,
+                            Text(niceLines(widget.text),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontSize: 17, height: 1.5, color: inkColor)),
                             const SizedBox(height: 14),

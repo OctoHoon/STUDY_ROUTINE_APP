@@ -1492,7 +1492,17 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           for (final e in widget.wall.entries)
             if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))
-              if (item.motto)
+              if (slot.garland)
+                // 줄 장식: 그림을 여러 번 이어 벽 폭을 꽉 채운다.
+                Positioned(
+                  key: Key('wallHung-${e.key}'),
+                  left: slot.cx - slot.span / 2,
+                  top: slot.top,
+                  width: slot.span,
+                  height: houseGarlandH,
+                  child: IgnorePointer(child: _Garland(asset: item.asset, span: slot.span)),
+                )
+              else if (item.motto)
                 Positioned(
                   key: Key('wallHung-${e.key}'),
                   left: slot.cx - houseMottoSize.width / 2,
@@ -1555,51 +1565,41 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               ),
             ),
           for (final l in layers) l.$2,
-          // 벽 장식 걸기: 벽을 한 칸씩 나눠 보여 주고, 고른 장식이 걸리는 칸만 초록으로(누르면 건다).
-          if (widget.wallPick)
+          // 벽 장식 걸기: 같은 간격의 고리(줄 장식이면 벽 위쪽 줄 자리)를 보여 주고, 걸 수 있는 곳은 초록(누르면 건다).
+          if (widget.wallPick && _wallDragFrom == null)
             for (final slot in houseWallSlots)
-              if (widget.rooms.contains(slot.room) && slot.id != mottoSlotId)
-                if (houseRoomById(slot.room) case final r)
-                  if (_wallSlotFits(slot.id) && _wallDragFrom == null)
-                    Positioned(
-                      key: Key('wallSlot-${slot.id}'),
-                      left: slot.cx - houseTile / 2 + 1,
-                      top: r.y * houseTile + 15,
-                      width: houseTile - 2,
-                      height: (r.floorTop - r.y) * houseTile - 17,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => widget.onWallSlotTap?.call(slot.id),
-                        child: const DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Color(0x447BC47F),
-                            border: Border.fromBorderSide(BorderSide(color: Color(0xCC5FAE63), width: 1.5)),
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Positioned(
-                      left: slot.cx - houseTile / 2 + 1,
-                      top: r.y * houseTile + 15,
-                      width: houseTile - 2,
-                      height: (r.floorTop - r.y) * houseTile - 17,
-                      child: const IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(border: Border.fromBorderSide(BorderSide(color: Color(0x55FFFFFF), width: 1))),
-                        ),
-                      ),
+              if (widget.rooms.contains(slot.room) && slot.id != mottoSlotId && slot.garland == houseGarlandItems.contains(widget.wallPickId))
+                if (_wallSlotFits(slot.id))
+                  Positioned(
+                    key: Key('wallSlot-${slot.id}'),
+                    left: slot.cx - (slot.garland ? slot.span / 2 : 24),
+                    top: slot.top + 2,
+                    width: slot.garland ? slot.span : 48,
+                    height: slot.garland ? houseGarlandH - 4 : 48,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => widget.onWallSlotTap?.call(slot.id),
+                      child: CustomPaint(painter: _HookMark(fits: true, wide: slot.garland)),
                     ),
+                  )
+                else
+                  Positioned(
+                    left: slot.cx - (slot.garland ? slot.span / 2 : 24),
+                    top: slot.top + 2,
+                    width: slot.garland ? slot.span : 48,
+                    height: slot.garland ? houseGarlandH - 4 : 48,
+                    child: const IgnorePointer(child: CustomPaint(painter: _HookMark(fits: false, wide: false))),
+                  ),
           // 벽 장식을 끄는 중: 놓일 자리에 미리 보기(걸 수 있으면 초록, 없으면 빨강 테두리).
           if ((_wallDragFrom, _wallDragTo) case (final from?, final to?))
             if ((houseWallSlotById(to), widget.wall[from]) case (final s?, final id?))
-              if (houseWallWidth(id) case final ww)
+              if (s.garland ? s.span : houseWallWidth(id) case final ww)
                 Positioned(
                   key: const Key('wallDragGhost'),
                   left: s.cx - ww / 2,
                   top: s.top,
                   width: ww,
-                  height: wallItemById(id)!.motto ? houseMottoSize.height : houseWallArt,
+                  height: s.garland ? houseGarlandH : (wallItemById(id)!.motto ? houseMottoSize.height : houseWallArt),
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -1652,8 +1652,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                 if (e.value != widget.wallPickId) continue;
                 final s = houseWallSlotById(e.key);
                 if (s == null) continue;
-                final hw = houseWallWidth(e.value) / 2;
-                if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + houseMottoSize.height).contains(w)) {
+                final hw = (s.garland ? s.span : houseWallWidth(e.value)) / 2;
+                if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + (s.garland ? houseGarlandH + 4 : houseMottoSize.height)).contains(w)) {
                   setState(() {
                     _wallDragFrom = e.key;
                     _wallDragTo = e.key;
@@ -1689,8 +1689,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               final w = _toWorld(d.localFocalPoint);
               HouseWallSlot? best;
               var bd = double.infinity;
+              final dragId = widget.wall[_wallDragFrom];
               for (final s in houseWallSlots) {
                 if (!widget.rooms.contains(s.room) || s.id == mottoSlotId) continue;
+                if (s.garland != houseGarlandItems.contains(dragId)) continue;
                 final r = houseRoomById(s.room);
                 if (w.dy < r.y * houseTile - houseTile * 2 || w.dy > r.floorTop * houseTile + houseTile * 2) continue;
                 final dd = (s.cx - w.dx).abs() + (w.dy - s.top).abs() * 0.2;
@@ -2492,4 +2494,55 @@ class _DoorSill extends CustomPainter {
 
   @override
   bool shouldRepaint(_DoorSill o) => o.across != across;
+}
+
+/// 줄 장식 그림을 벽 폭에 맞게 여러 번 이어 그린다(마지막 조각이 잘리지 않게 조금씩 늘린다).
+class _Garland extends StatelessWidget {
+  const _Garland({required this.asset, required this.span});
+  final String asset;
+  final double span;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = math.max(1, (span / (houseGarlandH * 2.4)).round());
+    return Row(children: [
+      for (var i = 0; i < n; i++) Expanded(child: Image.asset(asset, fit: BoxFit.fill, height: houseGarlandH, filterQuality: FilterQuality.none)),
+    ]);
+  }
+}
+
+/// 벽 고리 표시: 둥근 네모 테두리와 가운데 작은 못. 걸 수 있으면 초록으로 칠하고 '+'.
+class _HookMark extends CustomPainter {
+  const _HookMark({required this.fits, required this.wide});
+  final bool fits, wide;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(wide ? s.height / 2 : 10));
+    if (fits) {
+      c.drawRRect(r, Paint()..color = const Color(0x557BC47F));
+      _dashed(c, r, const Color(0xFFFFFFFF), 2);
+      final m = Offset(s.width / 2, s.height / 2);
+      final p = Paint()..color = const Color(0xFFFFFFFF)..strokeWidth = 3..strokeCap = StrokeCap.round;
+      final k = wide ? 5.0 : 7.0;
+      c.drawLine(m - Offset(k, 0), m + Offset(k, 0), p);
+      c.drawLine(m - Offset(0, k), m + Offset(0, k), p);
+    } else {
+      // 못만 옅게(자리가 있다는 것만 알 수 있게).
+      c.drawCircle(Offset(s.width / 2, 6), 2.5, Paint()..color = const Color(0x66FFFFFF));
+    }
+  }
+
+  void _dashed(Canvas c, RRect r, Color col, double w) {
+    final path = Path()..addRRect(r.deflate(w / 2));
+    final p = Paint()..color = col..style = PaintingStyle.stroke..strokeWidth = w;
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        c.drawPath(m.extractPath(d, math.min(d + 5, m.length)), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HookMark o) => o.fits != fits || o.wide != wide;
 }

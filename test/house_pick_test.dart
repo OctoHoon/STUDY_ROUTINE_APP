@@ -17,17 +17,21 @@ void main() {
     expect(map.pick(FurnitureRole.exercise, title: '운동', from: (36, 24)), same(yoga));
     expect(houseItemsForTitle('저녁 러닝'), {'treadmill'});
   });
-  test('다짐 액자는 넓어서 옆 장식과 겹치는 자리엔 못 건다', () {
+  test('거실 벽 고리는 다짐 액자 양옆에 같은 간격으로, 겹치지 않게 놓인다', () {
     final open = {6};
     expect(houseCanHang({}, open, freeMottoId, mottoSlotId), isTrue);
-    final near = houseWallSlots.where((s) => s.room == 6 && (s.cx - 19 * houseTile).abs() < 80 && s.id != mottoSlotId).map((s) => s.id).toList();
-    expect(near, isNotEmpty);
-    for (final n in near) {
-      expect(houseCanHang({mottoSlotId: freeMottoId}, open, 'win_basic', n), isFalse);
+    final hooks = houseWallSlots.where((s) => s.room == 6 && !s.garland && s.id != mottoSlotId).toList();
+    expect(hooks.length, 2);
+    final m = houseWallSlotById(mottoSlotId)!;
+    expect(m.cx - hooks[0].cx, closeTo(hooks[1].cx - m.cx, 0.01));
+    for (final h in hooks) {
+      expect(houseCanHang({mottoSlotId: freeMottoId}, open, 'win_basic', h.id), isTrue);
     }
-    // 작은 장식은 멀리 떨어진 자리엔 걸린다.
-    final far = houseWallSlots.firstWhere((s) => s.room == 6 && (s.cx - 19 * houseTile).abs() > 120);
-    expect(houseCanHang({mottoSlotId: freeMottoId}, open, 'win_basic', far.id), isTrue);
+    // 줄 장식은 고리에 못 걸고, 고리용 장식은 줄 자리에 못 건다.
+    final g = houseWallSlots.firstWhere((s) => s.room == 6 && s.garland);
+    expect(houseCanHang({}, open, 'dec_lights', hooks[0].id), isFalse);
+    expect(houseCanHang({}, open, 'win_basic', g.id), isFalse);
+    expect(houseCanHang({mottoSlotId: freeMottoId}, open, 'dec_lights', g.id), isTrue);
   });
 
   test('침대가 여럿이면 침실 침대에서 잔다', () {

@@ -45,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 할 일 칩을 길게 누르면: 오늘은 다 했어요 / 되돌리기.
   Future<void> _taskMenu(BuildContext context, TaskItem t) async {
     final c = widget.controller;
+    c.markHint('taskMenu');
     // 길게 누르면: 깜빡한 기록 넣기 · 일찍 끝났어요(다 했어요) · 다 한 것 되돌리기.
     final pick = await showModalBottomSheet<String>(
       context: context,
@@ -321,6 +322,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       c.start(t.id);
                     },
                   ),
+                ),
+              // 길게 누르기 메뉴는 숨어 있어서, 한 번 쓸 때까지 한 줄로 알려 준다.
+              if (!c.hintSeen('taskMenu') && c.tasksToday.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(left: 4, top: 2),
+                  child: Text('할 일을 길게 누르면 깜빡한 기록 넣기 · 오늘은 다 했어요',
+                      key: Key('taskMenuHint'), style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                 ),
               // 오늘 요일이 아닌 할 일은 홈에서 빼고 한 줄로 알린다(할 일 편집에서 바로 시작할 수 있다).
               if (rest > 0)

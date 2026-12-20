@@ -229,7 +229,7 @@ class WeekSummaryCard extends StatelessWidget {
     final line = total == 0
         ? '이번 주는 아직 조용하네. 오늘 5분만 같이 해 볼까?'
         : top != null
-            ? '이번 주엔 ${top.label}${_eulReul(top.label)} 제일 많이 했네! ${diff >= 0 ? '지난주보다 더 해냈어.' : '천천히 가도 괜찮아.'}'
+            ? '요즘 일주일은 ${top.label}${_eulReul(top.label)} 제일 많이 했네! ${diff >= 0 ? '그 전 일주일보다 더 해냈어.' : '천천히 가도 괜찮아.'}'
             : '';
     const sub = Color(0xFF8A7A6A);
     return Container(
@@ -242,7 +242,7 @@ class WeekSummaryCard extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Text('이번 주', style: TextStyle(fontSize: 16, color: inkColor, fontWeight: FontWeight.bold)),
+          const Text('최근 7일', style: TextStyle(fontSize: 16, color: inkColor, fontWeight: FontWeight.bold)),
           const SizedBox(width: 6),
           Text('${DateFormat('M/d').format(days.first)} ~ ${DateFormat('M/d').format(days.last)}',
               style: const TextStyle(fontSize: 12, color: sub)),
@@ -255,7 +255,7 @@ class WeekSummaryCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 5),
               child: Text(
-                diff == 0 ? '지난주와 같아요' : '지난주보다 ${diff > 0 ? '+' : '-'}${_hm(diff.abs())}',
+                diff == 0 ? '그 전 7일과 같아요' : '그 전 7일보다 ${diff > 0 ? '+' : '-'}${_hm(diff.abs())}',
                 style: TextStyle(fontSize: 13, color: diff >= 0 ? const Color(0xFF3E8E4A) : sub),
               ),
             ),

@@ -140,6 +140,13 @@ class AppController extends ChangeNotifier {
   /// 앱을 열 때 대신 찍어 준 지난 날 도장(화면에 한 번 알린 뒤 비운다).
   List<StampResult> autoStamped = [];
 
+  /// 한 번 본 안내는 다시 띄우지 않는다(owned에 'hint:<이름>'으로 남김).
+  bool hintSeen(String name) => state.owned.contains('hint:$name');
+
+  Future<void> markHint(String name) async {
+    if (state.owned.add('hint:$name')) await _commit();
+  }
+
   Future<void> _commit() async {
     _recordDex();
     notifyListeners();

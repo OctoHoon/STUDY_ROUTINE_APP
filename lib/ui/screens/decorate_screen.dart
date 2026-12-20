@@ -203,12 +203,25 @@ class _DecorateScreenState extends State<DecorateScreen> {
           for (var x = r.left; x <= r.right; x++)
             for (var y = r.floorTop; y <= r.floorBottom; y++) (x, y),
     ]..sort((a, b) => ((a.$1 - center.$1).abs() + (a.$2 - center.$2).abs()).compareTo((b.$1 - center.$1).abs() + (b.$2 - center.$2).abs()));
-    for (final (x, y) in tiles) {
-      final p = HousePlacement(itemId: id, x: x, y: y);
-      if (map.canPlace(p)) {
-        await c.place(id, x, y);
-        SfxPlayer.play(Sfx.drop);
-        return;
+    // 먼저 다른 가구와 한 칸 띄운 자리(책상 앞 의자 자리 같은 쓰는 칸을 막지 않게), 없으면 아무 빈자리.
+    // 가구 칸 + 그 앞 한 줄(펫이 서서 쓰는 자리, 책상 의자 자리).
+    final solid = <(int, int)>{
+      for (final q in c.state.house)
+        if (!q.item.flat)
+          for (final t in q.tiles) ...[t, (t.$1, t.$2 + 1)],
+    };
+    bool roomy(HousePlacement p) => !p.tiles.any((t) => [
+          for (var dx = -1; dx <= 1; dx++)
+            for (var dy = -1; dy <= 1; dy++) (t.$1 + dx, t.$2 + dy),
+        ].any(solid.contains));
+    for (final loose in [false, true]) {
+      for (final (x, y) in tiles) {
+        final p = HousePlacement(itemId: id, x: x, y: y);
+        if (map.canPlace(p) && (loose || roomy(p))) {
+          await c.place(id, x, y);
+          SfxPlayer.play(Sfx.drop);
+          return;
+        }
       }
     }
     _snack('놓을 빈자리가 없어요. 다른 가구를 넣고 다시 해 보세요.');

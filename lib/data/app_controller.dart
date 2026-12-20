@@ -29,6 +29,13 @@ class FeedResult {
   bool get evolved => stageAfter > stageBefore;
 }
 
+/// '다 했어요' 결과.
+class EarlyDoneResult {
+  const EarlyDoneResult({this.stopped, this.bonusSeeds = 0, this.bonusSunshine = 0, this.perfectDaySeeds = 0, this.perfectDaySunshine = 0});
+  final StopResult? stopped;
+  final int bonusSeeds, bonusSunshine, perfectDaySeeds, perfectDaySunshine;
+}
+
 class StopResult {
   StopResult({
     required this.reward,
@@ -649,16 +656,76 @@ class AppController extends ChangeNotifier {
   int get tasksLeftToday {
     var n = 0;
     for (final t in state.tasks) {
-      if (t.targetMinutes > 0 && taskCreditedToday(t.id) < t.targetMinutes) n++;
+      if (t.targetMinutes > 0 && !taskDoneToday(t.id)) n++;
     }
     return n;
   }
 
-  /// 그날 목표가 있는 할 일을 모두 채웠는가.
+  /// 오늘 이 할 일을 끝냈나: 목표 시간을 채웠거나 '다 했어요'를 눌렀거나.
+  bool taskDoneToday(String taskId) {
+    final t = taskById(taskId);
+    if (t == null) return false;
+    return taskCreditedToday(taskId) >= t.targetMinutes || state.doneEarly.contains('$todayKey|$taskId');
+  }
+
+  /// '다 했어요'로 끝낸 할 일인가(목표 시간은 못 채웠지만).
+  bool taskDoneEarly(String taskId) => state.doneEarly.contains('$todayKey|$taskId');
+
+  /// 하루 목표 고리에 쓸 분: 기록한 시간 + '다 했어요'로 끝낸 할 일의 모자란 시간.
+  int get goalCreditedToday {
+    var m = creditedToday;
+    for (final t in state.tasks) {
+      if (taskDoneEarly(t.id)) m += math.max(0, t.targetMinutes - taskCreditedToday(t.id));
+    }
+    return m;
+  }
+
+  /// 목표보다 일찍 끝났을 때 오늘 이 할 일을 달성으로 친다. 기록 중이면 먼저 끝낸다.
+  /// 목표 보너스는 오늘 목표의 절반 이상 기록했을 때만 준다(누르기만으로 보상을 받지 않게).
+  Future<EarlyDoneResult?> markDoneEarly(String taskId) async {
+    final t = taskById(taskId);
+    if (t == null || t.targetMinutes <= 0) return null;
+    StopResult? stopped;
+    if (state.active?.taskId == taskId) stopped = await stop();
+    if (taskDoneToday(taskId)) return EarlyDoneResult(stopped: stopped);
+    final today = todayKey;
+    final allBefore = _allTasksDone(today);
+    final done = taskCreditedToday(taskId);
+    state.doneEarly.add('$today|$taskId');
+    var seeds = 0, sun = 0, perfSeeds = 0, perfSun = 0;
+    final paidBefore = state.doneEarly.remove('$today|$taskId~');
+    if (paidBefore) state.doneEarly.add('$today|$taskId~');
+    if (!paidBefore && done >= t.targetMinutes * Rules.earlyDoneMinShare) {
+      final flat = Rules.goalBonusFor(t.targetMinutes);
+      seeds = (done * Rules.goalBonusRate).round() + flat;
+      sun = flat;
+    }
+    if (!paidBefore && !allBefore && _allTasksDone(today)) {
+      perfSeeds = Rules.perfectDaySeedsFor(todayGoalMinutes);
+      perfSun = Rules.perfectDaySunshineFor(todayGoalMinutes);
+    }
+    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
+    state.seeds += seeds + perfSeeds;
+    state.sunshine += sun + perfSun;
+    _passLongSteps(stepBefore);
+    await _commit();
+    return EarlyDoneResult(stopped: stopped, bonusSeeds: seeds, bonusSunshine: sun, perfectDaySeeds: perfSeeds, perfectDaySunshine: perfSun);
+  }
+
+  /// '다 했어요'를 되돌린다(이미 받은 보너스는 그대로, 다시 눌러도 또 주지 않는다).
+  Future<void> undoDoneEarly(String taskId) async {
+    if (state.doneEarly.remove('$todayKey|$taskId')) {
+      state.doneEarly.add('$todayKey|$taskId~');
+      await _commit();
+    }
+  }
+
+  /// 그날 목표가 있는 할 일을 모두 채웠는가('다 했어요' 포함).
   bool _allTasksDone(String day) {
     final ts = state.tasks.where((t) => t.targetMinutes > 0).toList();
     if (ts.isEmpty) return false;
     for (final t in ts) {
+      if (state.doneEarly.contains('$day|${t.id}')) continue;
       final m = sessionsOn(day).where((s) => s.taskId == t.id).fold<int>(0, (a, s) => a + s.creditedMinutes);
       if (m < t.targetMinutes) return false;
     }

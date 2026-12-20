@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/done_early.dart';
 
 import '../music.dart';
 import '../sfx.dart';
@@ -225,6 +226,19 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
             ]),
           ),
+          // 목표보다 일찍 끝났을 때: 끝내면서 오늘 이 할 일을 달성으로(12-20).
+          if (task != null && task.targetMinutes > 0 && !c.taskDoneToday(task.id))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Center(
+                child: TextButton.icon(
+                  key: const Key('doneEarlyButton'),
+                  onPressed: () => confirmDoneEarly(context, c, task),
+                  icon: const Icon(Icons.check_circle_outline, size: 18, color: Color(0xFF3E8E46)),
+                  label: const Text('일찍 끝났어요 · 오늘 다 했어요', style: TextStyle(color: Color(0xFF3E8E46))),
+                ),
+              ),
+            ),
         ]);
         }),
       ),

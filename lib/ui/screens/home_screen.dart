@@ -15,6 +15,7 @@ import '../widgets/day_clock.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
+import '../widgets/done_early.dart';
 import 'day_close_sheet.dart';
 import 'evolve_scene.dart' show eunNeun;
 import 'goal_achieved.dart';
@@ -40,6 +41,29 @@ class HomeScreen extends StatefulWidget {
 
 /// 방은 위에 두고, 아래 칸만 '오늘'과 '기록'을 좌우로 넘긴다.
 class _HomeScreenState extends State<HomeScreen> {
+  /// 할 일 칩을 길게 누르면: 오늘은 다 했어요 / 되돌리기.
+  Future<void> _taskMenu(BuildContext context, TaskItem t) async {
+    final c = widget.controller;
+    if (t.targetMinutes <= 0) return;
+    if (c.taskDoneEarly(t.id)) {
+      final undo = await showModalBottomSheet<bool>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: ListTile(
+            key: const Key('undoDoneEarly'),
+            leading: const Icon(Icons.undo),
+            title: Text('${t.title} 다 한 걸로 한 것 되돌리기'),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ),
+      );
+      if (undo == true) await c.undoDoneEarly(t.id);
+      return;
+    }
+    if (c.taskDoneToday(t.id)) return;
+    await confirmDoneEarly(context, c, t);
+  }
+
   final _pages = PageController();
   int _page = 0;
 
@@ -153,7 +177,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: LayoutBuilder(builder: (context, box) {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
               final clockSize = math.min(box.maxWidth * 0.88, 340.0);
-              final done = c.creditedToday >= c.todayGoalMinutes;
+              final goalMin = c.goalCreditedToday;
+              final done = goalMin >= c.todayGoalMinutes || (st.tasks.isNotEmpty && c.tasksLeftToday == 0);
               // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).
               return Stack(clipBehavior: Clip.none, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -172,9 +197,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       parts: clockPartsOn(c, c.todayKey),
                       nowHour: hourNowOf(c.clock()),
                       done: done,
-                      progress: c.todayGoalMinutes == 0 ? null : c.creditedToday / c.todayGoalMinutes,
+                      progress: c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
                       label: hm(c.creditedToday),
-                      sublabel: '목표 ${(100 * c.creditedToday / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                      sublabel: '목표 ${done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}%',
                       species: species,
                       stage: stage,
                     ),
@@ -186,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
                   const Spacer(),
                   Text(
-                    done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(c.todayGoalMinutes - c.creditedToday)} 남음',
+                    done ? '오늘 목표 ${hm(c.todayGoalMinutes)} 달성!' : '목표까지 ${hm(math.max(0, c.todayGoalMinutes - goalMin))} 남음',
                     key: const Key('goalLeft'),
                     style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),
@@ -240,6 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: Key('taskChip-${t.id}'),
                     task: t,
                     doneMinutes: c.taskCreditedToday(t.id),
+                    early: c.taskDoneEarly(t.id),
+                    onLongPress: () => _taskMenu(context, t),
                     onPlay: () {
                       SfxPlayer.play(Sfx.bellStart); // 학교 종 딩동댕동
                       c.start(t.id);
@@ -436,20 +463,27 @@ class _TaskChip extends StatelessWidget {
     required this.task,
     required this.doneMinutes,
     required this.onPlay,
+    this.early = false,
+    this.onLongPress,
   });
   final TaskItem task;
   final int doneMinutes;
   final VoidCallback onPlay;
 
+  /// '다 했어요'로 끝낸 할 일(목표 시간은 못 채웠지만 달성).
+  final bool early;
+  final VoidCallback? onLongPress;
+
   @override
   Widget build(BuildContext context) {
     final col = categoryColors[task.category]!;
-    final complete = doneMinutes >= task.targetMinutes;
+    final complete = doneMinutes >= task.targetMinutes || early;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onPlay,
+        onLongPress: onLongPress,
         child: Container(
           padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
           decoration: BoxDecoration(
@@ -499,7 +533,7 @@ class _TaskChip extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       key: Key('taskPct-${task.id}'),
-                      value: task.targetMinutes == 0 ? 0 : (doneMinutes / task.targetMinutes).clamp(0.0, 1.0),
+                      value: early ? 1.0 : task.targetMinutes == 0 ? 0 : (doneMinutes / task.targetMinutes).clamp(0.0, 1.0),
                       minHeight: 5,
                       color: complete ? const Color(0xFFFFC533) : col,
                       backgroundColor: const Color(0xFFF0E8D8),
@@ -510,7 +544,7 @@ class _TaskChip extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
+                early ? '✓' : '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,

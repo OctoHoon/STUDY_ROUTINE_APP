@@ -36,6 +36,7 @@ class AppState {
     Map<String, int>? fortunes,
     List<Map<String, String>>? goalsDone,
     Set<String>? eventsClaimed,
+    Set<String>? doneEarly,
     this.birthday,
     this.petSince,
     this.goalSince,
@@ -71,7 +72,8 @@ class AppState {
         fortunes = fortunes ?? {},
         goalsDone = goalsDone ?? [],
         petLog = petLog ?? [],
-        eventsClaimed = eventsClaimed ?? {};
+        eventsClaimed = eventsClaimed ?? {},
+        doneEarly = doneEarly ?? {};
 
   String? goal;
   Species? species;
@@ -133,6 +135,9 @@ class AppState {
 
   /// 받은 특별한 날 선물('<연도>-<id>').
   final Set<String> eventsClaimed;
+
+  /// 목표보다 일찍 끝내 '다 했어요'로 달성한 할 일('날|할 일 id', 12-20).
+  final Set<String> doneEarly;
 
   /// 내 생일('MM-DD', 선택).
   String? birthday;
@@ -215,6 +220,7 @@ class AppState {
         if (fortunes.isNotEmpty) 'fortunes': fortunes,
         if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
         if (eventsClaimed.isNotEmpty) 'events': eventsClaimed.toList(),
+        if (doneEarly.isNotEmpty) 'doneEarly': doneEarly.toList(),
         if (birthday != null) 'birthday': birthday,
         if (petSince != null) 'petSince': petSince,
         if (goalSince != null) 'goalSince': goalSince,
@@ -294,6 +300,7 @@ class AppState {
             ],
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
       eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
+      doneEarly: j['doneEarly'] == null ? null : {...(j['doneEarly'] as List).cast<String>()},
       birthday: j['birthday'] as String?,
       petSince: j['petSince'] as String?,
       goalSince: j['goalSince'] as String?,

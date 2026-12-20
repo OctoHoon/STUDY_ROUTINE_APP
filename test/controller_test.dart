@@ -600,21 +600,21 @@ void main() {
     expect(c.activeElapsed.inMinutes, 15);
   });
 
-  test('일찍 끝나면 다 했어요: 달성으로 치고, 절반 넘게 했으면 보너스, 되돌려도 두 번 안 준다', () async {
+  test('일찍 끝나면 다 했어요: 달성으로 치고, 보너스는 늘 주되 되돌려도 두 번 안 준다', () async {
     final t = c.state.tasks.first;
     t.targetMinutes = 60;
-    // 10분만 하고 다 했어요 → 달성은 되지만 보너스 없음.
+    // 10분만 하고 다 했어요 → 달성, 보너스도 준다(12-20 사용자 선택).
     await c.start(t.id);
     now = now.add(const Duration(minutes: 10));
     final seeds0 = c.state.seeds;
     final r = await c.markDoneEarly(t.id);
     expect(r!.stopped, isNotNull);
-    expect(r.bonusSeeds, 0);
+    expect(r.bonusSeeds, greaterThan(0));
     expect(c.taskDoneToday(t.id), isTrue);
     expect(c.state.active, isNull);
     expect(c.goalCreditedToday, greaterThanOrEqualTo(60));
-    expect(c.state.seeds - seeds0, r.stopped!.reward.seeds + r.perfectDaySeeds);
-    // 되돌리고 더 해서 절반을 넘긴 뒤 다시 눌러도 보너스는 또 안 준다.
+    expect(c.state.seeds - seeds0, r.stopped!.reward.seeds + r.bonusSeeds + r.perfectDaySeeds);
+    // 되돌리고 더 한 뒤 다시 눌러도 보너스는 또 안 준다.
     await c.undoDoneEarly(t.id);
     expect(c.taskDoneToday(t.id), isFalse);
     await c.start(t.id);
@@ -622,7 +622,7 @@ void main() {
     final r2 = await c.markDoneEarly(t.id);
     expect(r2!.bonusSeeds, 0);
     expect(AppState.fromJsonString(c.state.toJsonString()).doneEarly, contains('${c.todayKey}|${t.id}'));
-    // 다른 할 일은 절반 넘게 하고 누르면 보너스.
+    // 다른 할 일도 누르면 보너스.
     final t2 = c.state.tasks[1];
     t2.targetMinutes = 30;
     await c.start(t2.id);

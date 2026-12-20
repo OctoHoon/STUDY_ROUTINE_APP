@@ -10,7 +10,7 @@ class Rules {
   static const double goalBonusRate = 0.2;
 
   /// '다 했어요'로 일찍 달성할 때 목표 보너스를 받으려면 오늘 목표의 이만큼은 기록해야 한다(12-20).
-  static const double earlyDoneMinShare = 0.5;
+  static const double earlyDoneMinShare = 0.0; // 12-20 사용자 선택: 일찍 끝내도 항상 보너스
 
   /// 뽀모도로: 집중 25분, 쉬기 5분.
   static const int pomoFocusMinutes = 25;

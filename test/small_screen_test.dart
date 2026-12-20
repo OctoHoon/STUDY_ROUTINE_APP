@@ -32,6 +32,7 @@ void main() {
 
       await t.pumpWidget(HaruApp(controller: c));
       await t.pump(const Duration(milliseconds: 500));
+      expect(t.takeException(), isNull, reason: '집 첫 화면');
       await t.tap(find.byKey(const Key('page-1')));
       for (var i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 100));

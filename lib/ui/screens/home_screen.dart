@@ -270,8 +270,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: DefaultTextStyle.merge(
                         style: const TextStyle(fontWeight: FontWeight.w700),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Flexible(child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          Text(' 시작 · ${hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음', maxLines: 1),
+                          Flexible(flex: 2, child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Flexible(
+                            flex: 3,
+                            child: Text(' 시작 · ${hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음',
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
                         ]),
                       ),
                         ),
@@ -293,11 +297,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       ]),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
+                  // 좁은 폰·큰 글씨에선 넘치지 않게 글자를 줄인다.
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
                     done ? '오늘 목표 ${hmL(c.todayGoalMinutes)} 달성!' : '목표까지 ${hmL(math.max(0, c.todayGoalMinutes - goalMin))} 남음',
                     key: const Key('goalLeft'),
                     style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
+                  ),
+                      ),
+                    ),
                   ),
                 ])),
               ]);

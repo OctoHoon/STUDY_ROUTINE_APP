@@ -204,6 +204,8 @@ class _HomeScreenState extends State<HomeScreen> {
               final clockSize = math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.36 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
+              // 다음 할 일 바로 시작(할 일 칩이 화면 아래로 밀려 있어도 첫 화면에서 시작할 수 있게, 12-20 점검).
+              final quick = c.state.active != null ? null : c.tasksToday.where((t) => t.targetMinutes > 0 && !c.taskDoneToday(t.id)).firstOrNull;
               // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).
               return Stack(clipBehavior: Clip.none, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -235,37 +237,35 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 ),
-                // 다음 할 일 바로 시작(할 일 칩이 화면 아래로 밀려 있어도 첫 화면에서 시작할 수 있게, 12-20 점검).
-                if (c.state.active == null)
-                  if (c.tasksToday.where((t) => t.targetMinutes > 0 && !c.taskDoneToday(t.id)).firstOrNull case final next?)
-                    // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다. 올린 만큼 카드 아래 빈칸도 줄인다.
-                    // 자정 무렵엔 펫이 고리 맨 아래에 있어 단추와 겹치니 그때만 고리 밖으로 내린다.
-                    Align(
-                      alignment: Alignment.topCenter,
-                      heightFactor: _petAtBottom(c) ? 1.15 : 0.45,
-                      child: Transform.translate(
-                      offset: Offset(0, _petAtBottom(c) ? clockSize * 0.05 : -clockSize * 0.1),
-                      child: Center(
-                        child: FilledButton.icon(
-                          key: const Key('quickStart'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: categoryColors[next.category],
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: inkColor, width: 2),
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                          ),
-                          onPressed: () {
-                            SfxPlayer.play(Sfx.bellStart);
-                            c.start(next.id);
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          label: Text('${next.title} 시작 · ${hm(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음',
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                    ),
-                    ),
+                // 다음 할 일 바로 시작 단추 자리. 단추는 아래 Stack 위에 얹어 시계 고리 아래 끝에 걸친다
+                // (Align으로 넘치게 두면 넘친 부분은 눌리지 않았다, 12-21).
+                if (quick != null) SizedBox(height: _petAtBottom(c) ? 52 + clockSize * 0.05 : 20),
               ]),
+              // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다. 자정 무렵엔 펫이 고리 맨 아래라 고리 밖으로.
+              if (quick case final next?)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: _petAtBottom(c) ? 4 : 10,
+                  child: Center(
+                    child: FilledButton.icon(
+                      key: const Key('quickStart'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: categoryColors[next.category],
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: inkColor, width: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      ),
+                      onPressed: () {
+                        SfxPlayer.play(Sfx.bellStart);
+                        c.start(next.id);
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text('${next.title} 시작 · ${hm(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                  ),
+                ),
               Positioned(left: 0, right: 0, top: 0, child: Row(children: [
                   // 제목을 눌러도 오늘 기록 목록(고치기·추가)이 열린다. 연필로 고칠 수 있다는 걸 보여 준다.
                   InkWell(

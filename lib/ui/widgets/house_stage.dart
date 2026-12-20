@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'dart:async';
+import 'pixel_beat.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -261,7 +262,17 @@ class HouseStage extends StatefulWidget {
 
 class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMixin {
   static const _speed = 92.0; // 집 그림 px/초
-  Timer? _frames;
+  /// 그림 한 칸 넘기기(PixelBeat 박자, 120ms).
+  void _beat() {
+    if (!mounted) return;
+    setState(() {
+      _frame++;
+      if (_idlePlay != null && _frame >= _idlePlayUntil && !_me.moving) {
+        _idlePlay = null;
+        _go();
+      }
+    });
+  }
   // 12-19 걷기·카메라는 화면 새로 그릴 때마다(Ticker) 움직인다. 33ms 타이머는 따라가기 화면이 뚝뚝 끊겼다.
   Ticker? _move;
   Duration _lastTick = Duration.zero;
@@ -368,16 +379,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     }
     _syncBuddies();
     if (widget.focusTile != null) _editCenter = tileFeet(widget.focusTile!);
-    _frames = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (!mounted) return;
-      setState(() {
-        _frame++;
-        if (_idlePlay != null && _frame >= _idlePlayUntil && !_me.moving) {
-          _idlePlay = null;
-          _go();
-        }
-      });
-    });
+    PixelBeat.add(_beat);
     _move = createTicker((t) {
       final dt = ((t - _lastTick).inMicroseconds / 1e6).clamp(0.0, 0.05);
       _lastTick = t;
@@ -557,7 +559,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   @override
   void dispose() {
-    _frames?.cancel();
+    PixelBeat.remove(_beat);
     _move?.dispose();
     _wanderTimer?.cancel();
     _enterTimer?.cancel();

@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'pixel_beat.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
@@ -62,7 +62,6 @@ class DayClock extends StatefulWidget {
 }
 
 class _DayClockState extends State<DayClock> {
-  Timer? _timer;
   int _frame = 0;
 
   String get _anim => widget.stage == 0 ? 'wobble' : 'walk_east';
@@ -70,14 +69,16 @@ class _DayClockState extends State<DayClock> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 130), (_) {
-      if (mounted && widget.nowHour != null) setState(() => _frame++);
-    });
+    PixelBeat.add(_beat);
+  }
+
+  void _beat() {
+    if (mounted && widget.nowHour != null) setState(() => _frame++);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    PixelBeat.remove(_beat);
     super.dispose();
   }
 

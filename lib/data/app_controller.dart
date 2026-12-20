@@ -321,6 +321,14 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  /// 할 일 순서 바꾸기(홈 칩·빠른 시작 순서도 이 순서).
+  Future<void> moveTask(int from, int to) async {
+    if (from < 0 || from >= state.tasks.length) return;
+    final t = state.tasks.removeAt(from);
+    state.tasks.insert(to.clamp(0, state.tasks.length), t);
+    await _commit();
+  }
+
   Future<void> removeTask(String id) async {
     if (state.active?.taskId == id) return;
     state.tasks.removeWhere((t) => t.id == id);

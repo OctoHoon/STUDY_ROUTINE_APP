@@ -384,7 +384,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
               roomPrice: (id) => houseRoomById(id).price,
               roomThemes: st.roomThemes,
               roomFloors: st.roomFloors,
-              focusTile: _tab == ShopTab.theme ? houseRoomById(_themeRoom).middle : null,
+              // 벽지를 고를 때 벽이 잘리지 않게 방 가운데보다 조금 위를 본다.
+              focusTile: _tab == ShopTab.theme || _tab == ShopTab.wall ? _themeFocus(houseRoomById(_themeRoom)) : null,
               wall: st.wall,
               motto: st.goal,
               wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!),
@@ -1175,3 +1176,5 @@ String _goalLabel(int m) {
   if (m < 60) return '$m분';
   return m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분';
 }
+
+(int, int) _themeFocus(HouseRoom r) => (r.x + r.w ~/ 2, r.y + r.h ~/ 2 - 1);

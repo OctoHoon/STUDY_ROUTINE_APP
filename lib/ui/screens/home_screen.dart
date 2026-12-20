@@ -237,8 +237,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 다음 할 일 바로 시작(할 일 칩이 화면 아래로 밀려 있어도 첫 화면에서 시작할 수 있게, 12-20 점검).
                 if (c.state.active == null)
                   if (c.tasksToday.where((t) => t.targetMinutes > 0 && !c.taskDoneToday(t.id)).firstOrNull case final next?)
-                    Transform.translate(
-                      // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다.
+                    // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다. 올린 만큼 카드 아래 빈칸도 줄인다.
+                    Align(
+                      alignment: Alignment.topCenter,
+                      heightFactor: 0.45,
+                      child: Transform.translate(
                       offset: Offset(0, -clockSize * 0.1),
                       child: Center(
                         child: FilledButton.icon(
@@ -258,6 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w700)),
                         ),
                       ),
+                    ),
                     ),
               ]),
               Positioned(left: 0, right: 0, top: 0, child: Row(children: [

@@ -143,7 +143,7 @@ class _ForgotSheet extends StatefulWidget {
 
 class _ForgotSheetState extends State<_ForgotSheet> {
   late String? _task = widget.edit?.taskId ?? widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
-  late int _minutes = widget.edit == null ? 30 : widget.edit!.rawMinutes.clamp(5, 240);
+  late int _minutes = widget.edit == null ? 30 : (widget.edit!.creditedMinutes > 0 ? widget.edit!.creditedMinutes : widget.edit!.rawMinutes).clamp(5, 240);
   late DateTime _end = widget.edit?.end ?? _freeEnd(_roundDown(widget.c.clock()));
 
   bool _overlaps(DateTime start, DateTime end) =>

@@ -34,11 +34,13 @@ class TasksScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('할 일 추가'),
       ),
-      body: ListView(
+      body: ReorderableListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        children: [
+        buildDefaultDragHandles: false,
+        onReorder: (from, to) => c.moveTask(from, to > from ? to - 1 : to),
+        header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-            '카드를 누르면 고칠 수 있고, 왼쪽으로 밀면 지울 수 있어요.',
+            keepWords('카드를 누르면 고치고, 꾹 눌러 끌면 순서를 바꿔요. 왼쪽으로 밀면 지워요.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 10),
@@ -47,8 +49,13 @@ class TasksScreen extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Text('아직 할 일이 없어요.\n아래 버튼으로 첫 할 일을 만들어 보세요.', textAlign: TextAlign.center),
             ),
-          for (final t in c.state.tasks)
-            Dismissible(
+        ]),
+        children: [
+          for (final (i, t) in c.state.tasks.indexed)
+            ReorderableDelayedDragStartListener(
+              key: ValueKey('drag-${t.id}'),
+              index: i,
+              child: Dismissible(
               key: ValueKey(t.id),
               direction: c.state.active?.taskId == t.id ? DismissDirection.none : DismissDirection.endToStart,
               confirmDismiss: (_) => _confirmDelete(context, t),
@@ -82,6 +89,7 @@ class TasksScreen extends StatelessWidget {
                   if (pushed) Navigator.of(context).pop(); // 기록 화면(집 탭)으로
                 },
               ),
+            ),
             ),
         ],
       ),

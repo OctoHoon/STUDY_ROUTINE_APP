@@ -691,4 +691,25 @@ void main() {
     expect(back.tasks.first.days, 2);
     expect(back.tasks[1].days, TaskItem.everyDay);
   });
+
+  test('할 일 누적: 여러 날 기록을 모두 더하고 날 수를 센다', () async {
+    final task = c.state.tasks.first;
+    await c.start(task.id);
+    now = now.add(const Duration(minutes: 30));
+    await c.stop();
+    now = now.add(const Duration(days: 1));
+    await c.start(task.id);
+    now = now.add(const Duration(minutes: 45));
+    await c.stop();
+    final (m, d) = c.taskTotal(task.id);
+    expect(m, 75);
+    expect(d, 2);
+    expect(c.taskTotal(c.state.tasks.last.id), (0, 0));
+  });
+
+  test('할 일 이름에 맞는 가구 찾기', () {
+    expect(houseItemsForTitle('기타 연습'), contains('guitar'));
+    expect(houseItemsForTitle('아침 달리기'), contains('treadmill'));
+    expect(houseItemsForTitle('설거지'), isEmpty);
+  });
 }

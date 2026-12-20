@@ -265,7 +265,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${r.name} 붙이기'),
-        content: Text(keepWords('씨앗 ${r.price}개로 집 옆에 ${eulReul(r.name)} 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개')),
+        content: Text(keepWords(c.state.seeds >= r.price ? '씨앗 ${r.price}개로 집 옆에 ${eulReul(r.name)} 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개' : _priceLine(r.price, c.state.seeds))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(
@@ -322,7 +322,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           PixelImage(houseFurnitureAsset(f.id), size: 120),
           const SizedBox(height: 8),
-          Text('씨앗 ${f.price}개로 살까요?\n지금 가진 씨앗 ${c.state.seeds}개'),
+          Text(keepWords(_priceLine(f.price, c.state.seeds))),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
@@ -423,8 +423,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(children: [
                         Expanded(
-                          child: Text(selPlaced == null ? '${sel.name}: 놓을 칸을 누르세요' : '${sel.name} · 끌어서 옮기기',
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          // 좁은 화면에서 잘리지 않게 이름 아래 작은 안내 한 줄.
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(sel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(selPlaced == null ? '놓을 칸을 누르세요' : '끌어서 옮겨요',
+                                maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                          ]),
                         ),
                         if (selPlaced != null) ...[
                           TextButton.icon(
@@ -676,7 +680,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 8),
-          Text(keepWords('씨앗 ${sp.eggPrice}개로 살까요?\n${eunNeun(cur)} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개'),
+          Text(keepWords(c.state.seeds >= sp.eggPrice ? '씨앗 ${sp.eggPrice}개로 살까요?\n${eunNeun(cur)} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개' : _priceLine(sp.eggPrice, c.state.seeds)),
               textAlign: TextAlign.center),
         ]),
         actions: [
@@ -995,7 +999,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         content: Column(mainAxisSize: MainAxisSize.min, children: [
                           PixelImage(w.asset, size: 120),
                           const SizedBox(height: 8),
-                          Text('씨앗 ${w.price}개로 살까요?\n지금 가진 씨앗 ${c.state.seeds}개'
+                          Text('${_priceLine(w.price, c.state.seeds)}'
                               '${w.window ? '\n창문으로는 시간 따라 바뀌는 하늘이 보여요.' : ''}'),
                         ]),
                         actions: [
@@ -1178,3 +1182,11 @@ String _goalLabel(int m) {
 }
 
 (int, int) _themeFocus(HouseRoom r) => (r.x + r.w ~/ 2, r.y + r.h ~/ 2 - 1);
+
+/// 살 수 있으면 확인 문구, 모자라면 얼마나 더 모아야 하는지(기록 1분 = 씨앗 1개).
+String _priceLine(int price, int seeds) {
+  if (seeds >= price) return '씨앗 $price개로 살까요?\n지금 가진 씨앗 $seeds개';
+  final need = price - seeds;
+  final t = need < 60 ? '$need분' : (need % 60 == 0 ? '${need ~/ 60}시간' : '${need ~/ 60}시간 ${need % 60}분');
+  return '씨앗이 $need개 더 있어야 해요.\n$t쯤 더 기록하면 모여요.';
+}

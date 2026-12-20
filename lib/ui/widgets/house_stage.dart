@@ -547,7 +547,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   void _startGreet(String? line) {
     if (line == null) return;
     _greet = line;
-    _greetUntil = _frame + 42;
+    _greetUntil = _frame + 60;
   }
 
   (int, int) get _myTile {

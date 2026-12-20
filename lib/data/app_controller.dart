@@ -116,6 +116,11 @@ class AppController extends ChangeNotifier {
       state.petSince = dayKey(first ?? clock());
     }
     if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
+    // 어제 기록하고 오늘 처음 열면 어제 한 만큼 알아봐 준다.
+    if (gap == 1 && state.species != null && creditedToday == 0) {
+      final y = creditedOn(dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 1))));
+      if (y > 0) _greeting = '어제 ${y < 60 ? '$y분' : '${y ~/ 60}시간${y % 60 == 0 ? '' : ' ${y % 60}분'}'} 했지! 오늘도 같이 하자!';
+    }
     _hangFirstMotto();
     _makeTrophyWall();
     _widenHouse();

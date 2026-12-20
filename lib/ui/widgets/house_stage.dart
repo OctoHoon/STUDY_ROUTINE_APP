@@ -1471,12 +1471,13 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                     Offset(r.rect.left, r.rect.top + houseWallRows * houseTile), houseThemeAsset(fl),
                     key: Key('roomFloor-${r.id}-$fl')),
             ],
-          // 방 사이 문 바닥: 옆문은 반씩 양쪽 방 바닥, 위층 통로는 위층 방 바닥, 만나는 곳에 문턱.
-          for (final d in houseDoors)
-            if (d.a != d.b && widget.rooms.contains(d.a) && widget.rooms.contains(d.b)) ..._doorFloor(d),
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
           ),
+          // 방 사이 문 바닥: 옆문은 반씩 양쪽 방 바닥, 위층 통로는 위층 방 바닥, 만나는 곳에 문턱.
+          // 집 그림자(벽 어둡게) 위에 그려야 통로가 벽 그림자로 얼룩지지 않는다(12-20).
+          for (final d in houseDoors)
+            if (d.a != d.b && widget.rooms.contains(d.a) && widget.rooms.contains(d.b)) ..._doorFloor(d),
           // 창문 햇빛은 낮(6~18시)에만, 바깥으로 난 벽에 걸린 창문마다(창문을 옮기면 따라간다).
           if (_daylight)
             for (final e in widget.wall.entries)

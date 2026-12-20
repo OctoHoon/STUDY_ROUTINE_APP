@@ -109869,7 +109869,7 @@ k(){var s=this.d
 if(s!=null)s.au()
 this.aq()},
 F(a4){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d=this,c=null,b="walk_east",a=d.a,a0=a.z,a1=a0/2,a2=a0*0.4,a3=a.w
-if(a3==null)a3=0
+if(a3==null)a3=12
 s=6.283185307179586*(a3+12)/24
 r=a2+3
 q=a0*0.32
@@ -109895,7 +109895,9 @@ f=h.x
 h=f?"\ubaa9\ud45c \ub2ec\uc131!":h.e
 f=f?B.kp:B.aK
 e=t.p
-return new A.aT(a0,a0+10,new A.c_(B.aI,c,B.aq,B.m,A.b([i,A.cv(c,A.aW(A.b([n,A.wT(A.K(h,c,c,c,c,A.c7(c,c,f,c,c,c,c,c,c,c,c,a0*0.062,c,c,B.h5,c,c,!0,c,c,c,c,c,B.yl,c,c),c,c,c),B.di)],e),B.p,c,B.c0,B.q,0,B.v),a2*0.68,c,a1-a2*0.48,c,a1-a2*0.34,a2*0.96),A.cv(c,new A.cf(!0,g,c),c,c,a1+r*a-q/2,c,a1-r*p-q*88/96,c)],e),c),c)}}
+e=A.b([i,A.cv(c,A.aW(A.b([n,A.wT(A.K(h,c,c,c,c,A.c7(c,c,f,c,c,c,c,c,c,c,c,a0*0.062,c,c,B.h5,c,c,!0,c,c,c,c,c,B.yl,c,c),c,c,c),B.di)],e),B.p,c,B.c0,B.q,0,B.v),a2*0.68,c,a1-a2*0.48,c,a1-a2*0.34,a2*0.96)],e)
+if(d.a.w!=null)e.push(A.cv(c,new A.cf(!0,g,c),c,c,a1+r*a-q/2,c,a1-r*p-q*88/96,c))
+return new A.aT(a0,a0+10,new A.c_(B.aI,c,B.aq,B.m,e,c),c)}}
 A.azC.prototype={
 $1(a){var s=this.a
 if(s.c!=null&&s.a.w!=null)s.M(new A.azB(s))},

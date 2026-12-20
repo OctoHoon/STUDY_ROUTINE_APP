@@ -639,11 +639,15 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   /// 말풍선 폭 어림(짧은 말은 좁다). 꼬리가 몸통 밖으로 나가지 않게 쓴다.
   double _bubbleWidth(String text) {
-    var w = 24.0;
-    for (final c in text.runes) {
-      w += c > 0x7f ? 11.5 : 6.5;
+    var best = 0.0;
+    for (final line in bubbleLines(text).replaceAll('\u2060', '').split('\n')) {
+      var w = 24.0;
+      for (final c in line.runes) {
+        w += c > 0x7f ? 11.5 : 6.5;
+      }
+      if (w > best) best = w;
     }
-    return w.clamp(40.0, 176.0);
+    return best.clamp(40.0, 176.0);
   }
 
   double _bubbleLeft(String text, double petX, double vw) =>
@@ -2049,7 +2053,7 @@ class _Bubble extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 0)],
           ),
-          child: Text(keepWords(text),
+          child: Text(bubbleLines(text),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11.5, height: 1.25, color: _line, fontWeight: FontWeight.w600)),

@@ -41,3 +41,7 @@ List<String> _balance(String l, {int max = 16}) {
   if (best < 0) return [l];
   return [..._balance(l.substring(0, best), max: max), ..._balance(l.substring(best + 1), max: max)];
 }
+
+/// 말풍선용: 한 줄이 [max]자를 넘으면 가운데 띄어쓰기에서 나눠 줄 길이를 고르게(끝 낱말 하나만 내려가는 것 막기).
+String bubbleLines(String s, {int max = 13}) =>
+    keepWords([for (final l in s.split('\n')) ..._balance(l, max: max)].join('\n'));

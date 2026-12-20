@@ -107,6 +107,7 @@ class TasksScreen extends StatelessWidget {
     final title = TextEditingController(text: t?.title ?? '');
     var cat = t?.category ?? TaskCategory.study;
     var minutes = (t?.targetMinutes ?? 30).clamp(10, 240);
+    var days = t?.days ?? TaskItem.everyDay;
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -194,6 +195,38 @@ class TasksScreen extends StatelessWidget {
                         textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: inkColor)),
                   ),
                 ]),
+                const _Label('하는 요일'),
+                Row(children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: GestureDetector(
+                          key: Key('taskDay-$i'),
+                          onTap: () => set(() {
+                            final nd = days ^ (1 << i);
+                            if (nd != 0) days = nd; // 하루는 남긴다
+                          }),
+                          child: Container(
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: days & (1 << i) != 0 ? categoryColors[cat] : Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: inkColor, width: 1.5),
+                            ),
+                            child: Text('월화수목금토일'[i],
+                                style: TextStyle(fontWeight: FontWeight.w700, color: days & (1 << i) != 0 ? Colors.white : inkColor)),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(days == TaskItem.everyDay ? '매일 해요' : '고른 요일에만 홈에 나오고, 그날 목표에 들어가요',
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                ),
                 const SizedBox(height: 8),
                 FilledButton(
                   key: const Key('saveTask'),
@@ -218,13 +251,14 @@ class TasksScreen extends StatelessWidget {
     }
     if (ok != true || title.text.trim().isEmpty) return;
     if (t == null) {
-      await controller.addTask(title.text, cat, minutes);
+      await controller.addTask(title.text, cat, minutes, days: days);
     } else {
       await controller.updateTask(
         t.id,
         title: title.text,
         category: cat,
         targetMinutes: minutes,
+        days: days,
       );
     }
   }
@@ -328,7 +362,7 @@ class _TaskCard extends StatelessWidget {
                     Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: inkColor)),
                     const SizedBox(height: 3),
                     Text(
-                      '${task.category.label} · $done / ${task.targetMinutes}분${p >= 1 ? ' · 달성!' : ''}',
+                      '${task.category.label}${task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}'} · $done / ${task.targetMinutes}분${p >= 1 ? ' · 달성!' : ''}',
                       style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
                     ),
                     const SizedBox(height: 7),
@@ -361,4 +395,11 @@ class _TaskCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// '월·수·금', '평일', '주말' 같은 요일 글자.
+String daysLabel(int days) {
+  if (days == 31) return '평일';
+  if (days == 96) return '주말';
+  return [for (var i = 0; i < 7; i++) if (days & (1 << i) != 0) '월화수목금토일'[i]].join('·');
 }

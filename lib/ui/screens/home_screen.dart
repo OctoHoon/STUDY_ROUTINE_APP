@@ -280,8 +280,9 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: LayoutBuilder(builder: (context, box) {
             final w = (box.maxWidth - 8) / 2;
+            final rest = st.tasks.length - c.tasksToday.length;
             return Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final t in st.tasks)
+              for (final t in c.tasksToday)
                 SizedBox(
                   width: w,
                   child: _TaskChip(
@@ -295,6 +296,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       c.start(t.id);
                     },
                   ),
+                ),
+              // 오늘 요일이 아닌 할 일은 홈에서 빼고 한 줄로 알린다(할 일 편집에서 바로 시작할 수 있다).
+              if (rest > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, top: 2),
+                  child: Text('오늘 쉬는 할 일 $rest개 · 편집에서 시작할 수 있어요',
+                      key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                 ),
             ]);
           }),

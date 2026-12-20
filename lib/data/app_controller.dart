@@ -298,15 +298,16 @@ class AppController extends ChangeNotifier {
   // ---------- 할 일 ----------
   String _newId() => '${clock().microsecondsSinceEpoch}-${_idSeq++}';
 
-  Future<void> addTask(String title, TaskCategory category, int targetMinutes) async {
+  Future<void> addTask(String title, TaskCategory category, int targetMinutes, {int days = TaskItem.everyDay}) async {
     state.tasks.add(TaskItem(
-        id: _newId(), title: title.trim(), category: category, targetMinutes: targetMinutes));
+        id: _newId(), title: title.trim(), category: category, targetMinutes: targetMinutes, days: days == 0 ? TaskItem.everyDay : days));
     await _commit();
   }
 
-  Future<void> updateTask(String id, {String? title, TaskCategory? category, int? targetMinutes}) async {
+  Future<void> updateTask(String id, {String? title, TaskCategory? category, int? targetMinutes, int? days}) async {
     final t = taskById(id);
     if (t == null) return;
+    if (days != null && days != 0) t.days = days;
     if (title != null && title.trim().isNotEmpty) t.title = title.trim();
     if (category != null) t.category = category;
     if (targetMinutes != null) t.targetMinutes = targetMinutes;
@@ -318,6 +319,14 @@ class AppController extends ChangeNotifier {
     state.tasks.removeWhere((t) => t.id == id);
     await _commit();
   }
+
+  /// 그날 하는 할 일(요일로 고름).
+  List<TaskItem> tasksOn(String day) {
+    final wd = DateTime.parse(day).weekday;
+    return state.tasks.where((t) => t.onWeekday(wd)).toList();
+  }
+
+  List<TaskItem> get tasksToday => tasksOn(todayKey);
 
   TaskItem? taskById(String id) {
     for (final t in state.tasks) {
@@ -374,7 +383,7 @@ class AppController extends ChangeNotifier {
 
   /// 할 일 목표를 매일 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루).
   int get dailySunshineAtGoal {
-    final flat = state.tasks.fold(0, (a, t) => a + Rules.goalBonusFor(t.targetMinutes));
+    final flat = tasksToday.fold(0, (a, t) => a + Rules.goalBonusFor(t.targetMinutes));
     return todayGoalMinutes + flat + Rules.perfectDaySunshineFor(todayGoalMinutes);
   }
 
@@ -391,7 +400,7 @@ class AppController extends ChangeNotifier {
 
   /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 홈 시계의 목표 %가 된다.
   int get todayGoalMinutes {
-    final sum = state.tasks.fold<int>(0, (a, t) => a + t.targetMinutes);
+    final sum = tasksToday.fold<int>(0, (a, t) => a + t.targetMinutes);
     return sum < 60 ? 60 : sum;
   }
 
@@ -697,7 +706,7 @@ class AppController extends ChangeNotifier {
   /// 오늘 목표를 아직 못 채운 할 일 수.
   int get tasksLeftToday {
     var n = 0;
-    for (final t in state.tasks) {
+    for (final t in tasksToday) {
       if (t.targetMinutes > 0 && !taskDoneToday(t.id)) n++;
     }
     return n;
@@ -764,7 +773,7 @@ class AppController extends ChangeNotifier {
 
   /// 그날 목표가 있는 할 일을 모두 채웠는가('다 했어요' 포함).
   bool _allTasksDone(String day) {
-    final ts = state.tasks.where((t) => t.targetMinutes > 0).toList();
+    final ts = tasksOn(day).where((t) => t.targetMinutes > 0).toList();
     if (ts.isEmpty) return false;
     for (final t in ts) {
       if (state.doneEarly.contains('$day|${t.id}')) continue;

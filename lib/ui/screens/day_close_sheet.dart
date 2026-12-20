@@ -66,7 +66,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final today = c.todayKey;
-    final rows = [for (final t in c.state.tasks) (t, c.taskCreditedToday(t.id))];
+    final rows = [for (final t in c.tasksToday) (t, c.taskCreditedToday(t.id))];
     final undone = rows.where((r) => r.$2 < r.$1.targetMinutes).toList();
     final gave = c.state.feedbackDays.contains(today);
     final stamped = c.state.stamps.contains(today);

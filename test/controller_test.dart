@@ -655,4 +655,18 @@ void main() {
     expect(c.state.seeds, before - s.seeds);
     expect(c.taskCreditedToday(t.id), 0);
   });
+
+  test('요일 할 일: 그 요일에만 오늘 목표에 들어가고, 저장해도 남는다', () async {
+    // 2026-12-07은 월요일.
+    final t = c.state.tasks.first;
+    final goal0 = c.todayGoalMinutes;
+    await c.updateTask(t.id, days: 1 << 1); // 화요일만
+    expect(c.tasksToday.any((x) => x.id == t.id), isFalse);
+    expect(c.todayGoalMinutes, lessThan(goal0 < 60 ? 61 : goal0 + 1));
+    now = DateTime(2026, 12, 8, 9);
+    expect(c.tasksToday.any((x) => x.id == t.id), isTrue);
+    final back = AppState.fromJsonString(c.state.toJsonString());
+    expect(back.tasks.first.days, 2);
+    expect(back.tasks[1].days, TaskItem.everyDay);
+  });
 }

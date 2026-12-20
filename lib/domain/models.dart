@@ -18,6 +18,7 @@ class TaskItem {
     required this.title,
     required this.category,
     required this.targetMinutes,
+    this.days = everyDay,
   });
 
   final String id;
@@ -25,11 +26,18 @@ class TaskItem {
   TaskCategory category;
   int targetMinutes;
 
+  /// 하는 요일(월=1비트 … 일=64비트). 기본은 매일(12-20 점검: 주 3회 운동 같은 할 일).
+  int days;
+  static const everyDay = 127;
+
+  bool onWeekday(int weekday) => days & (1 << (weekday - 1)) != 0;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
         'category': category.name,
         'targetMinutes': targetMinutes,
+        if (days != everyDay) 'days': days,
       };
 
   factory TaskItem.fromJson(Map<String, dynamic> j) => TaskItem(
@@ -37,6 +45,7 @@ class TaskItem {
         title: j['title'] as String,
         category: TaskCategory.fromName(j['category'] as String),
         targetMinutes: j['targetMinutes'] as int,
+        days: (j['days'] as int?) ?? everyDay,
       );
 }
 

@@ -201,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: LayoutBuilder(builder: (context, box) {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
-              final clockSize = math.min(box.maxWidth * 0.88, 340.0);
+              final clockSize = math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.36 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
               // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).

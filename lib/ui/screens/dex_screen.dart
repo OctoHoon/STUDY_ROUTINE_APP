@@ -1,3 +1,4 @@
+import '../keep_words.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
@@ -26,14 +27,15 @@ class DexScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final found = Species.values.where((s) => c.dexStage(s) != null).length;
+        final shown = [Species.sprout, ...Species.values.where((x) => x != Species.sprout && (x.inShop || c.dexStage(x) != null))];
+        final found = shown.where((s) => c.dexStage(s) != null).length;
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Row(children: [
               Text('캐릭터 도감', style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
-              Text('$found / ${Species.values.length}', key: const Key('dexCount'),
+              Text('$found / ${shown.length}', key: const Key('dexCount'),
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8A7A6A))),
             ]),
             const SizedBox(height: 4),
@@ -47,7 +49,7 @@ class DexScreen extends StatelessWidget {
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
               childAspectRatio: 0.82,
-              children: [for (final s in [Species.sprout, ...Species.values.where((x) => x != Species.sprout)]) _card(context, s)],
+              children: [for (final s in shown) _card(context, s)],
             ),
           ],
         );
@@ -85,10 +87,10 @@ class DexScreen extends StatelessWidget {
                   : petSilhouette(petStageAsset(s, s.lastStage), 80),
             ),
           ),
-          Text(known ? '${gold ? '★ ' : ''}${s.label}' : (s.isLong ? '??? (장기)' : '???'),
+          Text(known ? '${gold ? '★ ' : ''}${s.label}' : '???',
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(
-            known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : (s.isLong ? '약 1년 키우기' : '키우기 ${s.difficulty}'),
+            known ? (isNow ? '함께 · ${s.names[st]}' : s.names[st]) : '키우기 ${s.difficulty}',
             style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -115,19 +117,26 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
           Text('키우기 ${s.difficulty} · 다 자랄 때까지 ${s.hoursToAdult}시간',
               style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
           const SizedBox(height: 14),
-          Row(children: [
-            for (var i = 0; i <= s.lastStage; i++)
-              Expanded(
-                child: Column(key: Key('dexStage-${s.name}-$i'), children: [
-                  st != null && i <= st
-                      ? PixelImage(petStageAsset(s, i), size: 60)
-                      : petSilhouette(petStageAsset(s, i), 60),
-                  const SizedBox(height: 4),
-                  Text(st != null && i <= st ? s.names[i] : '?',
-                      style: const TextStyle(fontSize: 12)),
-                ]),
-              ),
-          ]),
+          // 9단계 친구는 다섯 칸씩 두 줄로 나눠 그림과 이름이 작아지지 않게 한다.
+          for (var r = 0; r <= s.lastStage; r += 5)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (var i = r; i < r + 5; i++)
+                  Expanded(
+                    child: i > s.lastStage
+                        ? const SizedBox()
+                        : Column(key: Key('dexStage-${s.name}-$i'), children: [
+                            st != null && i <= st
+                                ? PixelImage(petStageAsset(s, i), size: 60)
+                                : petSilhouette(petStageAsset(s, i), 60),
+                            const SizedBox(height: 4),
+                            Text(st != null && i <= st ? keepWords(s.names[i]) : '?',
+                                textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+                          ]),
+                  ),
+              ]),
+            ),
           const SizedBox(height: 10),
           Text(
             st == null

@@ -582,7 +582,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
   Widget _eggGrid() {
     final open = c.eggShopOpen;
     // 장기 알은 그림을 다시 정할 때까지 상점에서 숨긴다(12-15 사용자: 그림이 맘에 안 듦).
-    final list = [Species.sprout, ...Species.values.where((s) => s != Species.sprout && (!s.isLong || s == Species.seasons || s == Species.dragon))];
+    final list = [Species.sprout, ...Species.values.where((s) => s != Species.sprout && s.inShop)];
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
           keepWords(open

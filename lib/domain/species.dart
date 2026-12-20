@@ -90,6 +90,9 @@ enum Species {
   /// 장기 알인가.
   bool get isLong => difficulty == '장기';
 
+  /// 상점에 파는 알인지. 장기 알은 그림을 다시 정한 것만 판다(12-15 사용자: 그림이 맘에 안 듦).
+  bool get inShop => !isLong || this == Species.seasons || this == Species.dragon;
+
   /// 장기 알의 작은 변화 횟수(대략 한 달에 한 번).
   static const int longSteps = 12;
 

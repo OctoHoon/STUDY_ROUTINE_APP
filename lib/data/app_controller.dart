@@ -377,6 +377,18 @@ class AppController extends ChangeNotifier {
 
   int get creditedToday => creditedOn(todayKey);
 
+  /// 이 할 일을 지금까지 모두 몇 분, 며칠 했는지.
+  (int, int) taskTotal(String taskId) {
+    var m = 0;
+    final days = <String>{};
+    for (final s in state.sessions) {
+      if (s.taskId != taskId || s.creditedMinutes <= 0) continue;
+      m += s.creditedMinutes;
+      days.add(logicalDayKey(s.end));
+    }
+    return (m, days.length);
+  }
+
   int taskCreditedToday(String taskId) => sessionsOn(todayKey)
       .where((s) => s.taskId == taskId)
       .fold(0, (a, s) => a + s.creditedMinutes);

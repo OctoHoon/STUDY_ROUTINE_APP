@@ -149,6 +149,17 @@ class TasksScreen extends StatelessWidget {
                       child: const Text('지우기'),
                     ),
                 ]),
+                // 지금까지 쌓은 시간(고칠 때만): 조금씩 쌓인 게 보이면 힘이 난다.
+                if (t != null)
+                  if (controller.taskTotal(t.id) case (final m, final d) when m > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        '지금까지 모두 ${m < 60 ? '$m분' : '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}분'}'} · $d일',
+                        key: const Key('taskTotal'),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF3E8E46), fontWeight: FontWeight.w700),
+                      ),
+                    ),
                 const SizedBox(height: 8),
                 const _Label('이름'),
                 TextField(

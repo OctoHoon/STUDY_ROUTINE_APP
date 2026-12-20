@@ -36,7 +36,7 @@ String withYa(String name) {
 
 List<TutorialStep> tutorialSteps(String petName) => [
       TutorialStep('안녕! 나는 ${withYa(petName.trim())}.\n오늘부터 이 집에서 너랑 같이 자랄 거야.', target: TutorialKeys.room),
-      TutorialStep('할 일 옆 ▶를 누르면 시간 기록이 시작돼.\n하는 동안 나도 옆에서 같이 할게!', target: TutorialKeys.tasks),
+      TutorialStep('할 일을 누르면 시간 기록이 시작돼. 나도 같이 할게!\n\'편집\'에서 내 할 일과 목표 시간으로 바꿔 봐.', target: TutorialKeys.tasks),
       TutorialStep('기록한 시간은 하루 시계 그 시각 칸에 색칠돼.\n안쪽 금색 고리가 다 차면 오늘 목표 달성!', target: TutorialKeys.clock),
       TutorialStep('1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!', target: TutorialKeys.evolve),
       TutorialStep('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!', target: TutorialKeys.close),

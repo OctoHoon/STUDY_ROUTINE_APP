@@ -469,17 +469,17 @@ class _DaySheetState extends State<_DaySheet> {
               ]),
             ),
             ),
-          if ((_key == c.todayKey || _key == c.yesterdayKey) && c.state.active == null)
+          if (_key == c.todayKey && c.state.active == null)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 key: const Key('dayForgot'),
                 onPressed: () async {
-                  await showForgotRecord(context, c, yesterday: _key != c.todayKey);
+                  await showForgotRecord(context, c);
                   if (mounted) setState(() {});
                 },
                 icon: const Icon(Icons.add, size: 18),
-                label: Text(sessions.isEmpty || _key != c.todayKey ? '깜빡한 기록 넣기' : '깜빡한 기록 넣기 · 기록을 누르면 지울 수 있어요'),
+                label: Text(sessions.isEmpty ? '깜빡한 기록 넣기' : '깜빡한 기록 넣기 · 기록을 누르면 지울 수 있어요'),
               ),
             ),
           if (c.fortuneOn(_key) case final f?) ...[

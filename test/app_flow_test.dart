@@ -53,8 +53,13 @@ void main() {
     await tester.tap(find.byKey(Key('play-$firstTask')));
     await tester.pump();
     expect(find.byKey(const Key('clockLabel')), findsOneWidget);
+    // 5분이 안 되면 끝낼 수 없다(취소만).
+    now = now.add(const Duration(minutes: 3));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<FilledButton>(find.byKey(const Key('stopButton'))).onPressed, isNull);
+    expect(find.byKey(const Key('minNote')), findsOneWidget);
 
-    now = now.add(const Duration(minutes: 25));
+    now = now.add(const Duration(minutes: 22));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byKey(const Key('stopButton')));
     await tester.pump();

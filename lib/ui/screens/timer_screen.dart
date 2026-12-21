@@ -89,6 +89,7 @@ class _TimerScreenState extends State<TimerScreen> {
     final task = c.taskById(a.taskId);
     final cat = task?.category ?? TaskCategory.life;
     final e = c.activeElapsed;
+    final tooShort = e.inMinutes < Rules.minCreditedMinutes;
     final species = c.state.species!;
     final stage = species.stageFor(c.state.sunshine);
     final doneToday = task == null ? 0 : c.taskCreditedToday(task.id);
@@ -188,7 +189,8 @@ class _TimerScreenState extends State<TimerScreen> {
           else if (e.inMinutes < Rules.minCreditedMinutes)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('${Rules.minCreditedMinutes}분부터 보상이 쌓여요',
+              child: Text('${Rules.minCreditedMinutes}분이 지나면 끝낼 수 있어요. 그 전엔 취소만 돼요',
+                  key: const Key('minNote'),
                   textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
             ),
           Padding(
@@ -205,7 +207,9 @@ class _TimerScreenState extends State<TimerScreen> {
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: const Text('기록을 버릴까요?'),
-                          content: Text(keepWords('지금까지 한 ${e.inMinutes}분은 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.')),
+                          content: Text(keepWords(tooShort
+                              ? '지금까지 한 ${e.inMinutes}분은 남지 않아요. ${Rules.minCreditedMinutes}분이 지나면 \'여기까지\'로 남길 수 있어요.'
+                              : '지금까지 한 ${e.inMinutes}분은 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.')),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('계속하기')),
                             FilledButton(key: const Key('confirmCancel'), onPressed: () => Navigator.pop(ctx, true), child: const Text('버리기')),
@@ -248,7 +252,7 @@ class _TimerScreenState extends State<TimerScreen> {
                       side: const BorderSide(color: inkColor, width: 2),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                     ),
-                    onPressed: () => confirmDoneEarly(context, c, task),
+                    onPressed: tooShort ? null : () => confirmDoneEarly(context, c, task),
                     child: const FittedBox(child: Text('다 했어요', maxLines: 1)),
                   ),
                 ),
@@ -263,7 +267,8 @@ class _TimerScreenState extends State<TimerScreen> {
                     foregroundColor: inkColor,
                     side: const BorderSide(color: inkColor, width: 2),
                   ),
-                  onPressed: _stop,
+                  // 5분이 안 되면 끝낼 수 없다(보상도 기록도 안 남아서, 12-21 사용자). 그 전엔 취소만.
+                  onPressed: tooShort ? null : _stop,
                   child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text('여기까지', maxLines: 1, style: TextStyle(fontSize: 16)))),
                 ),
               ),

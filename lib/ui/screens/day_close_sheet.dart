@@ -18,7 +18,7 @@ Future<void> showDayCloseSheet(BuildContext context, AppController c) async {
   SfxPlayer.play(Sfx.tap);
   // 낮에 목표도 못 채웠는데 도장을 찍으려 하면 한 번 묻는다(실수로 일찍 닫지 않게).
   final h = c.clock().hour;
-  if (c.canStampToday && h >= 4 && h < 18 && c.creditedToday < c.todayGoalMinutes) {
+  if (c.canStampToday && h >= 4 && h < 18 && !c.goalMetOn(c.todayKey)) {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -76,7 +76,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
     final ask = stamped
         ? '오늘 도장은 이미 찍었어! 일기는 고쳐도 되고, 지금부터 하는 기록도 오늘에 계속 쌓여.'
         : canStamp
-            ? _praise(c.creditedToday, c.todayGoalMinutes)
+            ? _praise(c.goalCreditedToday, c.todayGoalMinutes)
             : '오늘은 아직 기록이 없네. 5분만 해도 도장 찍을 수 있어!';
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),

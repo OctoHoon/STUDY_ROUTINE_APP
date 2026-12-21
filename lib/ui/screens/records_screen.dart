@@ -127,7 +127,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     color: future ? Colors.black26 : Colors.black54,
                     fontWeight: isToday ? FontWeight.bold : null)),
           ),
-          if (stamped && species != null && c.creditedOn(k) >= c.todayGoalMinutes)
+          if (stamped && species != null && c.goalMetOn(k))
             const Positioned(
               right: 2,
               top: 1,
@@ -282,7 +282,7 @@ class WeekSummaryCard extends StatelessWidget {
       lastWeek += c.creditedOn(dayKey(today.subtract(Duration(days: i))));
     }
     final goal = c.todayGoalMinutes;
-    final goalDays = days.where((d) => goal > 0 && c.creditedOn(dayKey(d)) >= goal).length;
+    final goalDays = days.where((d) => c.goalMetOn(dayKey(d))).length;
     TaskCategory? top;
     for (final e in byCat.entries) {
       if (top == null || e.value > byCat[top]!) top = e.key;

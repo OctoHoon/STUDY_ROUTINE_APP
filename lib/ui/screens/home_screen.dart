@@ -333,7 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               TextButton(onPressed: onGoTasks, child: const Text('편집')),
               if (c.canStampToday &&
-                  (c.clock().hour >= 18 || c.clock().hour < 4 || c.creditedToday >= c.todayGoalMinutes))
+                  (c.clock().hour >= 18 || c.clock().hour < 4 || c.goalMetOn(c.todayKey)))
                 FilledButton.icon(
                   key: TutorialKeys.close,
                   style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -412,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 hour: c.skyNow().hour,
                 stage: stage,
                 lastStage: species.lastStage,
-                creditedToday: c.creditedToday,
+                creditedToday: c.goalCreditedToday,
                 goalMinutes: c.todayGoalMinutes,
                 tasksLeft: c.tasksLeftToday,
                 streak: c.streak,
@@ -424,7 +424,7 @@ class _HomeScreenState extends State<HomeScreen> {
               interactive: true,
               mood: switch (c.mood) {
                 Mood.missedYou || Mood.sulky => 'sulk',
-                Mood.happy when c.creditedToday >= c.todayGoalMinutes && c.todayGoalMinutes > 0 => 'cheer',
+                Mood.happy when c.goalMetOn(c.todayKey) => 'cheer',
                 _ => null,
               },
               sleeping: c.petSleepingNow,

@@ -526,7 +526,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     if (widget.edit) return _editCenter ?? houseRoomById(startRoomId).rect.center;
     if (_drag != null && !_roomMode) return _drag!;
     if (_free) return _freeCenter ?? _me.pos;
-    if (_follow) return _me.pos;
+    // 발이 아니라 몸 가운데가 화면 가운데에 오게(위 상태 표시줄·말풍선 몫까지 조금 더 내린다).
+    if (_follow) return _me.pos - Offset(0, rigBox * _ps * 0.45);
     // 손가락으로 크게 확대했으면 방 가운데 대신 펫을 따라간다.
     if (_userZoom > 1.05) return _me.pos;
     // 방 하나씩 보기: 지금 보는 방 가운데(방이 바뀔 땐 화면이 어두워졌다가 넘어간다).

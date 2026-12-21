@@ -712,4 +712,19 @@ void main() {
     expect(houseItemsForTitle('아침 달리기'), contains('treadmill'));
     expect(houseItemsForTitle('설거지'), isEmpty);
   });
+
+  test('하루 목표는 할 일마다 자기 목표까지만 센다', () async {
+    final ts = c.tasksToday.where((t) => t.targetMinutes > 0).toList();
+    expect(ts.length, greaterThan(1));
+    final first = ts.first;
+    await c.start(first.id);
+    now = now.add(Duration(minutes: c.todayGoalMinutes + 60));
+    await c.stop();
+    expect(c.goalCreditedToday, first.targetMinutes);
+    expect(c.goalMetOn(c.todayKey), isFalse);
+    for (final t in ts.skip(1)) {
+      await c.markDoneEarly(t.id);
+    }
+    expect(c.goalMetOn(c.todayKey), isTrue);
+  });
 }

@@ -430,11 +430,33 @@ class AppController extends ChangeNotifier {
     return '약 ${(d / 30).round()}개월';
   }
 
-  /// 오늘 목표 합계(할 일 목표 분의 합, 최소 60분). 홈 시계의 목표 %가 된다.
-  int get todayGoalMinutes {
-    final sum = tasksToday.fold<int>(0, (a, t) => a + t.targetMinutes);
-    return sum < 60 ? 60 : sum;
+  /// 그날 목표 합계(할 일 목표 분의 합, 목표가 하나도 없으면 60분). 홈 시계의 목표 %가 된다.
+  int goalMinutesOn(String day) {
+    final sum = tasksOn(day).fold<int>(0, (a, t) => a + t.targetMinutes);
+    return sum > 0 ? sum : 60;
   }
+
+  int get todayGoalMinutes => goalMinutesOn(todayKey);
+
+  /// 그날 목표 고리에 쓸 분. 할 일마다 자기 목표까지만 센다(한 가지만 오래 해도 다 차지 않게).
+  /// '다 했어요'로 끝낸 할 일은 목표만큼 친다. 목표 있는 할 일이 없으면 모든 기록을 센다.
+  int goalCreditedOn(String day) {
+    final ts = tasksOn(day).where((t) => t.targetMinutes > 0).toList();
+    if (ts.isEmpty) return creditedOn(day);
+    var m = 0;
+    for (final t in ts) {
+      if (state.doneEarly.contains('$day|${t.id}')) {
+        m += t.targetMinutes;
+        continue;
+      }
+      final done = sessionsOn(day).where((s) => s.taskId == t.id).fold<int>(0, (a, s) => a + s.creditedMinutes);
+      m += math.min(done, t.targetMinutes);
+    }
+    return m;
+  }
+
+  /// 그날 목표를 채웠나.
+  bool goalMetOn(String day) => goalCreditedOn(day) >= goalMinutesOn(day);
 
   /// 오늘 기록을 끝낸 순서대로 (분류, 분). 하루 시계 조각이 된다.
   List<(TaskCategory, int)> todaySegments() => segmentsOn(todayKey);
@@ -782,14 +804,8 @@ class AppController extends ChangeNotifier {
   /// '다 했어요'로 끝낸 할 일인가(목표 시간은 못 채웠지만).
   bool taskDoneEarly(String taskId) => state.doneEarly.contains('$todayKey|$taskId');
 
-  /// 하루 목표 고리에 쓸 분: 기록한 시간 + '다 했어요'로 끝낸 할 일의 모자란 시간.
-  int get goalCreditedToday {
-    var m = creditedToday;
-    for (final t in state.tasks) {
-      if (taskDoneEarly(t.id)) m += math.max(0, t.targetMinutes - taskCreditedToday(t.id));
-    }
-    return m;
-  }
+  /// 하루 목표 고리에 쓸 분(할 일마다 목표까지만).
+  int get goalCreditedToday => goalCreditedOn(todayKey);
 
   /// 목표보다 일찍 끝났을 때 오늘 이 할 일을 달성으로 친다. 기록 중이면 먼저 끝낸다.
   /// 목표 보너스는 오늘 목표의 절반 이상 기록했을 때만 준다(누르기만으로 보상을 받지 않게).

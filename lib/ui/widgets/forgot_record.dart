@@ -117,12 +117,14 @@ class _RecordRow extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: categoryColors[task?.category ?? TaskCategory.life]),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(task?.title ?? '지운 할 일', style: const TextStyle(fontSize: 15, color: inkColor))),
+          Expanded(child: Text(task?.title ?? '지운 할 일', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
           Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
           const SizedBox(width: 10),
-          SizedBox(
-            width: 64,
-            child: Text(_hmLabel(s.creditedMinutes), textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: inkColor)),
+          // 시간은 늘 한 줄로(폭을 고정하면 '2시간 30분'이 두 줄로 갈렸다). 모자라면 이름이 줄어든다.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 64),
+            child: Text(_hmLabel(s.creditedMinutes),
+                maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: inkColor)),
           ),
           if (onTap != null) const Icon(Icons.chevron_right, size: 20, color: Color(0xFF8A7A6A)),
         ]),

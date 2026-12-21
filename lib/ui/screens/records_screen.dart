@@ -511,11 +511,11 @@ class _DaySheetState extends State<_DaySheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(c.taskById(s.taskId)?.title ?? '지운 할 일', style: t.bodyLarge)),
+                Expanded(child: Text(c.taskById(s.taskId)?.title ?? '지운 할 일', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge)),
                 Text('${hm.format(s.start)}–${hm.format(s.end)}', style: t.bodySmall),
-                SizedBox(
-                  width: 52,
-                  child: Text('${s.creditedMinutes}분', textAlign: TextAlign.right, style: t.bodyLarge),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 52),
+                  child: Text('${s.creditedMinutes}분', maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: t.bodyLarge),
                 ),
               ]),
             ),

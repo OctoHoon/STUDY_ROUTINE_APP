@@ -13,7 +13,7 @@ import 'pet_sprite.dart';
 const categoryColors = {
   TaskCategory.study: Color(0xFF5B9EE8),
   TaskCategory.exercise: Color(0xFF7BC47F),
-  TaskCategory.hobby: Color(0xFFC79BE0),
+  TaskCategory.hobby: Color(0xFFF07FAE), // 밤 띠(연보라)와 겹치지 않게 분홍(12-21 사용자)
   TaskCategory.life: Color(0xFFF0A868),
 };
 
@@ -61,6 +61,12 @@ class DayClock extends StatefulWidget {
   State<DayClock> createState() => _DayClockState();
 }
 
+/// 맨 아래(자정)에서 펫을 고리 밖으로 내리는 정도(펫 그림 크기 비율).
+const _petDrop = 0.45;
+
+/// 지금 시각에 펫이 고리 아래로 얼마나 내려오나(0~1). 홈 카드가 아래 자리를 비울 때 쓴다.
+double petDropAt(double hour) => (1 - math.cos(2 * math.pi * (hour + 12) / 24)) / 2;
+
 class _DayClockState extends State<DayClock> {
   int _frame = 0;
 
@@ -90,8 +96,10 @@ class _DayClockState extends State<DayClock> {
     final h = widget.nowHour ?? 12;
     // 낮 12시가 위, 밤 0시가 아래(좌우가 6시·18시).
     final ang = 2 * math.pi * (h + 12) / 24;
-    final petR = r + 3; // 발이 고리 테두리에 닿게
     final petSize = size * 0.32;
+    // 발이 고리 테두리에 닿게. 아래 반(밤)에선 펫을 고리 밖으로 내려, 머리만 띠 바깥 가장자리에 살짝 걸친다
+    // (몸이 기록 띠를 가리지 않게, 12-21 사용자).
+    final petR = r + 3 + petSize * _petDrop * (1 - math.cos(ang)) / 2;
     final px = c + petR * math.sin(ang);
     final py = c - petR * math.cos(ang);
     // 시계 방향으로 돌 때 아래 반(밤, 18~6시)에서는 왼쪽으로 달린다.
@@ -107,7 +115,7 @@ class _DayClockState extends State<DayClock> {
     }
     return SizedBox(
       width: size,
-      height: size + 10,
+      height: widget.nowHour != null ? math.max(size + 10, py + petSize * 0.3) : size + 10,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done, widget.progress)),
@@ -184,6 +192,9 @@ class _ClockPainter extends CustomPainter {
       final h = p.endHour - p.startHour;
       if (h <= 0) continue;
       final col = categoryColors[p.category]!;
+      // 흰 테두리로 띠 바탕과 갈라 보이게.
+      canvas.drawArc(bandRect, angOf(p.startHour) - math.pi / 2, math.max(spanOf(h), 0.02), false,
+          stroke(Colors.white, bandW - 2)..strokeCap = StrokeCap.butt);
       final paint = stroke(p.running ? Color.lerp(col, Colors.white, 0.35)! : col, bandW - 6)..strokeCap = StrokeCap.butt;
       canvas.drawArc(bandRect, angOf(p.startHour) - math.pi / 2, math.max(spanOf(h), 0.02), false, paint);
     }

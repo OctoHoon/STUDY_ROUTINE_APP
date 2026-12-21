@@ -241,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 // 다음 할 일 바로 시작 단추 자리. 단추는 아래 Stack 위에 얹어 시계 고리 아래 끝에 걸친다
                 // (Align으로 넘치게 두면 넘친 부분은 눌리지 않았다, 12-21).
-                if (quick != null) SizedBox(height: _petAtBottom(c) ? 52 + clockSize * 0.05 : 20),
+                if (quick != null) SizedBox(height: _petAtBottom(c) ? 40 : 20),
               ]),
               // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다. 자정 무렵엔 펫이 고리 맨 아래라 고리 밖으로.
               if (quick case final next?)
@@ -749,6 +749,6 @@ class _PageSwitch extends StatelessWidget {
 
 /// 시계 고리의 펫이 맨 아래(자정 앞뒤)에 있나: 고리 아래에 걸친 '시작' 단추와 겹치는 때.
 bool _petAtBottom(AppController c) {
-  final h = hourNowOf(c.clock());
-  return h >= 22.4 || h < 1.6;
+  // 펫이 고리 아래로 내려와 있을 때(밤 반쪽)는 시작 단추를 펫 아래로.
+  return petDropAt(hourNowOf(c.clock())) > 0.8;
 }

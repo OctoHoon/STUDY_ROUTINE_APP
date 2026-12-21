@@ -11,7 +11,7 @@ import '../keep_words.dart';
 import '../sfx.dart';
 import '../theme.dart';
 import '../widgets/currency.dart' show inkColor;
-import '../widgets/day_clock.dart' show categoryColors;
+import '../widgets/day_clock.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/pet_sprite.dart';
 
@@ -250,6 +250,22 @@ class _FriendsScreenState extends State<FriendsScreen> {
               ),
           ],
           const SizedBox(height: 16),
+          const _Head('친구에게 보여 줄 것'),
+          SwitchListTile(
+            key: const Key('friendShareClock'),
+            contentPadding: EdgeInsets.zero,
+            value: c.state.friendShareClock,
+            onChanged: (v) async {
+              await c.setFriendShareClock(v);
+              final card = c.myHouseCard();
+              if (card != null && f.ready) await f.publish(card);
+              setState(() {});
+            },
+            title: const Text('오늘 시계 보여 주기'),
+            subtitle: Text(keepWords(c.state.friendShareClock
+                ? '친구 집 구경 때 내 오늘 시계가 보여요. 할 일 이름 없이 분류 색만 보여요.'
+                : '친구에게 내 오늘 시계가 보이지 않아요. 지금 하는 일과 오늘 기록 시간만 보여요.')),
+          ),
           SwitchListTile(
             key: const Key('friendShareTitle'),
             contentPadding: EdgeInsets.zero,
@@ -377,6 +393,8 @@ class FriendHouseScreen extends StatelessWidget {
     final k = entry.card!;
     final now = DateTime.now();
     final busy = k.busyAt(now);
+    // 오늘 기록: 끝낸 기록 + 지금 하는 중인 시간.
+    final total = (k.day == null || k.day == controller.todayKey ? k.todayMinutes : 0) + (busy ? now.difference(k.since!).inMinutes : 0);
     return Scaffold(
       appBar: AppBar(title: Text('${k.name}네 집')),
       body: Column(children: [
@@ -414,11 +432,13 @@ class FriendHouseScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                   [
-                    if (k.todayMinutes > 0) '오늘 ${_hm(k.todayMinutes)} 기록',
+                    if (total > 0) '오늘 ${_hm(total)} 기록',
                     if (k.streak > 1) '연속 출석 ${k.streak}일',
                   ].join(' · '),
                   style: const TextStyle(color: HaruColors.brown)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              if (k.day != null) Center(child: _FriendClock(card: k, controller: controller)),
+              const SizedBox(height: 8),
               Text(keepWords(busy ? '친구가 열심히 하는 중이에요. 조용히 구경하고 가요.' : '친구 집에 놀러 왔어요. 가구 배치도 구경해 보세요.'),
                   style: const TextStyle(fontSize: 13, color: HaruColors.brown)),
             ]),
@@ -430,4 +450,51 @@ class FriendHouseScreen extends StatelessWidget {
   }
 
   static String _hm(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+}
+
+/// 친구의 오늘 시계(분류 색만, 할 일 이름 없음). 기록 중이면 시작부터 지금까지를 옅게 이어 그린다.
+class _FriendClock extends StatelessWidget {
+  const _FriendClock({required this.card, required this.controller});
+  final HouseCard card;
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = controller.clock();
+    final today = card.day == controller.todayKey;
+    final parts = [
+      if (today) for (final (a, b, k) in card.parts) ClockPart(a, b, k),
+    ];
+    final s = card.since;
+    if (card.busyAt(now) && s != null) {
+      final d0 = DateTime.parse(controller.todayKey);
+      var a = ClockPart.hourOf(s, d0), b = ClockPart.hourOf(now, d0);
+      if (a >= 24) {
+        a -= 24;
+        b -= 24;
+      }
+      if (b <= 24) {
+        parts.add(ClockPart(a, b, card.activity!, running: true));
+      } else {
+        parts
+          ..add(ClockPart(a, 24, card.activity!, running: true))
+          ..add(ClockPart(0, b - 24, card.activity!, running: true));
+      }
+    }
+    var minutes = today ? card.todayMinutes : 0;
+    if (card.busyAt(now) && s != null) minutes += now.difference(s).inMinutes;
+    final w = MediaQuery.of(context).size.width;
+    return DayClock(
+      key: const Key('friendClock'),
+      size: (w * 0.62).clamp(180.0, 260.0),
+      parts: parts,
+      nowHour: hourNowOf(now),
+      progress: today ? card.goal : 0,
+      done: today && (card.goal ?? 0) >= 1,
+      label: FriendHouseScreen._hm(minutes),
+      sublabel: '목표 ${((today ? card.goal ?? 0 : 0) * 100).round()}%',
+      species: card.species,
+      stage: card.stage,
+    );
+  }
 }

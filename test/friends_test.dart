@@ -100,4 +100,12 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 1700));
     expect(me.friends.length, 2);
   });
+
+  test('오늘 시계 조각은 저장·읽기 그대로, 이름은 담지 않는다', () {
+    final k = HouseCard(name: '콩이', species: Species.cat, stage: 2, day: '2026-12-21', parts: [(9.0, 10.5, TaskCategory.study)], goal: 0.5);
+    final back = HouseCard.fromJson(k.toJson());
+    expect(back.day, '2026-12-21');
+    expect(back.parts.single, (9.0, 10.5, TaskCategory.study));
+    expect(back.goal, 0.5);
+  });
 }

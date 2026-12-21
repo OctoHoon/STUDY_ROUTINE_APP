@@ -1624,11 +1624,39 @@ class AppController extends ChangeNotifier {
       todayMinutes: creditedToday,
       streak: streak,
       updated: clock(),
+      day: state.friendShareClock ? todayKey : null,
+      parts: state.friendShareClock ? _clockHours(todayKey) : const [],
+      goal: todayGoalMinutes == 0 ? null : (goalCreditedToday / todayGoalMinutes).clamp(0.0, 1.0),
     );
+  }
+
+  /// 그날 끝낸 기록을 시계 시각(0~24)으로. 자정을 넘긴 부분은 0~4시 자리로 나눈다.
+  List<(double, double, TaskCategory)> _clockHours(String day) {
+    final d0 = DateTime.parse(day);
+    double h(DateTime t) => t.difference(d0).inSeconds / 3600.0;
+    final out = <(double, double, TaskCategory)>[];
+    for (final (s, e, cat, _) in timeBlocksOn(day)) {
+      final a = h(s), b = h(e);
+      if (b <= 24) {
+        out.add((a, b, cat));
+      } else if (a >= 24) {
+        out.add((a - 24, b - 24, cat));
+      } else {
+        out
+          ..add((a, 24, cat))
+          ..add((0, b - 24, cat));
+      }
+    }
+    return out;
   }
 
   Future<void> setFriendShareTitle(bool on) async {
     state.friendShareTitle = on;
+    await _commit();
+  }
+
+  Future<void> setFriendShareClock(bool on) async {
+    state.friendShareClock = on;
     await _commit();
   }
 

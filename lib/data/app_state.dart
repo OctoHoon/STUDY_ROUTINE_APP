@@ -48,6 +48,7 @@ class AppState {
     this.focusSound = 'music',
     this.houseCam = 'room',
     this.friendShareTitle = false,
+    this.friendShareClock = true,
     this.tutorialDone = true,
     this.entered = true,
     this.room = 'basic',
@@ -173,6 +174,9 @@ class AppState {
   /// 친구에게 할 일 이름과 다짐도 보여 줄지(기본은 '학습 중'처럼 분류만).
   bool friendShareTitle;
 
+  /// 친구에게 오늘 시계(몇 시에 어떤 분류를 했는지)를 보여 줄지.
+  bool friendShareClock;
+
   /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
   bool tutorialDone;
 
@@ -239,6 +243,7 @@ class AppState {
         if (focusSound != 'music') 'focusSound': focusSound,
         if (houseCam != 'room') 'houseCam': houseCam,
         if (friendShareTitle) 'fShareT': true,
+        if (!friendShareClock) 'fShareC': false,
         if (!tutorialDone) 'tutorial': false,
         if (!entered) 'entered': false,
         if (room != 'basic') 'room': room,
@@ -286,6 +291,7 @@ class AppState {
       focusSound: (j['focusSound'] as String?) ?? 'music',
       houseCam: (j['houseCam'] as String?) ?? 'room',
       friendShareTitle: (j['fShareT'] as bool?) ?? false,
+      friendShareClock: (j['fShareC'] as bool?) ?? true,
       tutorialDone: (j['tutorial'] as bool?) ?? true,
       entered: (j['entered'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',

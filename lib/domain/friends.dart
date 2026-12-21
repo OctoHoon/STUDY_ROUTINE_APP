@@ -25,7 +25,19 @@ class HouseCard {
     this.todayMinutes = 0,
     this.streak = 0,
     this.updated,
+    this.day,
+    this.parts = const [],
+    this.goal,
   });
+
+  /// 오늘 시계가 어느 날 것인지(새벽 4시 기준 날짜 키). 보는 사람의 오늘과 다르면 시계를 비워 보인다.
+  final String? day;
+
+  /// 오늘 끝낸 기록 조각(시각 0~24, 분류). 할 일 이름은 넣지 않는다. 기록 중인 조각은 [since]로 그린다.
+  final List<(double, double, TaskCategory)> parts;
+
+  /// 오늘 목표 대비 비율(0~1).
+  final double? goal;
 
   /// 펫 이름(없으면 종 이름).
   final String name;
@@ -70,7 +82,12 @@ class HouseCard {
         'tm': todayMinutes,
         'sk': streak,
         if (updated != null) 'u': updated!.toUtc().toIso8601String(),
+        if (day != null) 'd': day,
+        if (parts.isNotEmpty) 'p': [for (final (a, b, k) in parts) [_r(a), _r(b), k.name]],
+        if (goal != null) 'g': _r(goal!),
       };
+
+  static double _r(double v) => (v * 100).round() / 100;
 
   /// 서버에서 받은 카드. 내 앱에 아직 없는 가구는 빼고 보여 준다(친구가 새 판을 먼저 받았을 때).
   static HouseCard fromJson(Map<String, dynamic> j) {
@@ -95,6 +112,13 @@ class HouseCard {
       todayMinutes: (j['tm'] as num?)?.toInt() ?? 0,
       streak: (j['sk'] as num?)?.toInt() ?? 0,
       updated: j['u'] == null ? null : DateTime.tryParse(j['u'] as String)?.toLocal(),
+      day: j['d'] as String?,
+      parts: [
+        for (final p in (j['p'] as List?) ?? const [])
+          if (p is List && p.length == 3)
+            ((p[0] as num).toDouble(), (p[1] as num).toDouble(), TaskCategory.fromName('${p[2]}')),
+      ],
+      goal: (j['g'] as num?)?.toDouble(),
     );
   }
 

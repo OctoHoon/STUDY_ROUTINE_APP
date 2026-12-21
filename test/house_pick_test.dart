@@ -17,6 +17,21 @@ void main() {
     expect(map.pick(FurnitureRole.exercise, title: '운동', from: (36, 24)), same(yoga));
     expect(houseItemsForTitle('저녁 러닝'), {'treadmill'});
   });
+
+  test('이름에 맞는 가구가 없으면 기록마다 무작위, 같은 기록 동안엔 같은 가구', () {
+    final run = HousePlacement(itemId: 'treadmill', x: 14, y: 18);
+    final yoga = HousePlacement(itemId: 'yoga', x: 24, y: 18);
+    final map = HouseMap({6}, [run, yoga]);
+    final got = <String>{};
+    for (var s = 0; s < 20; s++) {
+      final p = map.pick(FurnitureRole.exercise, title: '운동', from: (16, 21), seed: s)!;
+      expect(map.pick(FurnitureRole.exercise, title: '운동', from: (16, 21), seed: s), same(p));
+      got.add(p.itemId);
+    }
+    expect(got, {'treadmill', 'yoga'});
+    // 이름이 맞으면 씨앗과 상관없이 그 가구.
+    expect(map.pick(FurnitureRole.exercise, title: '달리기', seed: 3), same(run));
+  });
   test('거실 벽 고리는 다짐 액자 양옆에 같은 간격으로, 겹치지 않게 놓인다', () {
     final open = {6};
     expect(houseCanHang({}, open, freeMottoId, mottoSlotId), isTrue);

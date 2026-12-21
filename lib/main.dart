@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'data/app_controller.dart';
+import 'data/friend_sync.dart';
 import 'data/storage.dart';
 import 'ui/app.dart';
 import 'ui/music.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   final t = Uri.base.queryParameters['test'];
   if (t == '1') await controller.setTestMode(true);
   if (t == '0') await controller.setTestMode(false);
+  FriendSync(controller, friendService);
   await MusicPlayer.setUp();
   runApp(HaruApp(controller: controller));
   final st = controller.state;

@@ -12,6 +12,8 @@ import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
+import '../../data/friend_sync.dart';
+import 'friends_screen.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
@@ -472,6 +474,32 @@ class _HomeScreenState extends State<HomeScreen> {
                   showSettingsSheet(context, c);
                 },
                 icon: const Icon(Icons.settings, size: 18, color: inkColor),
+              ),
+            ),
+            // 친구: 받은 요청이 있으면 빨간 점.
+            Positioned(
+              left: 102,
+              bottom: 6,
+              child: ListenableBuilder(
+                listenable: friendService,
+                builder: (context, _) => Badge(
+                  isLabelVisible: friendService.incoming.isNotEmpty,
+                  smallSize: 10,
+                  backgroundColor: const Color(0xFFE05A4E),
+                  child: IconButton(
+                    key: const Key('friendsButton'),
+                    tooltip: '친구',
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xCCFFFBF2),
+                      side: const BorderSide(color: inkColor, width: 2),
+                    ),
+                    onPressed: () {
+                      SfxPlayer.play(Sfx.tap);
+                      openFriends(context, c, friendService);
+                    },
+                    icon: const Icon(Icons.people_alt_rounded, size: 18, color: inkColor),
+                  ),
+                ),
               ),
             ),
           ],

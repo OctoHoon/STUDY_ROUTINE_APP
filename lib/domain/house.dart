@@ -613,15 +613,22 @@ class HouseMap {
 
   /// 활동할 가구 고르기. 같은 쓰임 가구가 여럿이면
   /// 1) 할 일 이름에 맞는 가구(예: '요가' → 요가 매트)가 있으면 그것들 중에서,
-  /// 2) 펫이 지금 있는 자리에서 걸어서 가장 가까운 것, 같으면 나중에 놓은 것.
-  HousePlacement? pick(FurnitureRole role, {String? title, (int, int)? from}) {
+  /// 2) 이름에 맞는 가구가 없고 [seed]가 있으면 그중 아무거나(기록마다 다르게, 12-21 사용자 제안),
+  /// 3) 아니면 펫이 지금 있는 자리에서 걸어서 가장 가까운 것, 같으면 나중에 놓은 것.
+  HousePlacement? pick(FurnitureRole role, {String? title, (int, int)? from, int? seed}) {
     var cands = [for (final p in placements) if (p.item.role == role) p];
     if (cands.length <= 1) return cands.firstOrNull;
     final want = houseItemsForTitle(title);
+    var hitTitle = false;
     if (want.isNotEmpty) {
       final hit = [for (final p in cands) if (want.contains(p.itemId)) p];
-      if (hit.isNotEmpty) cands = hit;
+      if (hit.isNotEmpty) {
+        cands = hit;
+        hitTitle = true;
+      }
     }
+    // 같은 기록 동안엔 같은 가구(씨앗이 같으면 같은 답), 기록이 바뀌면 새로 뽑는다.
+    if (!hitTitle && seed != null) return cands[math.Random(seed).nextInt(cands.length)];
     if (from == null) return cands.last;
     final start = walkable(from.$1, from.$2) ? from : nearestWalkable(from);
     HousePlacement? best;

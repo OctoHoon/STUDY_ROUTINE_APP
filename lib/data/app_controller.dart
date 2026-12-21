@@ -8,6 +8,7 @@ import '../domain/events.dart';
 import '../domain/fortunes.dart';
 import '../domain/furniture.dart';
 import '../domain/hall.dart';
+import '../domain/friends.dart';
 import '../domain/house.dart';
 import '../domain/models.dart';
 import '../domain/mood.dart';
@@ -1599,6 +1600,38 @@ class AppController extends ChangeNotifier {
   bool roomOpen(int id) => state.rooms.contains(id);
 
   /// 집에서 같이 사는 펫. 사용자 결정(12-18): 집에는 한 번에 키우는 펫 하나만 둔다(쉬는 애들은 도감에).
+  /// 친구에게 보일 내 집 카드. 할 일 이름·다짐은 공개 설정을 켰을 때만 담는다.
+  HouseCard? myHouseCard() {
+    final sp = state.species;
+    if (sp == null) return null;
+    final share = state.friendShareTitle;
+    final a = state.active;
+    final t = a == null ? null : taskById(a.taskId);
+    final name = (state.petName ?? '').trim();
+    return HouseCard(
+      name: name.isEmpty ? sp.label : name,
+      species: sp,
+      stage: stage,
+      motto: share ? state.goal : null,
+      house: state.house,
+      rooms: state.rooms,
+      roomThemes: state.roomThemes,
+      roomFloors: state.roomFloors,
+      wall: state.wall,
+      activity: a == null || a.breakStart != null ? null : (t?.category ?? TaskCategory.life),
+      title: share && a != null ? t?.title : null,
+      since: a?.start,
+      todayMinutes: creditedToday,
+      streak: streak,
+      updated: clock(),
+    );
+  }
+
+  Future<void> setFriendShareTitle(bool on) async {
+    state.friendShareTitle = on;
+    await _commit();
+  }
+
   List<(Species, int)> get housemates => const [];
 
   /// 키우다 쉬고 있는 펫들(예전 '집 친구'). 지금은 집에 나오지 않는다.

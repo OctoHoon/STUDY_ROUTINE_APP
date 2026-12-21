@@ -1,0 +1,159 @@
+// 친구 기능(12-21 사용자 결정: 첫 출시부터 넣되 범위를 좁힌다).
+// 친구 코드로 추가·삭제·차단, 친구 집 구경, 친구가 지금 하는 일(기본은 분류만).
+// 방명록·좋아요·놀러 가기처럼 글이나 주고받기가 생기는 건 업데이트로 미룬다.
+
+import 'house.dart';
+import 'models.dart';
+import 'species.dart';
+
+/// 친구에게 보이는 내 집 한 장(서버에 올리는 내용 전부). 할 일 이름은 [title]에만 들어가고,
+/// 공개 설정을 켠 사람만 채운다.
+class HouseCard {
+  HouseCard({
+    required this.name,
+    required this.species,
+    required this.stage,
+    this.motto,
+    this.house = const [],
+    this.rooms = const {startRoomId},
+    this.roomThemes = const {},
+    this.roomFloors = const {},
+    this.wall = const {},
+    this.activity,
+    this.title,
+    this.since,
+    this.todayMinutes = 0,
+    this.streak = 0,
+    this.updated,
+  });
+
+  /// 펫 이름(없으면 종 이름).
+  final String name;
+  final Species species;
+  final int stage;
+
+  /// 다짐(액자 글). 공개 설정을 끄면 비운다.
+  final String? motto;
+  final List<HousePlacement> house;
+  final Set<int> rooms;
+  final Map<int, String> roomThemes, roomFloors;
+  final Map<String, String> wall;
+
+  /// 지금 기록 중인 할 일의 분류(없으면 쉬는 중).
+  final TaskCategory? activity;
+
+  /// 지금 하는 할 일 이름(공개 설정을 켰을 때만).
+  final String? title;
+
+  /// 지금 기록을 시작한 시각.
+  final DateTime? since;
+
+  /// 오늘 기록한 분, 연속 출석.
+  final int todayMinutes, streak;
+
+  /// 서버에 올린 시각.
+  final DateTime? updated;
+
+  Map<String, dynamic> toJson() => {
+        'n': name,
+        'sp': species.name,
+        'st': stage,
+        if (motto != null) 'm': motto,
+        'h': house.map((p) => p.toJson()).toList(),
+        'r': rooms.toList()..sort(),
+        if (roomThemes.isNotEmpty) 'rt': {for (final e in roomThemes.entries) '${e.key}': e.value},
+        if (roomFloors.isNotEmpty) 'rf': {for (final e in roomFloors.entries) '${e.key}': e.value},
+        if (wall.isNotEmpty) 'w': wall,
+        if (activity != null) 'a': activity!.name,
+        if (title != null) 't': title,
+        if (since != null) 's': since!.toUtc().toIso8601String(),
+        'tm': todayMinutes,
+        'sk': streak,
+        if (updated != null) 'u': updated!.toUtc().toIso8601String(),
+      };
+
+  /// 서버에서 받은 카드. 내 앱에 아직 없는 가구는 빼고 보여 준다(친구가 새 판을 먼저 받았을 때).
+  static HouseCard fromJson(Map<String, dynamic> j) {
+    Map<int, String> intMap(Object? m) =>
+        {for (final e in ((m as Map?) ?? {}).entries) int.tryParse('${e.key}') ?? -1: '${e.value}'}..remove(-1);
+    return HouseCard(
+      name: (j['n'] as String?) ?? '',
+      species: Species.fromName((j['sp'] as String?) ?? 'sprout'),
+      stage: (j['st'] as num?)?.toInt() ?? 0,
+      motto: j['m'] as String?,
+      house: [
+        for (final p in (j['h'] as List?) ?? const [])
+          if (p is Map) ?HousePlacement.fromJson(p.cast<String, dynamic>()),
+      ],
+      rooms: {startRoomId, for (final r in (j['r'] as List?) ?? const []) (r as num).toInt()},
+      roomThemes: intMap(j['rt']),
+      roomFloors: intMap(j['rf']),
+      wall: {for (final e in ((j['w'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'},
+      activity: j['a'] == null ? null : TaskCategory.fromName(j['a'] as String),
+      title: j['t'] as String?,
+      since: j['s'] == null ? null : DateTime.tryParse(j['s'] as String)?.toLocal(),
+      todayMinutes: (j['tm'] as num?)?.toInt() ?? 0,
+      streak: (j['sk'] as num?)?.toInt() ?? 0,
+      updated: j['u'] == null ? null : DateTime.tryParse(j['u'] as String)?.toLocal(),
+    );
+  }
+
+  /// 기록 중이라도 오래 소식이 없으면(앱을 끈 채 잊었을 수 있다) 쉬는 중으로 본다.
+  static const staleAfter = Duration(hours: 6);
+
+  /// 지금 기록 중인가([now] 기준).
+  bool busyAt(DateTime now) => activity != null && since != null && now.difference(since!) < staleAfter;
+
+  /// 친구 목록에 보일 한 줄: "학습 중 · 32분째" / "쉬는 중 · 오늘 1시간 10분".
+  String statusLine(DateTime now) {
+    if (busyAt(now)) {
+      final m = now.difference(since!).inMinutes;
+      final what = title ?? activity!.label;
+      return '$what 중 · ${_hm(m)}째';
+    }
+    return todayMinutes > 0 ? '쉬는 중 · 오늘 ${_hm(todayMinutes)}' : '쉬는 중';
+  }
+
+  static String _hm(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+}
+
+/// 친구 사이 상태.
+enum FriendLink {
+  /// 서로 친구.
+  friend,
+
+  /// 상대가 나에게 보낸 요청(수락 대기).
+  incoming,
+
+  /// 내가 보낸 요청(상대 수락 대기).
+  outgoing,
+}
+
+/// 친구 목록 한 줄.
+class FriendEntry {
+  FriendEntry({required this.uid, required this.link, this.card, this.code});
+  final String uid;
+  final FriendLink link;
+
+  /// 친구 집 카드(서로 친구일 때만 받는다. 요청 중엔 이름·펫만).
+  final HouseCard? card;
+  final String? code;
+}
+
+/// 친구 코드: 헷갈리는 글자(0·O·1·I·L)를 뺀 6글자.
+const friendCodeChars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const friendCodeLength = 6;
+
+/// 사용자가 친 코드를 맞춘다(소문자·띄어쓰기·하이픈 허용). 모양이 틀리면 null.
+String? normalizeFriendCode(String raw) {
+  final s = raw.toUpperCase().replaceAll(RegExp(r'[\s\-]'), '');
+  if (s.length != friendCodeLength) return null;
+  for (final ch in s.split('')) {
+    if (!friendCodeChars.contains(ch)) return null;
+  }
+  return s;
+}
+
+/// 보기 좋게 세 글자씩: "K7M-2QX".
+String prettyFriendCode(String code) =>
+    code.length == friendCodeLength ? '${code.substring(0, 3)}-${code.substring(3)}' : code;

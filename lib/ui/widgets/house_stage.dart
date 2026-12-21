@@ -139,6 +139,7 @@ class HouseStage extends StatefulWidget {
     this.buddies = const [],
     this.activity,
     this.activityTitle,
+    this.activitySeed,
     this.sleeping = false,
     this.mood,
     this.interactive = false,
@@ -198,6 +199,9 @@ class HouseStage extends StatefulWidget {
 
   /// 지금 하는 할 일 이름(어울리는 가구 고르기에 쓴다).
   final String? activityTitle;
+
+  /// 이번 기록의 씨앗(시작 시각 등). 이름에 맞는 가구가 없으면 같은 쓰임 가구 중 이걸로 하나를 뽑는다.
+  final int? activitySeed;
   final bool sleeping;
   final String? mood;
   final bool interactive;
@@ -619,7 +623,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         if (p.itemId == k.$2 && p.x == k.$3 && p.y == k.$4) return p;
       }
     }
-    final p = map.pick(roleFor(a), title: a == widget.activity ? widget.activityTitle : null, from: _myTile);
+    final p = map.pick(roleFor(a),
+        title: a == widget.activity ? widget.activityTitle : null,
+        from: _myTile,
+        seed: a == widget.activity ? widget.activitySeed : null);
     _picked = p == null ? null : (a, p.itemId, p.x, p.y);
     return p;
   }

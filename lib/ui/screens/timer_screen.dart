@@ -116,6 +116,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
                 activity: c.onBreak ? null : cat,
                 activityTitle: task?.title,
+                activitySeed: c.state.active?.start.millisecondsSinceEpoch,
                 bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : (_wishFor(c, task?.title) ?? _bubbleFor(cat)),
                 skyClock: c.skyNow,
                 camMode: c.state.houseCam),

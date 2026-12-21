@@ -47,6 +47,7 @@ class AppState {
     this.focusMusicOn = true,
     this.focusSound = 'music',
     this.houseCam = 'room',
+    this.friendShareTitle = false,
     this.tutorialDone = true,
     this.entered = true,
     this.room = 'basic',
@@ -169,6 +170,9 @@ class AppState {
   /// 집 화면 시점: room(방 하나씩)·follow(펫 따라가기)·free(손가락으로 둘러보기).
   String houseCam;
 
+  /// 친구에게 할 일 이름과 다짐도 보여 줄지(기본은 '학습 중'처럼 분류만).
+  bool friendShareTitle;
+
   /// 첫 실행 안내(새싹이 튜토리얼)를 마쳤는지. 예전 저장본은 마친 것으로 본다.
   bool tutorialDone;
 
@@ -234,6 +238,7 @@ class AppState {
         if (!focusMusicOn) 'focusMusic3': false,
         if (focusSound != 'music') 'focusSound': focusSound,
         if (houseCam != 'room') 'houseCam': houseCam,
+        if (friendShareTitle) 'fShareT': true,
         if (!tutorialDone) 'tutorial': false,
         if (!entered) 'entered': false,
         if (room != 'basic') 'room': room,
@@ -280,6 +285,7 @@ class AppState {
       focusMusicOn: (j['focusMusic3'] as bool?) ?? true,
       focusSound: (j['focusSound'] as String?) ?? 'music',
       houseCam: (j['houseCam'] as String?) ?? 'room',
+      friendShareTitle: (j['fShareT'] as bool?) ?? false,
       tutorialDone: (j['tutorial'] as bool?) ?? true,
       entered: (j['entered'] as bool?) ?? true,
       room: (j['room'] as String?) ?? 'basic',

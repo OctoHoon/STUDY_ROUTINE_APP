@@ -122,10 +122,10 @@ class _DayClockState extends State<DayClock> {
           child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done, widget.progress)),
         ),
         Positioned(
-          // 좌우 '6' 글자(반지름 0.4r 언저리)와 안 겹치게 폭을 0.74r로(12-22, 영어 '40 min'이 6에 붙음).
-          left: c - r * 0.37,
+          // 6은 띠로 옮겼으니 금색 목표 고리 안쪽(반지름 약 0.5r)을 다 쓴다.
+          left: c - r * 0.45,
           top: c - r * 0.34,
-          width: r * 0.74,
+          width: r * 0.90,
           height: r * 0.68,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FittedBox(
@@ -206,7 +206,8 @@ class _ClockPainter extends CustomPainter {
     for (var hh = 0; hh < 24; hh++) {
       final a = angOf(hh.toDouble());
       final major = hh % 6 == 0, mid3 = hh % 3 == 0;
-      final len = bandW * (major ? 0.55 : (mid3 ? 0.38 : 0.24));
+      // 6시·18시는 띠 안쪽에 '6' 글자가 있어 눈금을 짧게.
+      final len = bandW * (hh % 12 == 6 ? 0.3 : (major ? 0.55 : (mid3 ? 0.38 : 0.24)));
       canvas.drawLine(at(r - 1, a), at(r - len, a), Paint()
         ..color = inkColor.withValues(alpha: major ? 0.9 : (mid3 ? 0.7 : 0.45))
         ..strokeWidth = major ? 3 : (mid3 ? 2 : 1.4)
@@ -238,10 +239,13 @@ class _ClockPainter extends CustomPainter {
             style: TextStyle(
                 fontSize: s.width * (hh % 12 == 0 ? 0.065 : 0.055),
                 color: hh == 12 ? const Color(0xFFF0A020) : (hh == 0 ? const Color(0xFF7A68C4) : const Color(0xFF8A7A6A)),
-                fontWeight: FontWeight.w800)),
+                fontWeight: FontWeight.w800,
+                // 띠 위에 얹히는 6은 기록 색 위에서도 읽히게 흰 테두리.
+                shadows: hh % 12 == 0 ? null : const [Shadow(color: Colors.white, blurRadius: 2), Shadow(color: Colors.white, blurRadius: 4)])),
         textDirection: TextDirection.ltr,
       )..layout();
-      final rr = progress != null ? inner - bandW * 0.85 : inner - bandW * 0.45;
+      // 좌우 6은 바깥 띠(낮·밤 경계) 가운데에 둔다: 가운데 글(시간·목표 %)이 6을 가리지 않게(12-22 사용자).
+      final rr = hh % 12 != 0 ? inner + bandW * 0.36 : (progress != null ? inner - bandW * 0.85 : inner - bandW * 0.45);
       tp.paint(canvas, at(rr, angOf(hh.toDouble())) - Offset(tp.width / 2, tp.height / 2));
     }
 

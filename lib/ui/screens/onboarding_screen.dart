@@ -55,7 +55,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: HouseStage(
                   species: _species,
                   stage: 0,
-                  heightFactor: 0.8,
+                  // 키 작은 폰(SE 등)은 집을 낮게 보여 '시작' 단추가 첫 화면에 들어오게(12-22 점검).
+                  heightFactor: MediaQuery.sizeOf(context).height < 740 ? 0.55 : 0.8,
                   placements: _previewHouse,
                   rooms: const {startRoomId},
                   wall: const {mottoSlotId: freeMottoId},

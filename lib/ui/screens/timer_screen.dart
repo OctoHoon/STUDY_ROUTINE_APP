@@ -267,10 +267,11 @@ class _TimerScreenState extends State<TimerScreen> {
                     backgroundColor: const Color(0xFFFFD24A),
                     foregroundColor: inkColor,
                     side: const BorderSide(color: inkColor, width: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                   ),
                   // 5분이 안 되면 끝낼 수 없다(보상도 기록도 안 남아서, 12-21 사용자). 그 전엔 취소만.
                   onPressed: tooShort ? null : _stop,
-                  child: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text(tr('여기까지'), maxLines: 1, style: TextStyle(fontSize: 16)))),
+                  child: Padding(padding: EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('여기까지'), maxLines: 1, style: TextStyle(fontSize: 16)))),
                 ),
               ),
             ])),

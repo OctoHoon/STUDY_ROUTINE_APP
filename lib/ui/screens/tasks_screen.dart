@@ -41,7 +41,7 @@ class TasksScreen extends StatelessWidget {
         onReorder: (from, to) => c.moveTask(from, to > from ? to - 1 : to),
         header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-            keepWords(tr('카드를 누르면 고치고, 꾹 눌러 끌면 순서를 바꿔요. 왼쪽으로 밀면 지워요.')),
+            keepWords(tr('누르면 고치기 · 꾹 눌러 끌면 순서 바꾸기 · 왼쪽으로 밀면 지우기')),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 10),

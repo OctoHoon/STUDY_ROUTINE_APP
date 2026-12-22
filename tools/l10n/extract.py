@@ -15,7 +15,7 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 HANGUL = re.compile(r'[\uac00-\ud7a3]')
 DATA = ['lib/domain/furniture.dart', 'lib/domain/species.dart', 'lib/domain/house.dart', 'lib/domain/wall.dart',
         'lib/domain/snacks.dart', 'lib/domain/models.dart', 'lib/domain/mood.dart', 'lib/ui/music.dart',
-        'lib/domain/fortunes.dart']
+        'lib/domain/fortunes.dart', 'lib/ui/screens/decorate_screen.dart']
 LIT = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
 
 

@@ -73,7 +73,7 @@ void main() {
       expect(Species.rabbit.progressFor(30), closeTo(0.5, 1e-9));
       expect(Species.rabbit.progressFor(20000), 1);
       expect(Species.octopus.stageFor(110), 0);
-      expect(Species.stageNames.length, 5);
+      expect(Species.cat.names.length, 5);
     });
 
     test('예전 저장본의 슬라임은 문어로 읽는다', () {

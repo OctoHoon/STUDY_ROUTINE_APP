@@ -135,7 +135,11 @@ class _HomeScreenState extends State<HomeScreen> {
     String hmL(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
     final sub = [
       // 단계는 이름 대신 점으로(사용자: '고양이 청소년' 같은 말은 딱딱함).
-      '${species.label} ${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
+      // 이름이 종 이름과 같으면(새싹이 · 새싹이) 종 이름은 빼고 점만.
+      [
+        if ((st.petName ?? '') != species.label && (st.petName ?? '') != species.defaultPetName) species.label,
+        '${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
+      ].join(' '),
       if (st.branch != null) tr('{p0} 갈래', {'p0': st.branch!.branchLabel}),
       if (c.streak > 0) tr('출석 {p0}일째', {'p0': c.streak}),
     ].join(' · ');
@@ -160,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           key: const Key('petNameTap'),
                           onTap: () => _editName(context),
                           child: Text(
-                            st.petName ?? species.label,
+                            st.petName ?? species.defaultPetName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 19, color: inkColor),
@@ -181,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               if (next == null)
-                _GrownCard(key: TutorialKeys.evolve, name: st.petName ?? species.label, eggOpen: c.eggShopOpen)
+                _GrownCard(key: TutorialKeys.evolve, name: st.petName ?? species.defaultPetName, eggOpen: c.eggShopOpen)
               else
               EvolveBar(
                 key: TutorialKeys.evolve,
@@ -383,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (rest > 0)
                 Padding(
                   padding: const EdgeInsets.only(left: 4, top: 2),
-                  child: Text(keepWords(tr('오늘 쉬는 할 일 {p0}개 · 편집에서 시작할 수 있어요', {'p0': rest})),
+                  child: Text(keepWords(tr('오늘 쉬는 할 일 {p0}개', {'p0': rest})),
                       key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                 ),
             ]);
@@ -407,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen> {
               wall: st.wall,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
-              doorPlate: tr('{p0}네 집', {'p0': (st.petName ?? '').trim().isEmpty ? species.label : st.petName!.trim()}),
+              doorPlate: tr('{p0}네 집', {'p0': (st.petName ?? '').trim().isEmpty ? species.defaultPetName : st.petName!.trim()}),
               entrance: !st.entered,
               onEntered: c.markEntered,
               onMottoTap: () => _editGoal(context),

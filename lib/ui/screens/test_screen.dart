@@ -62,14 +62,14 @@ class TestScreen extends StatelessWidget {
           key: const Key('previewEvolve'),
           onPressed: () {
                         final from = c.stage >= sp.lastStage ? sp.lastStage - 1 : c.stage;
-            showEvolveScene(context, species: sp, from: from, to: from + 1, name: st.petName ?? sp.label);
+            showEvolveScene(context, species: sp, from: from, to: from + 1, name: st.petName ?? sp.defaultPetName);
           },
           child: Text(tr('진화 장면 보기')),
         ),
         OutlinedButton(
           key: const Key('previewHatch'),
           onPressed: () {
-                        showEvolveScene(context, species: sp, from: 0, to: 1, name: st.petName ?? sp.label);
+                        showEvolveScene(context, species: sp, from: 0, to: 1, name: st.petName ?? sp.defaultPetName);
           },
           child: Text(tr('알 깨는 장면 보기')),
         ),
@@ -85,7 +85,7 @@ class TestScreen extends StatelessWidget {
         ),
         OutlinedButton(
           key: const Key('previewGraduation'),
-          onPressed: () => showGraduation(context, species: sp, stage: sp.lastStage, name: st.petName ?? sp.label),
+          onPressed: () => showGraduation(context, species: sp, stage: sp.lastStage, name: st.petName ?? sp.defaultPetName),
           child: Text(tr('졸업식 보기')),
         ),
         OutlinedButton(
@@ -97,7 +97,7 @@ class TestScreen extends StatelessWidget {
           key: const Key('previewEvent'),
           onPressed: () => showEventGift(
               context,
-              eventOn(DateTime(2027, 1, 1), birthday: '01-01', petName: st.petName ?? sp.label)!,
+              eventOn(DateTime(2027, 1, 1), birthday: '01-01', petName: st.petName ?? sp.defaultPetName)!,
               300,
               petStageAsset(sp, c.stage)),
           child: Text(tr('생일 축하 보기')),
@@ -135,7 +135,7 @@ class TestScreen extends StatelessWidget {
                 key: Key('pick-${s.name}-$i'),
                 onTap: () async {
                   await c.debugSetPet(s, i);
-                  done(tr('{p0} {p1}(으)로 바꿨어요', {'p0': s.label, 'p1': s.names[i]}));
+                  done(tr('{p0} {p1}로 바꿨어요', {'p0': s.label, 'p1': s.names[i]}));
                 },
                 child: Container(
                   width: 72,

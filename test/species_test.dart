@@ -5,7 +5,7 @@ void main() {
   test('새싹이는 씨앗→새싹→꽃 3단계로 빨리 자란다', () {
     const s = Species.sprout;
     expect(s.lastStage, 2);
-    expect(s.names, ['씨앗', '새싹', '꽃']);
+    expect(s.names, ['1단계', '2단계', '3단계']);
     expect(s.stageFor(29), 0);
     expect(s.stageFor(30), 1);
     expect(s.stageFor(300), 2);

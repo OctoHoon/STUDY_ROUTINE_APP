@@ -23,8 +23,8 @@ class FruitScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Row(children: [
-              Text(tr('열매 글귀'), style: Theme.of(context).textTheme.titleLarge),
-              const Spacer(),
+              Expanded(child: Text(tr('열매 글귀'), style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 8),
               Text(tr('{p0}개', {'p0': log.length}), style: const TextStyle(fontSize: 14, color: _sub)),
             ]),
             const SizedBox(height: 4),

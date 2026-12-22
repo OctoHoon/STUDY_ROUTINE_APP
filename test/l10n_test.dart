@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/l10n/en.dart';
 import 'package:haru_sprout/l10n/tr.dart';
+import 'package:haru_sprout/domain/species.dart';
 
 String _unescape(String s) => s
     .replaceAllMapped(RegExp(r'\\u([0-9A-Fa-f]{4})'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)))
@@ -59,17 +60,25 @@ void main() {
     expect(left, isEmpty);
   });
 
-  test('맥락 붙은 열쇠: 단계 이름·분류', () {
+  test('맥락 붙은 열쇠: 분류·기본 펫 이름', () {
     appLang = AppLang.ko;
-    expect(tr('stage::알'), '알');
+    expect(tr('cat::생활'), '생활');
+    expect(tr('pet::호랑이'), '호랑이');
     appLang = AppLang.en;
-    expect(tr('stage::알'), 'Egg');
-    expect(tr('알'), 'Eggs');
-    for (final n in ['알', '아기', '어린이', '청소년', '어른', '씨앗']) {
-      expect(enDict.containsKey('stage::$n'), isTrue, reason: n);
-    }
+    expect(tr('cat::생활'), 'Life');
+    expect(tr('생활'), 'Living');
     for (final n in ['학습', '운동', '취미', '생활']) {
       expect(enDict.containsKey('cat::$n'), isTrue, reason: n);
+    }
+  });
+
+  test('기본 펫 이름: 종 이름 마지막 낱말, 모든 종에 영어가 있다', () {
+    appLang = AppLang.ko;
+    expect(Species.tiger.defaultPetName, '호랑이');
+    expect(Species.seasons.defaultPetName, '정령');
+    appLang = AppLang.en;
+    for (final s in Species.values) {
+      expect(RegExp('[가-힣]').hasMatch(s.defaultPetName), isFalse, reason: s.name);
     }
   });
 }

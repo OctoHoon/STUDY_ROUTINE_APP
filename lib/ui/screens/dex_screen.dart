@@ -34,14 +34,11 @@ class DexScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Row(children: [
-              Text(tr('캐릭터 도감'), style: Theme.of(context).textTheme.titleLarge),
-              const Spacer(),
+              Expanded(child: Text(tr('캐릭터 도감'), style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 8),
               Text('$found / ${shown.length}', key: const Key('dexCount'),
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8A7A6A))),
             ]),
-            const SizedBox(height: 4),
-            Text(keepWords(tr('키워 본 친구는 가장 많이 자란 모습으로 남아요.')),
-                style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
             const SizedBox(height: 12),
             GridView.count(
               shrinkWrap: true,
@@ -138,15 +135,7 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
                   ),
               ]),
             ),
-          const SizedBox(height: 10),
-          Text(
-            st == null
-                ? tr('아직 만나지 못한 친구예요.')
-                : st >= s.lastStage
-                    ? tr('다 자란 모습까지 모두 봤어요!')
-                    : tr('다음 모습은 더 자라면 볼 수 있어요.'),
-            style: const TextStyle(fontSize: 13),
-          ),
+          const SizedBox(height: 4),
           petRecordsFor(c, s),
         ]),
       ),

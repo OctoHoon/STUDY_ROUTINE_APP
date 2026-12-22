@@ -128,12 +128,10 @@ class HallScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
             Row(children: [
-              Text(tr('명예의 전당'), style: Theme.of(context).textTheme.titleLarge),
-              const Spacer(),
+              Expanded(child: Text(tr('명예의 전당'), style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 8),
               Text(tr('이룬 다짐 {p0}', {'p0': done.length}), style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
             ]),
-            const SizedBox(height: 4),
-            Text(keepWords(tr('이룬 다짐과 그때 함께한 친구가 여기 남아요.')), style: TextStyle(fontSize: 12, color: _sub)),
             const SizedBox(height: 12),
             if ((st.goal ?? '').isNotEmpty)
               GestureDetector(
@@ -288,7 +286,7 @@ Widget petRecordsFor(AppController c, Species s) {
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${e['name'] ?? s.label}  ${_dots(s, stage)}${grad ? tr('  🎓 졸업') : ''}',
+                Text('${e['name'] ?? s.defaultPetName}  ${_dots(s, stage)}${grad ? tr('  🎓 졸업') : ''}',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                 Text(
                   tr('{p0} ~ {p1} · 기록 {p2}', {'p0': dotDate(e['from'] ?? ''), 'p1': e['to'] == null ? tr('지금') : dotDate(e['to']!), 'p2': _hours(c.petEntryMinutes(e))}),

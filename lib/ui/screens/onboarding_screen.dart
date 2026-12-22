@@ -60,7 +60,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   rooms: const {startRoomId},
                   wall: const {mottoSlotId: freeMottoId},
                   motto: _goal.text.trim().isEmpty ? tr('나의 목표') : _goal.text.trim(),
-                  doorPlate: tr('{p0}네 집', {'p0': _name.text.trim().isEmpty ? _species.label : _name.text.trim()}),
+                  doorPlate: tr('{p0}네 집', {'p0': _name.text.trim().isEmpty ? _species.defaultPetName : _name.text.trim()}),
                   showPet: false,
                 ),
               ),
@@ -106,7 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               maxLength: Rules.maxPetNameChars,
               decoration: InputDecoration(
                 labelText: tr('이름 (선택)'),
-                hintText: _species.label,
+                hintText: _species.defaultPetName,
                 border: const OutlineInputBorder(),
               ),
             ),

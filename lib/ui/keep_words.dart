@@ -15,11 +15,14 @@ bool _space(int c) => c == 0x20 || c == 0x0A || c == 0x09;
 /// 열매 글귀처럼 짧은 글을 문장 끝(. ? !)에서 줄을 바꾸고, 긴 문장은 쉼표에서, 그래도 길면 가운데 띄어쓰기에서 나눈다.
 /// 그다음 낱말이 끊기지 않게 [keepWords]를 씌운다.
 String niceLines(String s) {
+  // 영어 등 로마자는 글자가 좁아 한 줄을 더 길게(12-22, 영어 글귀가 서너 낱말씩 끊김).
+  final ko = RegExp('[가-힣]').hasMatch(s);
+  final max = ko ? 16 : 30, comma = ko ? 20 : 36;
   final sentences = s.trim().split(RegExp(r'(?<=[.?!])\s+'));
   final lines = <String>[];
   for (final t in sentences) {
     final i = t.indexOf(', ');
-    if (t.length > 20 && i >= 6 && t.length - i > 6) {
+    if (t.length > comma && i >= 6 && t.length - i > 6) {
       lines
         ..add(t.substring(0, i + 1))
         ..add(t.substring(i + 2));
@@ -27,24 +30,29 @@ String niceLines(String s) {
       lines.add(t);
     }
   }
-  return keepWords([for (final l in lines) ..._balance(l)].join('\n'));
+  return keepWords([for (final l in lines) ..._balance(l, max: max)].join('\n'));
 }
 
 /// 한 줄이 길면 가운데에 가장 가까운 띄어쓰기에서 나눠 두 줄 길이를 비슷하게 맞춘다(한 낱말만 남는 줄 막기).
 List<String> _balance(String l, {int max = 16}) {
   if (l.length <= max) return [l];
   final mid = l.length / 2;
+  // 쉼표·마침표 뒤 띄어쓰기는 조금 멀어도 그곳에서 나눈다("물 주는 마음, / 다 느껴져").
+  double cost(int i) => (i - mid).abs() - (i > 0 && ',.!?…'.contains(l[i - 1]) ? l.length * 0.3 : 0);
   var best = -1;
   for (var i = 0; i < l.length; i++) {
-    if (l[i] == ' ' && (best < 0 || (i - mid).abs() < (best - mid).abs())) best = i;
+    if (l[i] == ' ' && (best < 0 || cost(i) < cost(best))) best = i;
   }
   if (best < 0) return [l];
   return [..._balance(l.substring(0, best), max: max), ..._balance(l.substring(best + 1), max: max)];
 }
 
 /// 말풍선용: 한 줄이 [max]자를 넘으면 가운데 띄어쓰기에서 나눠 줄 길이를 고르게(끝 낱말 하나만 내려가는 것 막기).
-String bubbleLines(String s, {int max = 13}) =>
-    keepWords([for (final l in s.split('\n')) ..._balance(l, max: max)].join('\n'));
+/// 한글이 없는 말(영어 등)은 글자가 좁아 한 줄에 더 많이 넣는다.
+String bubbleLines(String s, {int? max}) {
+  final m = max ?? (RegExp('[가-힣]').hasMatch(s) ? 13 : 24);
+  return keepWords([for (final l in s.split('\n')) ..._balance(l, max: m)].join('\n'));
+}
 
 /// 받침에 맞춰 조사를 붙인다. 예: 구름이 → 구름이가, 콩 → 콩이.
 int? _jong(String w) {

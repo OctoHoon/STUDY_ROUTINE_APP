@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 /// 보상·경제 규칙. 수치는 기획서의 초기값이며 시제품에서 조정한다.
 class Rules {
   /// 이보다 짧은 기록은 보상하지 않는다.
@@ -17,9 +18,10 @@ class Rules {
   static const int pomoBreakMinutes = 5;
 
   /// 글자 수 한도(가장 작은 아이폰 폭 375에서 잘리지 않게 잰 값).
-  static const int maxGoalChars = 20;
-  static const int maxPetNameChars = 8;
-  static const int maxTaskTitleChars = 12;
+  /// 영어 등 로마자는 한글보다 폭이 반쯤이라 더 길게 받는다(12-22, 영어 'Pass my exam this year'가 잘림).
+  static int get maxGoalChars => appLang == AppLang.ko ? 20 : 32;
+  static int get maxPetNameChars => appLang == AppLang.ko ? 8 : 12;
+  static int get maxTaskTitleChars => appLang == AppLang.ko ? 12 : 18;
 
   /// 할 일 목표를 채우면 주는 보너스(씨앗·햇살 같음). 목표 길이의 절반, 10~30.
   /// 12-17: 고정 30이면 아주 작은 목표 여러 개가 유리해서 목표 크기에 맞춤(Claude 제안, 사용자 승인).

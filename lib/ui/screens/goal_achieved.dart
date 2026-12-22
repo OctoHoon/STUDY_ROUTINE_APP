@@ -115,7 +115,7 @@ Future<void> showGraduation(BuildContext context, {required Species species, req
               border: Border.all(color: inkColor, width: 2.5),
             ),
             child: Text(
-              tr('다 자란 {p0}, 새 친구를 데려오기 전까지 집에서 함께 지내요.\n도감에 졸업 사진이 남았어요.\n상점 "알"에서 새 친구를 데려와 키울 수 있어요.', {'p0': name}),
+              tr('도감에 졸업 사진이 남았어요.\n상점 "알"에서 새 친구를 데려와요.'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, height: 1.5, color: inkColor),
             ),

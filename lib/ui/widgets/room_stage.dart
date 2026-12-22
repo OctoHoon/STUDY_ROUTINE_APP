@@ -869,6 +869,7 @@ class _Bubble extends StatelessWidget {
         text,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
+        textWidthBasis: TextWidthBasis.longestLine,
         style: const TextStyle(fontSize: 12, color: inkColor),
       ),
     );

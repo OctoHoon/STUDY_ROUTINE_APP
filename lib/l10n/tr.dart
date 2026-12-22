@@ -7,6 +7,8 @@
 //   {name|은} → 받침 따라 은/는, {name|이} → 이/가, {name|을} → 을/를, {name|로} → 으로/로, {name|과} → 과/와
 //   영어 사전에서는 '{name}'만 쓰면 된다. 영어 복수는 '{n|s}'(n이 1이 아니면 s).
 
+import 'package:flutter/foundation.dart';
+
 import 'en.dart';
 
 /// 앱 언어.
@@ -25,8 +27,16 @@ enum AppLang {
   }
 }
 
-/// 지금 언어. 앱 시작 때와 설정에서 바꿀 때 정한다.
+/// 지금 언어. 앱 시작 때와 설정에서 바꿀 때 정한다(바꿀 땐 [setAppLang]).
 AppLang appLang = AppLang.ko;
+
+/// 언어가 바뀌면 알린다(앱 전체 다시 그리기용).
+final appLangNotifier = ValueNotifier<AppLang>(AppLang.ko);
+
+void setAppLang(AppLang l) {
+  appLang = l;
+  appLangNotifier.value = l;
+}
 
 /// 언어별 사전(한국어 원문 → 번역).
 final Map<AppLang, Map<String, String>> trDicts = {AppLang.en: enDict};

@@ -237,7 +237,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   ),
                   onPressed: () => c.onBreak ? c.resumeActive() : c.pauseActive(),
                   icon: Icon(c.onBreak ? Icons.play_arrow : Icons.pause, size: 18, color: inkColor),
-                  label: Text(c.onBreak ? tr('이어서') : tr('쉬기'), maxLines: 1, style: const TextStyle(color: inkColor)),
+                  label: FittedBox(fit: BoxFit.scaleDown, child: Text(c.onBreak ? tr('이어서') : tr('쉬기'), maxLines: 1, style: const TextStyle(color: inkColor))),
                 ),
               ),
               // 목표보다 일찍 끝났을 때: 끝내면서 오늘 이 할 일을 달성으로(12-20). 끝내기와 같은 줄(사용자 요청).

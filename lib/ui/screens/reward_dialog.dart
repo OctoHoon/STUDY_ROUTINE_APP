@@ -18,7 +18,7 @@ Future<void> showRewardDialog(
         species: species,
         from: r.stageBefore,
         to: r.stageAfter,
-        name: c.state.petName ?? species.label,
+        name: c.state.petName ?? species.defaultPetName,
         note: r.newBranch == null ? null : tr('그동안의 기록을 닮아 "{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel}));
     if (!context.mounted) return;
   }

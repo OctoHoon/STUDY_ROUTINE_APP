@@ -67,7 +67,7 @@ class _EggArrivalSceneState extends State<EggArrivalScene> with SingleTickerProv
 
   void _done() {
     final n = _name.text.trim();
-    Navigator.of(context).pop(n.isEmpty ? widget.species.label : n);
+    Navigator.of(context).pop(n.isEmpty ? widget.species.defaultPetName : n);
   }
 
   @override
@@ -230,7 +230,7 @@ class _NameCard extends StatelessWidget {
             onSubmitted: (_) => onDone(),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             decoration: InputDecoration(
-              hintText: species.label,
+              hintText: species.defaultPetName,
               helperText: tr('나중에 홈에서 이름을 눌러 바꿀 수 있어요'),
               filled: true,
               fillColor: Colors.white,

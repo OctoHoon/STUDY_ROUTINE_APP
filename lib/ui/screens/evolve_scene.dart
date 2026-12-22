@@ -157,9 +157,8 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
       pet = Transform.scale(scale: 0.6 + 0.4 * pop, child: pet);
     }
 
-    final stageName = s.names[widget.to];
     final title = revealed
-        ? (_hatch ? (_seed ? tr('{p0|이} 싹을 틔웠어요!', {'p0': widget.name}) : tr('알에서 {p0|이} 깨어났어요!', {'p0': widget.name})) : tr('{p0|이} {p1|로} 자랐어요!', {'p0': widget.name, 'p1': stageName}))
+        ? (_hatch ? (_seed ? tr('{p0|이} 싹을 틔웠어요!', {'p0': widget.name}) : tr('알에서 {p0|이} 깨어났어요!', {'p0': widget.name})) : tr('{p0|이} {p1}단계로 자랐어요!', {'p0': widget.name, 'p1': widget.to + 1}))
         : ms < _tWarn
             ? tr('어? {p0}의 모습이…!', {'p0': widget.name})
             : (_hatch ? (_seed ? tr('씨앗이 들썩들썩…!') : tr('알이 들썩들썩…!')) : tr('빛이 나고 있어요…!'));

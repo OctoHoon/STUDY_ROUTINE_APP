@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
 import '../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
@@ -22,7 +23,7 @@ import 'widgets/currency.dart';
 import 'widgets/pet_sprite.dart';
 
 /// 앱 이름(12-14 확정). 영문 표기는 Haru Sprout.
-final appTitle = tr('하루새싹');
+String get appTitle => tr('하루새싹');
 
 class HaruApp extends StatelessWidget {
   const HaruApp({super.key, required this.controller});
@@ -30,8 +31,14 @@ class HaruApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // 언어가 바뀌면 시간 고르기·글자 수 같은 기본 부품 글도 따라 바뀌게 앱 전체를 다시 그린다.
+    return ValueListenableBuilder<AppLang>(
+      valueListenable: appLangNotifier,
+      builder: (context, lang, _) => MaterialApp(
       title: appTitle,
+      locale: Locale(lang.name),
+      supportedLocales: const [Locale('ko'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: haruTheme(),
       // 태블릿·컴퓨터처럼 넓은 화면에선 폰 폭(최대 560)으로 가운데에 보여 준다(집·시계가 너무 커지지 않게).
@@ -62,6 +69,7 @@ class HaruApp extends StatelessWidget {
         },
       ),
       ),
+    ),
     );
   }
 }

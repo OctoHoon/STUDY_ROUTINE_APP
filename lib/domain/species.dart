@@ -18,54 +18,29 @@ enum Species {
   witch('흑마녀', '아주 어려움', 3.2, starter: false),
   // 12-15 장기 알(약 1년): 매일 목표를 채워도 1년쯤 걸린다. 큰 단계 사이에 작은 변화 12번.
   turtle('거북이', '장기', 0.8, starter: false, ownThresholds: [480, 9600, 28800, 72000]),
-  seasons('나무 정령', '장기', 1.0, starter: false, ownThresholds: [600, 13000, 26000, 39000, 52000, 64000, 77000, 90000], ownNames: [
-    '도토리 알',
-    '도토리',
-    '벚꽃 아기',
-    '꽃구름',
-    '해바라기',
-    '한여름 나무',
-    '단풍',
-    '겨울 나무',
-    '사계절 정령',
-  ]),
+  seasons('나무 정령', '장기', 1.0, starter: false, ownThresholds: [600, 13000, 26000, 39000, 52000, 64000, 77000, 90000]),
   star('아기별', '장기', 1.0, starter: false, ownThresholds: longThresholds),
   // 12-19 하늘색·흰 잉어가 용이 되는 9단계(사용자가 단계마다 고름). 나무 정령 기준의 1.2배.
-  dragon('진주 용', '장기', 1.2, starter: false, ownThresholds: [720, 15600, 31200, 46800, 62400, 76800, 92400, 108000], ownNames: [
-    '물결 알',
-    '물방울 아기',
-    '물방울 헬멧',
-    '꼬리로 선 잉어',
-    '뛰어오르는 잉어',
-    '용이 되는 잉어',
-    '아기 용',
-    '무지개 용',
-    '용왕',
-  ]),
+  dragon('진주 용', '장기', 1.2, starter: false, ownThresholds: [720, 15600, 31200, 46800, 62400, 76800, 92400, 108000]),
   // 12-20 서당 아이가 선비를 거쳐 임금이 되는 9단계(사용자가 단계 고름, 알·왕 모자는 Claude 추천안).
-  tiger('선비 호랑이', '어려움', 1.9, starter: false, ownThresholds: [60, 400, 1200, 2600, 4500, 7000, 10000, 14000], ownNames: [
-    '찹쌀떡 알',
-    '포대기 아기',
-    '댕기 아기',
-    '서당 아이',
-    '책 든 학동',
-    '유생',
-    '선비',
-    '큰 선비',
-    '호랑이 임금',
-  ]),
+  tiger('선비 호랑이', '어려움', 1.9, starter: false, ownThresholds: [60, 400, 1200, 2600, 4500, 7000, 10000, 14000]),
   // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
-  sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['stage::씨앗', '새싹', '꽃']);
+  sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300]);
 
   const Species(this.koLabel, this.difficulty, this.multiplier,
-      {this.starter = true, this.ownThresholds, this.ownNames});
+      {this.starter = true, this.ownThresholds});
 
   /// 이 종만의 진화 기준(없으면 공통 5단계).
   final List<int>? ownThresholds;
-  final List<String>? ownNames;
 
-  /// 이 종의 단계 이름.
-  List<String> get names => ownNames == null ? [for (final n in stageNames) tr('stage::$n')] : [for (final n in ownNames!) tr(n)];
+  /// 이 종의 단계 표시('1단계'…). 단계마다 이름을 붙이지 않는다(12-22 사용자: '댕기 아기' 같은 이름이 어색).
+  List<String> get names => [for (var i = 0; i <= lastStage; i++) stageLabel(i)];
+
+  /// 단계 번호(0부터)를 '1단계'처럼.
+  static String stageLabel(int stage) => tr('{p0}단계', {'p0': stage + 1});
+
+  /// 이름을 안 지었을 때 펫 이름: 종 이름의 마지막 낱말(선비 호랑이 → 호랑이, 영어는 Tiger).
+  String get defaultPetName => tr('pet::${koLabel.trim().split(' ').last}');
 
   /// 이 종의 마지막(다 자란) 단계 번호.
   int get lastStage => thresholds.length;
@@ -87,7 +62,6 @@ enum Species {
   /// 기록 1시간 / 10시간 / 50시간 / 200시간. 알은 첫날 바로 깬다.
   // 12-17: 청소년→어른이 너무 길어(변화 없이 7주) 12000 → 7500.
   static const List<int> baseThresholds = [60, 600, 3000, 7500];
-  static const List<String> stageNames = ['알', '아기', '어린이', '청소년', '어른'];
 
   /// 장기 알 진화 기준. 하루 약 230 햇살(목표 2시간 안팎)이면 어른까지 약 1년.
   static const List<int> longThresholds = [600, 12000, 36000, 90000];

@@ -122,12 +122,14 @@ class _DayClockState extends State<DayClock> {
           child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done, widget.progress)),
         ),
         Positioned(
-          left: c - r * 0.48,
+          // 좌우 '6' 글자(반지름 0.4r 언저리)와 안 겹치게 폭을 0.74r로(12-22, 영어 '40 min'이 6에 붙음).
+          left: c - r * 0.37,
           top: c - r * 0.34,
-          width: r * 0.96,
+          width: r * 0.74,
           height: r * 0.68,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(widget.label,
                   key: const Key('clockLabel'),
                   style: TextStyle(fontSize: size * 0.11, color: inkColor, fontWeight: FontWeight.w800, height: 1.1, shadows: _halo)),

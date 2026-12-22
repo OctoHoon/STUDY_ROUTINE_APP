@@ -194,7 +194,7 @@ class AppController extends ChangeNotifier {
     state
       ..goal = goal.trim()
       ..species = species
-      ..petName = petName.trim().isEmpty ? species.label : petName.trim()
+      ..petName = petName.trim().isEmpty ? species.defaultPetName : petName.trim()
       ..tutorialDone = false
       ..entered = false
       ..petSince = todayKey
@@ -239,7 +239,7 @@ class AppController extends ChangeNotifier {
     if (state.petLog.isEmpty) {
       state.petLog.add({
         'sp': state.species!.name,
-        'name': state.petName ?? state.species!.label,
+        'name': state.petName ?? state.species!.defaultPetName,
         'from': state.petSince ?? firstDay(),
       });
     }
@@ -1463,7 +1463,7 @@ class AppController extends ChangeNotifier {
       ..species = s
       ..sunshine = (back?['sun'] as int?) ?? 0
       ..branch = back?['branch'] == null ? null : TaskCategory.fromName(back!['branch'] as String)
-      ..petName = (back?['name'] as String?) ?? s.label
+      ..petName = (back?['name'] as String?) ?? s.defaultPetName
       ..petSince = (back?['since'] as String?) ?? todayKey;
     state.petLog.add({'sp': s.name, 'name': state.petName!, 'from': todayKey});
     await _commit();
@@ -1661,7 +1661,7 @@ class AppController extends ChangeNotifier {
     final t = a == null ? null : taskById(a.taskId);
     final name = (state.petName ?? '').trim();
     return HouseCard(
-      name: name.isEmpty ? sp.label : name,
+      name: name.isEmpty ? sp.defaultPetName : name,
       species: sp,
       stage: stage,
       motto: share ? state.goal : null,
@@ -1704,7 +1704,7 @@ class AppController extends ChangeNotifier {
 
   /// 앱 언어를 정한다. 저장한 것이 없으면 기기 언어.
   void applyLang() {
-    appLang = AppLang.fromCode(state.lang) ?? (deviceLang == null ? AppLang.ko : langForDevice(deviceLang!()));
+    setAppLang(AppLang.fromCode(state.lang) ?? (deviceLang == null ? AppLang.ko : langForDevice(deviceLang!())));
   }
 
   /// 설정에서 언어 바꾸기. null이면 기기 언어를 따른다.

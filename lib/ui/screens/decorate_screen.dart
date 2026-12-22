@@ -306,11 +306,6 @@ class _DecorateScreenState extends State<DecorateScreen> {
   Widget _roomList() {
     final next = houseNextRoom(c.state.rooms);
     return ListView(padding: const EdgeInsets.all(10), children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(keepWords(tr('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓을 수 있어요.')),
-            style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-      ),
       for (final id in [startRoomId, ...houseBuildOrder])
         if (houseRoomById(id) case final r)
           Card(
@@ -399,7 +394,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               onTileTap: _tapCell,
               onItemDragStart: _dragStart,
               onItemDrag: _dragTo,
-              onRoomTap: _buyRoom,
+              onRoomTap: _tab == ShopTab.rooms ? _buyRoom : null,
               wideView: _tab == ShopTab.rooms,
               roomPrice: (id) => houseRoomById(id).price,
               roomThemes: st.roomThemes,
@@ -434,9 +429,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       child: Text(switch (_tab) {
                         ShopTab.rooms => tr('점선 자리를 눌러도 방을 붙일 수 있어요'),
                         ShopTab.theme => tr('방을 먼저 고르고 벽지·바닥을 골라요'),
-                        ShopTab.snack => tr('간식을 누르면 바로 먹여 줘요'),
-                        ShopTab.egg => tr('집을 손가락으로 끌어 둘러볼 수 있어요'),
-                        _ => tr('가구를 끌어서 옮겨요. 아래에서 고르면 집에 놓여요'),
+                        ShopTab.snack || ShopTab.egg => '',
+                        _ => tr('가구를 끌어서 옮겨요'),
                       },
                           style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
                   : Padding(
@@ -543,8 +537,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final left = c.snacksLeftToday;
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
-          (left > 0 ? tr('오늘 간식 {p0}번 더 줄 수 있어요. {p1}', {'p0': left, 'p1': c.grownUp ? tr('먹으면 기분이 좋아져요.') : tr('먹으면 햇살이 쌓여요.')}) : tr('오늘 간식은 다 먹었어요. 내일 또 줘요!')) +
-              (c.freeSnackReady ? tr(' 새싹 비스킷은 하루 한 번 공짜예요.') : ''),
+          left > 0 ? tr('오늘 간식 {p0}번 더 줄 수 있어요', {'p0': left}) : tr('오늘 간식은 다 먹었어요. 내일 또 줘요!'),
           key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),
       GridView.count(
@@ -609,15 +602,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
     // 장기 알은 그림을 다시 정할 때까지 상점에서 숨긴다(12-15 사용자: 그림이 맘에 안 듦).
     final list = [Species.sprout, ...Species.values.where((s) => s != Species.sprout && s.inShop)];
     return ListView(padding: const EdgeInsets.all(10), children: [
-      Text(
-          keepWords(open
-              ? tr('새 알을 사면 바로 그 알을 키워요. 지금 펫은 쉬러 가고, 다시 데려오면 자란 만큼 그대로예요.')
-              : tr('새싹이가 꽃을 피우면 새 알을 살 수 있어요.')),
-          key: const Key('eggNote'),
-          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-      Text(keepWords(tr('"어른까지" 기간은 오늘 할 일 목표를 매일 다 채울 때 기준이에요.')),
-          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-      const SizedBox(height: 8),
+      if (!open)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(keepWords(tr('새싹이가 꽃을 피우면 새 알을 살 수 있어요.')),
+              key: const Key('eggNote'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+        ),
       GridView.count(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -721,13 +711,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
       // 풍선 배달 장면 → 이름 짓기
       final name = await showEggArrival(context, species: sp, leaving: leaving);
       if (name != null) await c.renamePet(name);
-      _snack(tr('{p0|이} 집에 왔어요! 기록하면 곧 깨어나요.', {'p0': name ?? sp.label}));
+      _snack(tr('{p0|이} 집에 왔어요! 기록하면 곧 깨어나요.', {'p0': name ?? sp.defaultPetName}));
       widget.onGoHome?.call();
     }
   }
 
   Future<void> _switchPet(Species sp) async {
-    final back = (c.state.parked[sp.name]?['name'] as String?) ?? sp.label;
+    final back = (c.state.parked[sp.name]?['name'] as String?) ?? sp.defaultPetName;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -756,11 +746,6 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-          child: Text(keepWords(tr('방을 고르고 벽지·바닥을 따로 발라요. 한 번 사면 다른 방에도 바를 수 있어요.')),
-              style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-        ),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final r in open)
             ChoiceChip(
@@ -787,11 +772,6 @@ class _DecorateScreenState extends State<DecorateScreen> {
           for (final t in roomThemes) _themeCard(t)
         else
           for (final sk in _skinMode == 2 ? houseFloors : houseWallpapers) _skinCard(sk),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-          child: Text(keepWords(tr('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.')),
-              style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-        ),
       ],
     );
   }
@@ -956,8 +936,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final w = _wallSel == null ? null : wallItemById(_wallSel!);
     if (w == null) {
       return Center(
-          child: Text(keepWords(tr('장식을 골라 초록 칸을 눌러 걸고, 걸린 장식은 끌어서 옮겨요')),
-              style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))));
+          child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요')),
+                  textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
     return Padding(

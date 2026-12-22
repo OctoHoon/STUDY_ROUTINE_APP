@@ -60,9 +60,6 @@ class _RecordsScreenState extends State<RecordsScreen> {
         ]),
         Text(tr('도장 {p0}개 · {p1}{p2}', {'p0': stampCount, 'p1': _hm(monthMinutes), 'p2': c.vacationsUsedInMonth(month) > 0 ? tr(' · 휴가 {p0}일', {'p0': c.vacationsUsedInMonth(month)}) : ''}),
             textAlign: TextAlign.center, style: t.bodyMedium),
-        const SizedBox(height: 2),
-        Text(keepWords(tr('날짜를 누르면 그날 기록과 한 줄 일기를 볼 수 있어요')),
-            textAlign: TextAlign.center, style: t.bodySmall),
         const SizedBox(height: 10),
         Row(children: [
           for (final (i, w) in [tr('일'), tr('월'), tr('화'), tr('수'), tr('목'), tr('금'), tr('토')].indexed)

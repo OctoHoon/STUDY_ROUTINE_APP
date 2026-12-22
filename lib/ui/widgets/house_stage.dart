@@ -675,17 +675,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   }
 
   /// 말풍선 폭 어림(짧은 말은 좁다). 꼬리가 몸통 밖으로 나가지 않게 쓴다.
-  double _bubbleWidth(String text) {
-    var best = 0.0;
-    for (final line in bubbleLines(text).replaceAll('\u2060', '').split('\n')) {
-      var w = 24.0;
-      for (final c in line.runes) {
-        w += c > 0x7f ? 11.5 : 6.5;
-      }
-      if (w > best) best = w;
-    }
-    return best.clamp(40.0, 176.0);
-  }
+  double _bubbleWidth(String text) => _Bubble.widthFor(text);
 
   double _bubbleLeft(String text, double petX, double vw) =>
       (petX - 16).clamp(4.0, math.max(4.0, vw - _bubbleWidth(text) - 4));
@@ -2052,6 +2042,9 @@ class _MottoFrame extends StatelessWidget {
   const _MottoFrame({required this.asset, required this.text});
   final String asset, text;
 
+  /// 한글 한 자 = 1, 로마자·숫자 = 0.6으로 센 길이(글자 크기 고르기용).
+  double get _w => text.runes.fold(0.0, (a, r) => a + (r >= 0xAC00 && r <= 0xD7A3 ? 1 : 0.6));
+
   @override
   Widget build(BuildContext context) {
     return Stack(fit: StackFit.expand, children: [
@@ -2066,7 +2059,7 @@ class _MottoFrame extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             // 짧으면 크게, 길면(최대 20자) 두 줄에 들어가게 조금 작게.
-            style: TextStyle(fontSize: text.length <= 10 ? 12.5 : (text.length <= 14 ? 11 : 9), height: 1.2, color: Color(0xFF4A2A10), fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: _w <= 10 ? 12.5 : (_w <= 14 ? 11 : 9), height: 1.2, color: Color(0xFF4A2A10), fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -2083,13 +2076,27 @@ class _Bubble extends StatelessWidget {
 
   static const _fill = Color(0xFFFFFBEF);
   static const _line = Color(0xFF5A3A2A);
+  static const _style = TextStyle(fontSize: 11.5, height: 1.25, color: _line, fontWeight: FontWeight.w600);
+  static const _maxText = 156.0; // 안쪽 글자 폭 최대(테두리·여백 빼고)
+  static final _widths = <String, double>{};
+
+  /// 실제 글자를 재서 말풍선 바깥 폭을 구한다(꼬리 위치·화면 안쪽 맞추기에 씀).
+  static double widthFor(String text) => _widths.putIfAbsent(text, () {
+        final tp = TextPainter(
+          text: TextSpan(text: bubbleLines(text), style: _style),
+          textDirection: TextDirection.ltr,
+          maxLines: 2,
+          textWidthBasis: TextWidthBasis.longestLine,
+        )..layout(maxWidth: _maxText);
+        return tp.width.ceilToDouble() + 24; // 여백 10+10, 테두리 2+2
+      });
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
-          constraints: const BoxConstraints(maxWidth: 176),
+          constraints: const BoxConstraints(maxWidth: _maxText + 24),
           padding: const EdgeInsets.fromLTRB(10, 5, 10, 6),
           decoration: BoxDecoration(
             color: _fill,
@@ -2097,10 +2104,12 @@ class _Bubble extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             boxShadow: const [BoxShadow(color: Color(0x33000000), offset: Offset(0, 2), blurRadius: 0)],
           ),
+          // 줄이 바뀌어도 가장 긴 줄만큼만 넓게(기본값은 최대 폭을 다 차지해 말풍선이 쓸데없이 커짐).
           child: Text(bubbleLines(text),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, height: 1.25, color: _line, fontWeight: FontWeight.w600)),
+              textWidthBasis: TextWidthBasis.longestLine,
+              style: _style),
         ),
         Transform.translate(
           offset: Offset(tailX - 7, -2),

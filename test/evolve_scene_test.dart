@@ -23,7 +23,7 @@ void main() {
     expect(find.text('빛이 나고 있어요…!'), findsOneWidget);
     await t.tap(find.byKey(const Key('evolveTitle'))); // 건너뛰기
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('구름이가 청소년으로 자랐어요!'), findsOneWidget);
+    expect(find.text('구름이가 4단계로 자랐어요!'), findsOneWidget);
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.byKey(const Key('evolveOk')));
     await t.pump();

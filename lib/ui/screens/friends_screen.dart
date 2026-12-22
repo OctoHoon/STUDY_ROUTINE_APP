@@ -101,14 +101,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
             key: const Key('friendRemove'),
             leading: const Icon(Icons.person_remove_outlined),
             title: const Text('친구 끊기'),
-            subtitle: const Text('서로 친구 목록에서 빠져요. 다시 코드로 맺을 수 있어요.'),
+            subtitle: Text(keepWords('서로 친구 목록에서 빠져요. 다시 코드로 맺을 수 있어요.')),
             onTap: () => Navigator.pop(ctx, 'remove'),
           ),
           ListTile(
             key: const Key('friendBlock'),
             leading: const Icon(Icons.block, color: HaruColors.stamp),
             title: const Text('차단하기'),
-            subtitle: const Text('친구가 끊기고, 이 사람은 다시 요청할 수 없어요. 상대에겐 알리지 않아요.'),
+            subtitle: Text(keepWords('친구가 끊기고, 이 사람은 다시 요청할 수 없어요. 상대에겐 알리지 않아요.')),
             onTap: () => Navigator.pop(ctx, 'block'),
           ),
         ]),
@@ -221,7 +221,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 ]),
               ),
           ],
-          _Head('친구 ${friends.length}'),
+          _Head(friends.isEmpty ? '친구' : '친구 ${friends.length}명'),
           if (friends.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),

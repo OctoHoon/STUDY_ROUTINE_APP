@@ -23,7 +23,7 @@ class CurrencyChip extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(icon, width: 18, height: 18, filterQuality: FilterQuality.none),
           const SizedBox(width: 4),
-          Text('$prefix$value', style: const TextStyle(fontSize: 13, color: inkColor)),
+          Text('$prefix${commas(value)}', style: const TextStyle(fontSize: 13, color: inkColor)),
         ]),
       ),
     );
@@ -36,3 +36,14 @@ const playIcon = 'assets/ui/play.png';
 
 /// 도트 그림과 맞춘 진한 선 색.
 const inkColor = Color(0xFF2B2233);
+
+/// 1234 → '1,234'.
+String commas(int v) {
+  final s = v.abs().toString();
+  final b = StringBuffer(v < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}

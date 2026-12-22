@@ -38,7 +38,7 @@ List<TutorialStep> tutorialSteps(String petName) => [
       TutorialStep('안녕! 나는 ${withYa(petName.trim())}.\n오늘부터 이 집에서 너랑 같이 자랄 거야.', target: TutorialKeys.room),
       TutorialStep('할 일을 누르면 시간 기록이 시작돼.\n\'편집\'에서 내 할 일로 바꿀 수 있어!', target: TutorialKeys.tasks),
       TutorialStep('기록한 시간은 하루 시계에 색칠돼. 금색 고리가 다 차면 목표 달성!\n시계를 누르면 오늘 기록을 고치거나 더할 수 있어.', target: TutorialKeys.clock),
-      TutorialStep('1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!', target: TutorialKeys.evolve),
+      TutorialStep('5분 넘게 기록하면 1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!', target: TutorialKeys.evolve),
       TutorialStep('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!', target: TutorialKeys.close),
       TutorialStep('여기를 누르거나 아래를 옆으로 밀면\n달력과 지난 기록을 볼 수 있어.', target: TutorialKeys.pager),
       TutorialStep('씨앗으로 가구와 간식을 살 수 있어.\n내가 꽃을 피우면 새 알도 팔아!',

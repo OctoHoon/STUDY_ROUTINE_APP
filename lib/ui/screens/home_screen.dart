@@ -205,7 +205,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: LayoutBuilder(builder: (context, box) {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
-              final clockSize = math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.36 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
+              // 밤에 펫이 고리 아래로 내려오는 만큼 시계를 조금 줄여, 시작 단추가 첫 화면에 남게 한다(12-22 점검).
+              final clockSize = (1 - 0.15 * petDropAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.36 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
               // 다음 할 일 바로 시작(할 일 칩이 화면 아래로 밀려 있어도 첫 화면에서 시작할 수 있게, 12-20 점검).

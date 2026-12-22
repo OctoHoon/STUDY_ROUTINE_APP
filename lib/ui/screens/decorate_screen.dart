@@ -280,7 +280,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('${r.name} 붙이기'),
-        content: Text(keepWords(c.state.seeds >= r.price ? '씨앗 ${r.price}개로 집 옆에 ${eulReul(r.name)} 새로 지을까요?\n지금 가진 씨앗 ${c.state.seeds}개' : _priceLine(r.price, c.state.seeds))),
+        content: Text(keepWords(c.state.seeds >= r.price ? '씨앗 ${commas(r.price)}개로 집 옆에 ${eulReul(r.name)} 새로 지을까요?\n지금 가진 씨앗 ${commas(c.state.seeds)}개' : _priceLine(r.price, c.state.seeds))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
           FilledButton(
@@ -323,7 +323,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   : r.soon
                       ? '곧 지을 수 있어요'
                       : r.id == next?.id
-                          ? '씨앗 ${r.price}'
+                          ? '씨앗 ${commas(r.price)}'
                           : '앞의 방을 먼저 지어요'),
               trailing: r.id == next?.id && !r.soon
                   ? FilledButton(onPressed: () => _buyRoom(r.id), child: const Text('짓기'))
@@ -590,7 +590,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   Text(c.freeSnackReady ? '무료' : '내일 또', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3E8E46)))
                 else ...[
                   Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                  Text(' ${s.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  Text(' ${commas(s.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ],
                 const SizedBox(width: 6),
                 Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
@@ -675,7 +675,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
                 const SizedBox(width: 3),
-                Text('${sp.eggPrice}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                Text('${commas(sp.eggPrice)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ]),
           ]),
         ),
@@ -699,7 +699,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 8),
-          Text(keepWords(c.state.seeds >= sp.eggPrice ? '씨앗 ${sp.eggPrice}개로 살까요?\n${eunNeun(cur)} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개' : _priceLine(sp.eggPrice, c.state.seeds)),
+          Text(keepWords(c.state.seeds >= sp.eggPrice ? '씨앗 ${commas(sp.eggPrice)}개로 살까요?\n${eunNeun(cur)} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${commas(c.state.seeds)}개' : _priceLine(sp.eggPrice, c.state.seeds)),
               textAlign: TextAlign.center),
         ]),
         actions: [
@@ -838,7 +838,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 key: Key('buyTheme-${t.id}'),
                 onPressed: () => _buyTheme(t),
                 icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                label: Text('${t.price}'),
+                label: Text('${commas(t.price)}'),
               ),
           ]),
         ),
@@ -887,7 +887,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 key: Key('buySkin-${sk.ownKey}'),
                 onPressed: () => _buySkin(sk),
                 icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                label: Text('${sk.price}'),
+                label: Text('${commas(sk.price)}'),
               ),
           ]),
         ),
@@ -904,7 +904,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(sk.thumb, width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text(keepWords('씨앗 ${sk.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개')),
+          Text(keepWords('씨앗 ${commas(sk.price)}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${commas(c.state.seeds)}개')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
@@ -932,7 +932,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(houseThemeThumb(t.id), width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text(keepWords('씨앗 ${t.price}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${c.state.seeds}개')),
+          Text(keepWords('씨앗 ${commas(t.price)}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${commas(c.state.seeds)}개')),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
@@ -976,7 +976,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   }
                 }
               : null,
-          child: Text('더 사기 ${w.price}'),
+          child: Text('더 사기 ${commas(w.price)}'),
         ),
         if (hung > 0)
           TextButton(
@@ -1059,7 +1059,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
                         const SizedBox(width: 3),
-                        Text('${w.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        Text('${commas(w.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ]),
                   ]),
                 ),
@@ -1097,7 +1097,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
               const SizedBox(width: 3),
-              Text('${f.price}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              Text('${commas(f.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             ]),
         ]),
       ),
@@ -1204,8 +1204,8 @@ String _goalLabel(int m) {
 
 /// 살 수 있으면 확인 문구, 모자라면 얼마나 더 모아야 하는지(기록 1분 = 씨앗 1개).
 String _priceLine(int price, int seeds) {
-  if (seeds >= price) return '씨앗 $price개로 살까요?\n지금 가진 씨앗 $seeds개';
+  if (seeds >= price) return '씨앗 ${commas(price)}개로 살까요?\n지금 가진 씨앗 ${commas(seeds)}개';
   final need = price - seeds;
   final t = need < 60 ? '$need분' : (need % 60 == 0 ? '${need ~/ 60}시간' : '${need ~/ 60}시간 ${need % 60}분');
-  return '씨앗이 $need개 더 있어야 해요.\n$t쯤 더 기록하면 모여요.';
+  return '씨앗이 ${commas(need)}개 더 있어야 해요.\n$t쯤 더 기록하면 모여요.';
 }

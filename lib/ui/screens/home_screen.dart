@@ -392,7 +392,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 Mood.happy when c.goalMetOn(c.todayKey) => 'cheer',
                 _ => null,
               },
-              sleeping: c.petSleepingNow,
+              // 잠 그림이 없는 단계(알·씨앗)는 밤에도 자지 않는다(서서 Zzz는 어색).
+              sleeping: c.petSleepingNow && hasAnim(species, species.stageFor(st.sunshine), 'sleep'),
+              onWake: c.wakePet,
               skyClock: c.skyNow,
               camMode: st.houseCam,
               onCamMode: c.setHouseCam,

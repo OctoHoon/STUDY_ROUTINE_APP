@@ -1161,5 +1161,17 @@
 "도감에 졸업 사진이 남았어요.\n상점 \"알\"에서 새 친구를 데려와요.": "Their graduation photo is in your album.\nBring home a new friend from \"Eggs\" in the shop.",
 "장식을 고르고 초록 칸을 눌러 걸어요": "Pick one, then tap a green spot to hang it",
 "아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드를 눌러 '이뤘어요!'를 골라요.": "No pledges achieved yet.\nWhen you reach one, tap the card above and choose 'Achieved!'.",
-"{p0} 남음": "{p0} left"
+"{p0} 남음": "{p0} left",
+"하암… 깼다! 조금만 놀자": "*yawn*… I'm up! Let's play a bit",
+"칠판 다짐": "Chalkboard Pledge",
+"코르크 게시판": "Cork Board",
+"눈꽃 액자": "Snowflake Frame",
+"별밤 액자": "Starry Night Frame",
+"연잎 액자": "Lotus Leaf Frame",
+"조개 바다 액자": "Seashell Frame",
+"벚꽃 액자": "Blossom Frame",
+"호랑가시 액자": "Holly Frame",
+"{p0} · 걸려 있어요": "{p0} · On the wall",
+"{p0} · 액자 자리를 눌러 바꿔 걸어요": "{p0} · Tap to hang it",
+"다짐 액자를 {p0|로} 바꿨어요.": "Swapped the pledge frame to {p0}."
 }

@@ -27,14 +27,16 @@ void main() {
     c.state.seeds = 1000;
     expect(await c.buyWall('win_farm'), isTrue);
     expect(c.state.seeds, 500);
-    // 벽 고리는 같은 간격으로 놓인다(12-20). 공부방 벽엔 고리 4개.
+    // 벽 칸마다 고리가 있다(12-22, 빈 벽엔 어디든). 장식 폭만큼 떨어진 자리 셋을 고른다.
     c.state.rooms.add(1);
-    final all = houseWallSlots.where((s) => s.room == 1 && !s.garland).toList();
-    final mine = [all[0], all[1], all[2]];
-    expect(all.length, 4);
-    for (var k = 1; k < all.length; k++) {
-      expect(all[k].cx - all[k - 1].cx, closeTo(all[1].cx - all[0].cx, 0.01));
+    final all = houseWallSlots.where((s) => s.room == 1 && !s.garland && houseCanHang({}, c.state.rooms, 'win_farm', s.id)).toList();
+    final mine = <HouseWallSlot>[];
+    for (final s in all) {
+      if (mine.isEmpty || s.cx - mine.last.cx >= houseWallWidth('win_farm') + 4) mine.add(s);
     }
+    expect(mine.length, greaterThanOrEqualTo(3));
+    // 붙은 칸끼리는 겹쳐서 함께 못 건다.
+    expect(houseCanHang({all[0].id: 'win_farm'}, c.state.rooms, 'win_basic', all[1].id), isFalse);
     await c.hangWall('win_farm', mine[0].id);
     expect(c.wallSlotOf('win_farm'), mine[0].id);
     await c.hangWall('win_farm', mine[1].id);
@@ -85,5 +87,31 @@ void main() {
     for (final w in wallCatalog) {
       expect(w.price, greaterThan(0));
     }
+  });
+
+  test('다짐 액자는 사면 자리 하나에서 바꿔 건다(12-22)', () async {
+    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 7, 9));
+    await c.load();
+    await c.onboard(goal: 'x', species: Species.cat, petName: '');
+    c.state.seeds = 2000;
+    expect(await c.buyWall('motto_snow'), isTrue);
+    expect(await c.setMottoFrame('motto_snow'), isTrue);
+    expect(c.state.wall[mottoSlotId], 'motto_snow');
+    expect(c.state.wall.values.where((v) => wallItemById(v)!.motto).length, 1);
+    expect(await c.setMottoFrame('motto_gold'), isFalse); // 안 산 액자
+  });
+
+  test('밤에 자는 펫을 누르면 30분 깨어 있다(12-22)', () async {
+    var now = DateTime(2026, 12, 7, 23, 30);
+    final c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: 'x', species: Species.cat, petName: '');
+    expect(c.petSleepingNow, isTrue);
+    c.wakePet();
+    expect(c.petSleepingNow, isFalse);
+    now = now.add(const Duration(minutes: 31));
+    expect(c.petSleepingNow, isTrue);
+    now = DateTime(2026, 12, 8, 10);
+    expect(c.petSleepingNow, isFalse);
   });
 }

@@ -156,6 +156,7 @@ class HouseStage extends StatefulWidget {
     this.selected,
     this.onTileTap,
     this.onRoomTap,
+    this.onWake,
     this.roomPrice,
     this.roomThemes = const {},
     this.roomFloors = const {},
@@ -174,10 +175,14 @@ class HouseStage extends StatefulWidget {
     this.onItemDragStart,
     this.onItemDrag,
     this.onWallMove,
+    this.onWallItemTap,
   });
 
   /// 벽 장식을 끌어서 다른 칸으로 옮겼을 때(자리 id → 자리 id).
   final void Function(String from, String to)? onWallMove;
+
+  /// 꾸미기 중 걸린 벽 장식(다짐 액자 빼고)을 눌렀을 때: 그 장식 id.
+  final void Function(String itemId)? onWallItemTap;
 
   /// 꾸미기: 이 칸을 눌러 끌기 시작하면 가구를 끈다(true를 돌려주면 화면 대신 가구가 움직인다).
   final bool Function(int tx, int ty)? onItemDragStart;
@@ -224,6 +229,9 @@ class HouseStage extends StatefulWidget {
   final Set<(int, int)>? blockedTiles;
   final String? selected;
   final void Function(int x, int y)? onTileTap;
+
+  /// 자는 펫을 눌렀을 때(깨우기). 없으면 잠꼬대만.
+  final VoidCallback? onWake;
 
   /// 잠긴 방을 눌렀을 때.
   final void Function(int roomId)? onRoomTap;
@@ -321,6 +329,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   String? _greet;
   int _greetUntil = -1;
   int _sleepTalkUntil = -1;
+  int _wakeTalkUntil = -1;
 
   /// 카메라.
   bool overview = false;
@@ -605,6 +614,21 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   /// 고른 장식이 이 자리에 들어가나(이미 걸린 자리는 떼려고 누를 수 있게 보여 준다).
   /// 같은 장식이 이미 다 걸려 있으면 하나는 옮겨 가니, 그 장식들은 비켜 있다고 본다.
+  /// 걸 수 있는 자리 표시: 칸마다 고리가 있지만 표시는 장식 폭만큼 띄워 겹치지 않게 고른다.
+  List<HouseWallSlot> _pickMarks() {
+    final id = widget.wallPickId;
+    final garland = houseGarlandItems.contains(id);
+    final width = id == null ? houseWallArt : houseWallWidth(id);
+    final out = <HouseWallSlot>[];
+    for (final slot in houseWallSlots) {
+      if (!widget.rooms.contains(slot.room) || slot.id == mottoSlotId || slot.garland != garland) continue;
+      if (!_wallSlotFits(slot.id)) continue;
+      if (!garland && out.isNotEmpty && out.last.room == slot.room && slot.cx - out.last.cx < width + 4) continue;
+      out.add(slot);
+    }
+    return out;
+  }
+
   bool _wallSlotFits(String slot) {
     final id = widget.wallPickId;
     if (id == null) return true;
@@ -848,6 +872,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   String? _bubbleText(_Spot t) {
     if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
     if (t.anim == 'sleep' && !_me.moving) return _frame < _sleepTalkUntil ? tr('으음… 5분만 더…') : 'Zzz…';
+    if (_frame < _wakeTalkUntil) return tr('하암… 깼다! 조금만 놀자');
     if (_frame < _sulkUntil) return tr('흥! 그만 찔러…');
     if (_frame < _petUntil) return tr('헤헤, 좋아!');
     if (_frame < _greetUntil && _greet != null) return _greet;
@@ -863,6 +888,19 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   final _petHitKey = GlobalKey(debugLabel: 'petHit');
 
+  /// 세상 좌표 w에 걸린 벽 장식 id(다짐 액자 포함).
+  String? _wallItemAt(Offset w) {
+    for (final e in widget.wall.entries) {
+      final s = houseWallSlotById(e.key);
+      final item = wallItemById(e.value);
+      if (s == null || item == null || !widget.rooms.contains(s.room)) continue;
+      final hw = (s.garland ? s.span : houseWallWidth(e.value)) / 2;
+      final hgt = s.garland ? houseGarlandH + 4 : (item.id == houseWindowId ? houseWindowSize.height + 4 : houseMottoSize.height);
+      if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + hgt).contains(w)) return e.value;
+    }
+    return null;
+  }
+
   bool _onPetArea(Offset global) {
     final b = _petHitKey.currentContext?.findRenderObject() as RenderBox?;
     if (b == null || !b.attached) return false;
@@ -873,7 +911,13 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   void _onPet() {
     if (widget.interactive && widget.sleeping) {
       SfxPlayer.play(Sfx.tap);
-      setState(() => _sleepTalkUntil = _frame + 25);
+      if (widget.onWake != null) {
+        // 깨면 기지개 말 한마디 하고 침대에서 내려온다.
+        setState(() => _wakeTalkUntil = _frame + 40);
+        widget.onWake!();
+      } else {
+        setState(() => _sleepTalkUntil = _frame + 25);
+      }
       return;
     }
     if (!_canPlay) return;
@@ -1553,7 +1597,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                       key: Key('mottoFrame-${e.key}'),
                       onTap: widget.onMottoTap,
                       child: FittedBox(
-                        child: SizedBox(width: _mottoW, height: _mottoH, child: _MottoFrame(asset: item.asset, text: widget.motto ?? '')),
+                        child: SizedBox(width: _mottoW, height: _mottoH, child: _MottoFrame(asset: item.asset, text: widget.motto ?? '', light: item.id == 'motto_chalk')),
                       ),
                     ),
                   ),
@@ -1606,29 +1650,20 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           for (final l in layers) l.$2,
           // 벽 장식 걸기: 같은 간격의 고리(줄 장식이면 벽 위쪽 줄 자리)를 보여 주고, 걸 수 있는 곳은 초록(누르면 건다).
           if (widget.wallPick && _wallDragFrom == null)
-            for (final slot in houseWallSlots)
-              if (widget.rooms.contains(slot.room) && slot.id != mottoSlotId && slot.garland == houseGarlandItems.contains(widget.wallPickId))
-                if (_wallSlotFits(slot.id))
-                  Positioned(
-                    key: Key('wallSlot-${slot.id}'),
-                    left: slot.cx - (slot.garland ? slot.span / 2 : 24),
-                    top: slot.top + 2,
-                    width: slot.garland ? slot.span : 48,
-                    height: slot.garland ? houseGarlandH - 4 : 48,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => widget.onWallSlotTap?.call(slot.id),
-                      child: CustomPaint(painter: _HookMark(fits: true, wide: slot.garland)),
-                    ),
-                  )
-                else
-                  Positioned(
-                    left: slot.cx - (slot.garland ? slot.span / 2 : 24),
-                    top: slot.top + 2,
-                    width: slot.garland ? slot.span : 48,
-                    height: slot.garland ? houseGarlandH - 4 : 48,
-                    child: const IgnorePointer(child: CustomPaint(painter: _HookMark(fits: false, wide: false))),
+            for (final slot in _pickMarks())
+              if (slot.garland ? slot.span : houseWallWidth(widget.wallPickId ?? '') case final mw)
+                Positioned(
+                  key: Key('wallSlot-${slot.id}'),
+                  left: slot.cx - mw / 2,
+                  top: slot.top + 2,
+                  width: mw,
+                  height: slot.garland ? houseGarlandH - 4 : 48,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => widget.onWallSlotTap?.call(slot.id),
+                    child: CustomPaint(painter: _HookMark(fits: true, wide: slot.garland)),
                   ),
+                ),
           // 벽 장식을 끄는 중: 놓일 자리에 미리 보기(걸 수 있으면 초록, 없으면 빨강 테두리).
           if ((_wallDragFrom, _wallDragTo) case (final from?, final to?))
             if ((houseWallSlotById(to), widget.wall[from]) case (final s?, final id?))
@@ -1676,11 +1711,19 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         height: vh,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: widget.onTileTap == null
+          onTapUp: widget.onTileTap == null && widget.onWallItemTap == null
               ? null
               : (d) {
                   final w = _toWorld(d.localPosition);
-                  widget.onTileTap!(w.dx ~/ houseTile, w.dy ~/ houseTile);
+                  // 벽에 걸린 장식을 누르면 그 장식을 고른다(12-22 사용자: 기본 창문을 눌러도 반응이 없음).
+                  if (widget.onWallItemTap != null && !widget.wallPick) {
+                    final hit = _wallItemAt(w);
+                    if (hit != null) {
+                      widget.onWallItemTap!(hit);
+                      return;
+                    }
+                  }
+                  widget.onTileTap?.call(w.dx ~/ houseTile, w.dy ~/ houseTile);
                 },
           onScaleStart: (d) {
             _itemDragging = false;
@@ -2039,8 +2082,11 @@ const _mottoW = 112.0, _mottoH = 72.0;
 
 /// 벽에 걸린 가훈 액자: 그림 가운데 종이에 목표 글을 쓴다.
 class _MottoFrame extends StatelessWidget {
-  const _MottoFrame({required this.asset, required this.text});
+  const _MottoFrame({required this.asset, required this.text, this.light = false});
   final String asset, text;
+
+  /// 칠판처럼 바탕이 어두우면 글씨를 밝게.
+  final bool light;
 
   /// 한글 한 자 = 1, 로마자·숫자 = 0.6으로 센 길이(글자 크기 고르기용).
   double get _w => text.runes.fold(0.0, (a, r) => a + (r >= 0xAC00 && r <= 0xD7A3 ? 1 : 0.6));
@@ -2059,7 +2105,7 @@ class _MottoFrame extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             // 짧으면 크게, 길면(최대 20자) 두 줄에 들어가게 조금 작게.
-            style: TextStyle(fontSize: _w <= 10 ? 12.5 : (_w <= 14 ? 11 : 9), height: 1.2, color: Color(0xFF4A2A10), fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: _w <= 10 ? 12.5 : (_w <= 14 ? 11 : 9), height: 1.2, color: light ? const Color(0xFFF6F2E4) : const Color(0xFF4A2A10), fontWeight: FontWeight.w700),
           ),
         ),
       ),

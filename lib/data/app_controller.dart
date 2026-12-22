@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../l10n/tr.dart';
 import 'analytics.dart';
 import 'dart:math' as math;
@@ -1071,8 +1072,26 @@ class AppController extends ChangeNotifier {
 
   bool get petSleepingNow {
     final h = skyNow().hour;
-    return isVacationToday || h >= 23 || h < 6;
+    final bedtime = isVacationToday || h >= 23 || h < 6;
+    if (!bedtime) return false;
+    // 자는 펫을 누르면 30분 동안 깨어 있다(12-22 사용자: 밤에 설치하면 바로 자고, 무조건 자는 건 별로).
+    final w = _wokeUntil;
+    return w == null || !skyNow().isBefore(w);
   }
+
+  DateTime? _wokeUntil;
+  Timer? _sleepAgain;
+
+  /// 자는 펫을 깨운다. 30분 뒤 다시 잔다(앱을 다시 켜도 그 시간 안이면 깨어 있음은 이 실행 동안만).
+  void wakePet() {
+    if (!petSleepingNow) return;
+    _wokeUntil = skyNow().add(petWakeSpan);
+    _sleepAgain?.cancel();
+    _sleepAgain = Timer(petWakeSpan + const Duration(seconds: 1), notifyListeners);
+    notifyListeners();
+  }
+
+  static const petWakeSpan = Duration(minutes: 30);
 
   // ---------- 휴가 ----------
   Future<void> giveFeedbackToday() async {
@@ -1387,6 +1406,17 @@ class AppController extends ChangeNotifier {
       state.wall[slot] = id;
     }
     await _commit();
+  }
+
+  /// 거실 다짐 액자 자리의 액자를 바꾼다(액자는 그 자리에 하나뿐). 이미 그 액자면 false.
+  Future<bool> setMottoFrame(String id) async {
+    final w = wallItemById(id);
+    if (w == null || !w.motto || !ownsWall(w)) return false;
+    if (state.wall[mottoSlotId] == id) return false;
+    state.wall.removeWhere((k, v) => v == id);
+    state.wall[mottoSlotId] = id;
+    await _commit();
+    return true;
   }
 
   /// 걸린 장식 하나를 다른 벽 칸으로 옮긴다(끌어서 옮기기).

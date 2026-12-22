@@ -795,9 +795,10 @@ final List<HouseWallSlot> houseWallSlots = () {
   final out = <HouseWallSlot>[];
   for (final r in houseRooms) {
     if (!r.themeable) continue;
-    // 고리: 벽 구간마다 같은 간격(12-20, 들쭉날쭉하지 않게).
-    for (final c in _plainHooks(r)) {
-      out.add(HouseWallSlot('h${r.id}-${c.floor()}', r.id, c * houseTile, r.y * houseTile + 16));
+    // 고리: 벽 칸마다 하나(12-22 사용자: 눈에 보이는 빈 벽엔 다 걸 수 있게). 장식 폭만큼 칸을 차지하고,
+    // 겹치거나 문·벽 끝에 걸리는지는 houseCanHang이 본다. id는 예전 고리('h방-칸 내림')와 같은 꼴이라 저장본이 그대로 맞는다.
+    for (var col = r.left; col <= r.right; col++) {
+      out.add(HouseWallSlot('h${r.id}-$col', r.id, (col + 0.5) * houseTile, r.y * houseTile + 16));
     }
     // 줄 장식: 벽 구간 하나를 꽉 채운다.
     for (final (a, b) in _wallSegments(r)) {

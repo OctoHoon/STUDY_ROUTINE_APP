@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../domain/species.dart';
 import 'currency.dart';
+import 'pet_bounds.dart';
 import 'pet_sprite.dart';
+import 'pixel_beat.dart';
 
 /// 기록 중 타이머: 한 바퀴 = 이 활동의 오늘 목표 시간.
 /// 12-15 사용자 제안: 채우는 대신 목표에서 줄어든다. 가운데 큰 숫자 = 목표까지 남은 시간,
@@ -44,51 +46,124 @@ class FocusClock extends StatelessWidget {
     final shown = Duration(seconds: leftSecs.abs());
     final h = shown.inHours;
     final big = leftSecs > 0 ? fmt(shown) : '+${fmt(shown)}';
-    // 펫은 채워진 끝에 앉아 함께 돈다.
-    final a = -math.pi / 2 + 2 * math.pi * (now % 1);
-    final r = size / 2 - size * 0.075;
-    final pet = size * 0.2;
+    // 펫은 줄어드는 끝을 따라 고리 바깥에 붙어 걷는다(12-22 사용자: 기록 중에도 딱 붙어 돌게).
+    // 홈 하루 시계처럼 그림의 보이는 테두리(pet_bounds)를 써서 위·옆·아래 어디서든 고리에 닿게 한다.
+    final ang = 2 * math.pi * (now % 1); // 0 = 위, 시계 방향
+    final sinA = math.sin(ang), cosA = math.cos(ang);
+    final petSize = size * 0.26;
+    final k = petSize / rigBox;
+    final bb = petClockBounds['${species.name}/s${stage + 1}'] ?? const [24, 30, 72, 88];
+    final bh = (bb[3] - bb[1]) * k;
+    final flip = cosA < 0; // 아래 반쪽은 왼쪽으로 걷는다
+    double extent() {
+      if (bb.length < 40) return sinA.abs() * (bb[2] - bb[0]) * k / 2 + cosA.abs() * bh / 2;
+      var deg = (ang * 180 / math.pi) % 360;
+      if (flip) deg = (360 - deg) % 360;
+      final i = deg ~/ 10, f = deg / 10 - i;
+      return (bb[4 + i % 36] * (1 - f) + bb[4 + (i + 1) % 36] * f) * k;
+    }
+    // 고리 지름은 펫이 위나 아래로 튀어나온 만큼 줄여 전체 높이를 size에 맞춘다.
+    final ext = extent();
+    final over = math.max(0.0, (ext * 2 - 2) * cosA.abs() - 2);
+    final d = size - over;
+    final rr = d / 2 - 2; // 바깥 테두리 선
+    final cx = size / 2;
+    final cy = cosA >= 0 ? size - d / 2 : d / 2;
+    final reach = rr + ext - 2;
+    final vx = cx + reach * sinA, vy = cy - reach * cosA;
+    final midX = ((bb[0] + bb[2]) / 2 - rigBox / 2) * k * (flip ? -1 : 1);
+    final petLeft = vx - midX - petSize / 2;
+    final petTop = vy - (bb[1] + bb[3]) / 2 * k;
     return SizedBox(
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(
+        Positioned(
+          left: cx - d / 2,
+          top: cy - d / 2,
+          width: d,
+          height: d,
           child: CustomPaint(painter: _RingPainter(before: before, now: now, color: color, target: target)),
         ),
-        Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              big,
-              key: const Key('clockLabel'),
-              style: TextStyle(
-                fontSize: size * (h > 0 ? 0.15 : 0.18),
-                height: 1.05,
-                fontWeight: FontWeight.bold,
-                color: reached ? const Color(0xFFB07A00) : inkColor,
-                fontFeatures: const [FontFeature.tabularFigures()],
+        Positioned(
+          left: cx - d / 2,
+          top: cy - d / 2,
+          width: d,
+          height: d,
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                big,
+                key: const Key('clockLabel'),
+                style: TextStyle(
+                  fontSize: d * (h > 0 ? 0.15 : 0.18),
+                  height: 1.05,
+                  fontWeight: FontWeight.bold,
+                  color: reached ? const Color(0xFFB07A00) : inkColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            // 고리 안에 들어가게 두 줄로(한 줄이면 고리 위 펫과 겹침).
-            Text(
-              reached ? tr('목표 달성!\n더 하는 중') : tr('남은 시간\n이번 기록 {p0}', {'p0': fmt(elapsed)}),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: (size * 0.055).clamp(11.0, 14.0),
-                height: 1.3,
-                color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
-                fontWeight: reached ? FontWeight.bold : null,
+              const SizedBox(height: 4),
+              Text(
+                reached ? tr('목표 달성!\n더 하는 중') : tr('남은 시간\n이번 기록 {p0}', {'p0': fmt(elapsed)}),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: (d * 0.055).clamp(11.0, 14.0),
+                  height: 1.3,
+                  color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
+                  fontWeight: reached ? FontWeight.bold : null,
+                ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
         Positioned(
-          left: size / 2 + r * math.cos(a) - pet / 2,
-          top: size / 2 + r * math.sin(a) - pet * 0.8,
-          child: PetSprite(species: species, stage: stage, size: pet),
+          left: petLeft,
+          top: petTop,
+          child: IgnorePointer(child: _WalkingPet(species: species, stage: stage, size: petSize, flip: flip)),
         ),
       ]),
     );
+  }
+}
+
+/// 고리를 따라 걷는 펫(걷기 그림이 있으면 걷고, 알은 흔들).
+class _WalkingPet extends StatefulWidget {
+  const _WalkingPet({required this.species, required this.stage, required this.size, required this.flip});
+  final Species species;
+  final int stage;
+  final double size;
+  final bool flip;
+
+  @override
+  State<_WalkingPet> createState() => _WalkingPetState();
+}
+
+class _WalkingPetState extends State<_WalkingPet> {
+  int _frame = 0;
+  void _beat() {
+    if (mounted) setState(() => _frame++);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PixelBeat.add(_beat);
+  }
+
+  @override
+  void dispose() {
+    PixelBeat.remove(_beat);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.species, st = widget.stage;
+    final anim = st == 0 ? 'wobble' : 'walk_east';
+    final asset = hasAnim(s, st, anim) ? petAnimFrame(s, st, anim, _frame) : petFacingAsset(s, st, 'east');
+    final pet = PixelImage(asset, size: widget.size);
+    return widget.flip ? Transform.flip(flipX: true, child: pet) : pet;
   }
 }
 

@@ -36,11 +36,18 @@ void main() {
     final open = {6};
     expect(houseCanHang({}, open, freeMottoId, mottoSlotId), isTrue);
     final hooks = houseWallSlots.where((s) => s.room == 6 && !s.garland && s.id != mottoSlotId).toList();
-    expect(hooks.length, 2);
+    // 12-22: 칸마다 고리. 다짐 액자와 겹치는 칸은 못 걸고, 양옆 빈 벽엔 건다.
+    final r = houseRoomById(6);
+    expect(hooks.length, r.right - r.left + 1);
     final m = houseWallSlotById(mottoSlotId)!;
-    expect(m.cx - hooks[0].cx, closeTo(hooks[1].cx - m.cx, 0.01));
-    for (final h in hooks) {
-      expect(houseCanHang({mottoSlotId: freeMottoId}, open, 'win_basic', h.id), isTrue);
+    final fits = [for (final h in hooks) if (houseCanHang({mottoSlotId: freeMottoId}, open, 'win_basic', h.id)) h];
+    expect(fits.any((h) => h.cx < m.cx), isTrue);
+    expect(fits.any((h) => h.cx > m.cx), isTrue);
+    for (final h in fits) {
+      expect((h.cx - m.cx).abs(), greaterThanOrEqualTo((houseMottoSize.width + houseWallArt) / 2));
+    }
+    for (final c in houseWindowCols(r)) {
+      expect(houseCanHang({mottoSlotId: freeMottoId}, open, houseWindowId, 'h6-$c'), isTrue);
     }
     // 줄 장식은 고리에 못 걸고, 고리용 장식은 줄 자리에 못 건다.
     final g = houseWallSlots.firstWhere((s) => s.room == 6 && s.garland);

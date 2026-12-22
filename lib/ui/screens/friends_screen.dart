@@ -422,9 +422,16 @@ class FriendHouseScreen extends StatelessWidget {
             activitySeed: k.since?.millisecondsSinceEpoch,
             skyClock: controller.skyNow,
             bubble: busy ? null : tr('놀러 왔구나!'),
+            // 키 큰 폰은 아래 빈칸 대신 집을 크게(12-22 점검: 시계 아래가 비고 집이 작아 보임).
+            heightFactor: 1 + ((MediaQuery.of(context).size.height - 700) / 400).clamp(0.0, 0.35),
           ),
         Container(height: 2, color: inkColor),
-        Container(
+        // 작은 폰에서 아래 글이 잘리지 않게 남은 칸 안에서 스크롤(12-22 점검: SE에서 안내 글 잘림).
+        Expanded(
+            child: Container(
+          color: HaruColors.cream,
+          child: SingleChildScrollView(
+              child: Container(
           width: double.infinity,
           color: HaruColors.cream,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -451,8 +458,8 @@ class FriendHouseScreen extends StatelessWidget {
                   style: const TextStyle(fontSize: 13, color: HaruColors.brown)),
             ]),
           ),
+        ))),
         ),
-        Expanded(child: Container(color: HaruColors.cream)),
       ]),
     );
   }
@@ -491,10 +498,11 @@ class _FriendClock extends StatelessWidget {
     }
     var minutes = today ? card.todayMinutes : 0;
     if (card.busyAt(now) && s != null) minutes += now.difference(s).inMinutes;
-    final w = MediaQuery.of(context).size.width;
+    final sz = MediaQuery.of(context).size;
     return DayClock(
       key: const Key('friendClock'),
-      size: (w * 0.62).clamp(180.0, 260.0),
+      // 키 작은 폰은 시계를 조금 줄여 아래 안내까지 한 화면에.
+      size: (sz.width * 0.62).clamp(180.0, 260.0) * (sz.height < 740 ? 0.85 : 1.0),
       parts: parts,
       nowHour: hourNowOf(now),
       progress: today ? card.goal : 0,

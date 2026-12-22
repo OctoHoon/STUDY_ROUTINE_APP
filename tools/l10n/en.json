@@ -1210,5 +1210,6 @@
 "어울리는 가구": "Goes well with",
 "장식을 고르고 초록 칸을 눌러 걸어요. 걸린 장식을 눌러도 골라져요": "Pick a decoration and tap a green spot to hang it. You can also tap one on the wall",
 "키우기 {p0} · 어른까지 {p1}": "{p0} · Adult in {p1}",
-"씨앗 {p0}개로 살까요?\n{p1|은} 쉬러 가요. 언제든 다시 데려올 수 있어요.": "Buy for {p0} seeds?\n{p1} will rest. You can bring them back anytime."
+"씨앗 {p0}개로 살까요?\n{p1|은} 쉬러 가요. 언제든 다시 데려올 수 있어요.": "Buy for {p0} seeds?\n{p1} will rest. You can bring them back anytime.",
+"{p0}/{p1}개 걸림": "{p0}/{p1} hung"
 }

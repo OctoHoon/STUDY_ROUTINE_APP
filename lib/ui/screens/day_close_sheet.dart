@@ -139,7 +139,11 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
           const SizedBox(height: 4),
           FilledButton.icon(
             key: const Key('stampButton'),
-            style: FilledButton.styleFrom(backgroundColor: stampInk, padding: const EdgeInsets.symmetric(vertical: 14)),
+            // 빨간 도장색은 도장을 찍을 때만. 일기만 저장할 땐 평범한 노란 단추(12-22 점검: 빨간 '일기 저장'이 경고처럼 보임).
+            style: canStamp
+                ? FilledButton.styleFrom(backgroundColor: stampInk, padding: const EdgeInsets.symmetric(vertical: 14))
+                : FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFC533), foregroundColor: inkColor, padding: const EdgeInsets.symmetric(vertical: 14)),
             onPressed: () async {
               final nav = Navigator.of(context);
               final r = await c.closeDay(note: _note.text);

@@ -887,7 +887,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       return Center(
           child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요. 걸린 장식을 눌러도 골라져요')),
+              child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요')),
                   textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
@@ -914,8 +914,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(children: [
         Expanded(
-          child: Text(tr('{p0} {p1}/{p2}개 걸림', {'p0': w.name, 'p1': hung, 'p2': n}),
-              key: const Key('wallCount'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+          // 이름과 개수를 두 줄로(12-22 점검: 한 줄이면 단추 셋 옆에서 잘림).
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(tr('{p0}/{p1}개 걸림', {'p0': hung, 'p1': n}),
+                key: const Key('wallCount'), maxLines: 1, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          ]),
         ),
         TextButton(
           key: const Key('wallBuyMore'),

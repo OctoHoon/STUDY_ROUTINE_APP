@@ -91,6 +91,7 @@ const Map<String, String> enDict = {
   '{p0} 하나 더! 다른 벽에도 걸어 보세요.': 'Another {p0}! Try hanging it on another wall.',
   '{p0}, 집에 놓아 주면 같이 할래!': 'Put a {p0} in the house and I\'ll join in!',
   '{p0}, 친구를 끊을까요?': 'Unfriend {p0}?',
+  '{p0}/{p1}개 걸림': '{p0}/{p1} hung',
   '{p0}{p1} · {p2} / {p3}분{p4}': '{p0}{p1} · {p2} / {p3} min{p4}',
   '{p0}개': '{p0}',
   '{p0}개 · 벽에 {p1}': '{p0} owned · {p1} on walls',

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
@@ -14,6 +15,7 @@ import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
 import '../../domain/house.dart';
 import '../widgets/house_stage.dart';
+import '../widgets/house_sizes.dart';
 
 /// 방 꾸미기: 위에는 칸이 보이는 방, 아래에는 상점·내 가구.
 /// 가구를 고르고 방의 칸을 누르면 그 칸에 놓인다(이미 놓인 가구면 옮겨진다).
@@ -211,9 +213,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
         if (!q.item.flat)
           for (final t in q.tiles) ...[t, (t.$1, t.$2 + 1)],
     };
+    // 키 큰 그림(트리·병풍 등)은 위로 솟은 만큼도 다른 가구와 겹치지 않게 본다(12-22 점검: 트리가 책상을 가림).
+    final (aw, ah) = houseFurnitureSizes[id] ?? (24, 24);
+    final up = ((ah * (houseArtTweak[id] ?? 1.0)) / houseTile).ceil();
     bool roomy(HousePlacement p) => !p.tiles.any((t) => [
           for (var dx = -1; dx <= 1; dx++)
-            for (var dy = -1; dy <= 1; dy++) (t.$1 + dx, t.$2 + dy),
+            for (var dy = -math.max(1, up); dy <= 1; dy++) (t.$1 + dx, t.$2 + dy),
         ].any(solid.contains));
     for (final loose in [false, true]) {
       for (final (x, y) in tiles) {
@@ -701,14 +706,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           PetSprite(species: sp, stage: 0, size: 112),
           const SizedBox(height: 8),
-          Text(keepWords(tr('키우기 {p0} · 다 자라기까지 기록 약 {p1}시간', {'p0': sp.difficultyLabel, 'p1': sp.hoursToAdult})),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          Text(keepWords(tr('하루 목표 {p0}을 매일 채우면 {p1} 만에 다 자라요', {'p0': _goalLabel(c.todayGoalMinutes), 'p1': c.growTimeLabel(sp)})),
+          // 12-22 점검: 설명은 한 줄로(사용자: 불필요한 설명이 많다).
+          Text(tr('키우기 {p0} · 어른까지 {p1}', {'p0': sp.difficultyLabel, 'p1': c.growTimeLabel(sp)}),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 8),
-          Text(keepWords(c.state.seeds >= sp.eggPrice ? tr('씨앗 {p0}개로 살까요?\n{p1|은} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 {p2}개', {'p0': commas(sp.eggPrice), 'p1': cur, 'p2': commas(c.state.seeds)}) : _priceLine(sp.eggPrice, c.state.seeds)),
+          Text(keepWords(c.state.seeds >= sp.eggPrice ? tr('씨앗 {p0}개로 살까요?\n{p1|은} 쉬러 가요. 언제든 다시 데려올 수 있어요.', {'p0': commas(sp.eggPrice), 'p1': cur}) : _priceLine(sp.eggPrice, c.state.seeds)),
               textAlign: TextAlign.center),
         ]),
         actions: [
@@ -1150,11 +1153,6 @@ class _SubTab extends StatelessWidget {
       ),
     );
   }
-}
-
-String _goalLabel(int m) {
-  if (m < 60) return tr('{p0}분', {'p0': m});
-  return m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60});
 }
 
 (int, int) _themeFocus(HouseRoom r) => (r.x + r.w ~/ 2, r.y + r.h ~/ 2 - 1);

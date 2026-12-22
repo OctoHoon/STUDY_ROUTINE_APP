@@ -8,7 +8,6 @@ import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/mood.dart';
 import '../../domain/chatter.dart';
-import '../../domain/branch.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../widgets/currency.dart';
@@ -140,7 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
         if ((st.petName ?? '') != species.label && (st.petName ?? '') != species.defaultPetName) species.label,
         '${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
       ].join(' '),
-      if (st.branch != null) tr('{p0} 갈래', {'p0': st.branch!.branchLabel}),
       if (c.streak > 0) tr('출석 {p0}일째', {'p0': c.streak}),
     ].join(' · ');
 

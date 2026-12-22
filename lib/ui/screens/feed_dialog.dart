@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
-import '../../domain/branch.dart';
 import '../../domain/species.dart';
 import '../sfx.dart';
 import 'evolve_scene.dart';
@@ -37,7 +36,7 @@ Future<void> showFeedDialog(BuildContext context, AppController c, FeedResult r)
         from: r.stageBefore,
         to: r.stageAfter,
         name: c.state.petName ?? sp.defaultPetName,
-        note: r.newBranch == null ? null : tr('그동안의 기록을 닮아 "{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel}));
+      );
   }
 }
 
@@ -132,10 +131,6 @@ class _FeedDialogState extends State<_FeedDialog> {
           duration: const Duration(milliseconds: 250),
           child: Column(children: [
             if (!widget.c.grownUp) CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: tr('받은 햇살')),
-            if (r.newBranch != null) ...[
-              const SizedBox(height: 6),
-              Text(keepWords(tr('"{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel})), textAlign: TextAlign.center),
-            ],
             const SizedBox(height: 4),
             Text(r.snack.free ? tr('무료 간식은 내일 또 받을 수 있어요') : tr('오늘 간식 {p0}번 남았어요', {'p0': widget.c.snacksLeftToday}),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),

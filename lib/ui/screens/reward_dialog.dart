@@ -2,7 +2,6 @@ import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
-import '../../domain/branch.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
 import '../sfx.dart';
@@ -19,7 +18,7 @@ Future<void> showRewardDialog(
         from: r.stageBefore,
         to: r.stageAfter,
         name: c.state.petName ?? species.defaultPetName,
-        note: r.newBranch == null ? null : tr('그동안의 기록을 닮아 "{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel}));
+      );
     if (!context.mounted) return;
   }
   final lines = <String>[
@@ -34,7 +33,6 @@ Future<void> showRewardDialog(
     if (r.perfectDaySeeds > 0) tr('오늘 할 일 모두 달성! 완벽한 하루 씨앗 {p0}{p1}', {'p0': r.perfectDaySeeds, 'p1': c.grownUp ? '' : tr(' · 햇살 {p0}', {'p0': r.perfectDaySunshine})}),
     if (r.attendanceSeeds > 0) tr('출석 도장 씨앗 {p0}', {'p0': r.attendanceSeeds}),
     if (r.streakSeeds > 0) tr('7일 연속 출석 씨앗 {p0}', {'p0': r.streakSeeds}),
-    if (r.newBranch != null) tr('그동안의 기록을 닮아 "{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel}),
     if (r.welcomeBackSeeds > 0) tr('다시 와 줘서 고마워 선물 씨앗 {p0}', {'p0': r.welcomeBackSeeds}),
   ];
   SfxPlayer.play(r.reward.goalBonusSeeds > 0

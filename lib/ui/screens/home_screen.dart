@@ -356,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
             HouseStage(
               key: TutorialKeys.room,
               // 키 작은 폰(SE 667)은 집을 낮게 해 시계·시작 단추가 첫 화면에 들어오게(12-22 점검).
-              heightFactor: _houseFactor(MediaQuery.sizeOf(context).height) + (species.stageFor(st.sunshine) >= species.lastStage ? 0.13 : 0),
+              heightFactor: _houseFactor(MediaQuery.sizeOf(context).height) + (species.stageFor(st.sunshine) >= species.lastStage ? (MediaQuery.sizeOf(context).height < 740 ? 0.05 : 0.13) : 0),
               species: species,
               stage: stage,
               placements: st.house,
@@ -702,4 +702,4 @@ class _PageSwitch extends StatelessWidget {
 }
 
 /// 홈 집 높이 비율: 시계 아래 할 일 칸(▶로 시작)이 첫 화면에 들어오게 화면 키에 맞춘다(12-22, 시작 단추 뺀 뒤).
-double _houseFactor(double h) => h < 740 ? 0.56 : (h < 820 ? 0.78 : (h < 900 ? 0.9 : 0.98));
+double _houseFactor(double h) => h < 740 ? 0.64 : (h < 820 ? 0.78 : (h < 900 ? 0.9 : 0.98));

@@ -142,6 +142,25 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'fountain', name: '작은 분수대', role: FurnitureRole.decor, price: 1200, w: 1, h: 1),
   FurnitureItem(id: 'cactus', name: '꽃 핀 선인장', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
   FurnitureItem(id: 'bookcart', name: '책 수레', role: FurnitureRole.decor, price: 350, w: 1, h: 1),
+  // 12-22 캐릭터 컨셉 벽지·바닥과 어울리는 가구(theme = 벽지·바닥 id)
+  FurnitureItem(id: 'byeongpung', name: '매화 병풍', role: FurnitureRole.decor, price: 600, w: 1, h: 1, theme: 'hanok'),
+  FurnitureItem(id: 'jagae', name: '자개장', role: FurnitureRole.decor, price: 900, w: 1, h: 1, theme: 'hanok', living: true),
+  FurnitureItem(id: 'red_lantern', name: '빨간 초롱', role: FurnitureRole.decor, price: 300, w: 1, h: 1, theme: 'hanok'),
+  FurnitureItem(id: 'telescope', name: '별 망원경', role: FurnitureRole.decor, price: 650, w: 1, h: 1, theme: 'galaxy'),
+  FurnitureItem(id: 'planet_lamp', name: '토성 무드등', role: FurnitureRole.decor, price: 450, w: 1, h: 1, theme: 'galaxy'),
+  FurnitureItem(id: 'star_beanbag', name: '별 빈백', role: FurnitureRole.decor, price: 350, w: 1, h: 1, theme: 'galaxy', living: true),
+  FurnitureItem(id: 'lily_chair', name: '연꽃 의자', role: FurnitureRole.decor, price: 400, w: 1, h: 1, theme: 'pond', living: true),
+  FurnitureItem(id: 'cattail_pot', name: '부들 돌화분', role: FurnitureRole.decor, price: 250, w: 1, h: 1, theme: 'pond'),
+  FurnitureItem(id: 'pond_basin', name: '작은 연못', role: FurnitureRole.decor, price: 900, w: 1, h: 1, theme: 'pond'),
+  FurnitureItem(id: 'jelly_lamp', name: '해파리 램프', role: FurnitureRole.decor, price: 450, w: 1, h: 1, theme: 'deepsea'),
+  FurnitureItem(id: 'shell_chair', name: '조개 소파', role: FurnitureRole.decor, price: 700, w: 1, h: 1, theme: 'deepsea', living: true),
+  FurnitureItem(id: 'coral_jar', name: '산호 유리병', role: FurnitureRole.decor, price: 350, w: 1, h: 1, theme: 'deepsea'),
+  FurnitureItem(id: 'xmas_tree', name: '크리스마스 트리', role: FurnitureRole.decor, price: 800, w: 1, h: 1, theme: 'xmas'),
+  FurnitureItem(id: 'gift_pile', name: '선물 상자 더미', role: FurnitureRole.decor, price: 300, w: 1, h: 1, theme: 'xmas'),
+  FurnitureItem(id: 'igloo_lamp', name: '이글루 무드등', role: FurnitureRole.decor, price: 400, w: 1, h: 1, theme: 'igloo'),
+  FurnitureItem(id: 'snowman_deco', name: '눈사람 인형', role: FurnitureRole.decor, price: 250, w: 1, h: 1, theme: 'igloo'),
+  FurnitureItem(id: 'koi_bowl', name: '잉어 수반', role: FurnitureRole.decor, price: 500, w: 1, h: 1, theme: 'koi'),
+  FurnitureItem(id: 'bamboo_pot', name: '대나무 화분', role: FurnitureRole.decor, price: 220, w: 1, h: 1, theme: 'koi'),
   // 농장 테마
   FurnitureItem(id: 'desk_farm', name: '농가 나무 책상', role: FurnitureRole.study, price: 450, w: 1, h: 2, theme: 'farm'),
   FurnitureItem(id: 'bed_farm', name: '농가 퀼트 침대', role: FurnitureRole.bed, price: 900, w: 2, h: 2, theme: 'farm'),
@@ -236,6 +255,14 @@ final List<HouseSkin> houseWallpapers = [
   const HouseSkin(id: 'wp_berry', name: '딸기 무늬 벽지', price: 1100, floor: false),
   const HouseSkin(id: 'wp_lemon', name: '레몬 물방울 벽지', price: 900, floor: false),
   const HouseSkin(id: 'wp_lilac', name: '라일락 줄무늬 벽지', price: 900, floor: false),
+  // 12-22 캐릭터 컨셉 벽지(사용자: 눈 컨셉처럼 캐릭터와 어울리게).
+  const HouseSkin(id: 'hanok', name: '한지 창살 벽', price: 1100, floor: false),
+  const HouseSkin(id: 'galaxy', name: '은하수 벽지', price: 1300, floor: false),
+  const HouseSkin(id: 'pond', name: '연못 연잎 벽지', price: 1000, floor: false),
+  const HouseSkin(id: 'deepsea', name: '바닷속 해파리 벽지', price: 1200, floor: false),
+  const HouseSkin(id: 'xmas', name: '호랑가시 줄무늬 벽지', price: 1000, floor: false),
+  const HouseSkin(id: 'igloo', name: '얼음 벽돌 벽', price: 1100, floor: false),
+  const HouseSkin(id: 'koi', name: '물결 무늬 벽지', price: 1100, floor: false),
 ];
 
 final List<HouseSkin> houseFloors = [
@@ -247,6 +274,13 @@ final List<HouseSkin> houseFloors = [
   const HouseSkin(id: 'fl_diner', name: '흑백 체크 바닥', price: 1000, floor: true),
   const HouseSkin(id: 'fl_pink_carpet', name: '분홍 카펫', price: 900, floor: true),
   const HouseSkin(id: 'fl_grass', name: '잔디 카펫', price: 900, floor: true),
+  const HouseSkin(id: 'hanok', name: '노란 장판', price: 900, floor: true),
+  const HouseSkin(id: 'galaxy', name: '별빛 카펫', price: 1100, floor: true),
+  const HouseSkin(id: 'pond', name: '이끼 돌바닥', price: 900, floor: true),
+  const HouseSkin(id: 'deepsea', name: '모래 바닥', price: 900, floor: true),
+  const HouseSkin(id: 'xmas', name: '타탄 체크 바닥', price: 900, floor: true),
+  const HouseSkin(id: 'igloo', name: '얼음 바닥', price: 1000, floor: true),
+  const HouseSkin(id: 'koi', name: '청자 타일', price: 1000, floor: true),
 ];
 
 HouseSkin? houseSkinById(String id, {required bool floor}) {

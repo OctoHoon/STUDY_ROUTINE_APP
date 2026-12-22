@@ -457,6 +457,133 @@ def fl_mosaic(px, rnd, box, cols, grout):
                 px[xx, yy] = cols[i]
 
 
+
+# ---------------------------------------------------------------- 12-22 캐릭터 컨셉 무늬
+def pat_hanji(d, px, box, line, hi):
+    """한지 창살: 크림 한지 위 가는 나무 살(선비 호랑이)."""
+    x0, y0, x1, y1 = box
+    for x in range(x0 + 11, x1, 22):
+        d.line((x, y0, x, y1 - 1), fill=line); d.line((x + 1, y0, x + 1, y1 - 1), fill=hi)
+    for y in range(y0 + 9, y1, 18):
+        d.line((x0, y, x1 - 1, y), fill=line); d.line((x0, y + 1, x1 - 1, y + 1), fill=hi)
+
+
+def pat_nebula(d, px, box, rnd):
+    """은하: 보랏빛 성운 얼룩 + 별(반딧불이·별 캐릭터)."""
+    x0, y0, x1, y1 = box
+    blobs = [(rnd.randrange(x0, x1), rnd.randrange(y0, y1), rnd.randint(10, 22)) for _ in range((x1 - x0) // 30)]
+    for (bx, by, r) in blobs:
+        for yy in range(max(y0, by - r), min(y1, by + r)):
+            for xx in range(max(x0, bx - r), min(x1, bx + r)):
+                q = ((xx - bx) ** 2 + (yy - by) ** 2) / (r * r)
+                if q < 1 and (xx + yy) % 2 == 0:
+                    px[xx, yy] = hx('#4a3a8c') if q > 0.4 else hx('#6a4fa8')
+    for _ in range((x1 - x0) * (y1 - y0) // 160):
+        x = rnd.randrange(x0 + 2, x1 - 2); y = rnd.randrange(y0 + 2, y1 - 2)
+        c = rnd.choice([hx('#ffffff'), hx('#ffe9a0'), hx('#b8c8ff')])
+        star(px, x, y, c, big=rnd.random() < 0.12) if rnd.random() < 0.3 else px.__setitem__((x, y), c)
+
+
+def pat_lily(d, px, box, pad, edge, flower, rnd):
+    """연못: 물결 + 연잎(개구리)."""
+    x0, y0, x1, y1 = box
+    for j, y in enumerate(range(y0 + 6, y1 - 2, 10)):
+        for x in range(x0 + (j % 2) * 8, x1 - 6, 16):
+            d.line((x, y, x + 4, y), fill=hx('#9fd6d2'))
+    for j, y in enumerate(range(y0 + 12, y1 - 6, 22)):
+        for x in range(x0 + 12 + (j % 2) * 18, x1 - 10, 36):
+            jx, jy = x + rnd.randint(-3, 3), y + rnd.randint(-2, 2)
+            d.ellipse((jx - 7, jy - 5, jx + 7, jy + 5), fill=pad, outline=edge)
+            d.polygon([(jx, jy), (jx + 7, jy - 3), (jx + 7, jy + 1)], fill=BG[0])
+            if rnd.random() < 0.35:
+                d.ellipse((jx - 3, jy - 4, jx + 2, jy), fill=flower, outline=shade(flower, 0.6))
+
+
+def pat_bubbles(d, px, box, bub, jelly, rnd):
+    """바닷속: 물방울 + 작은 해파리(해파리·문어)."""
+    x0, y0, x1, y1 = box
+    for _ in range((x1 - x0) // 9):
+        x = rnd.randrange(x0 + 3, x1 - 3); y = rnd.randrange(y0 + 3, y1 - 3); r = rnd.choice((1, 2, 2, 3))
+        d.ellipse((x - r, y - r, x + r, y + r), outline=bub)
+        px[x - r + 1, y - r + 1] = hx('#ffffff')
+    for j, y in enumerate(range(y0 + 14, y1 - 12, 30)):
+        for x in range(x0 + 16 + (j % 2) * 26, x1 - 12, 52):
+            d.pieslice((x - 6, y - 6, x + 6, y + 6), 180, 360, fill=jelly, outline=shade(jelly, 0.6))
+            for k in (-4, -1, 2, 5):
+                for t in range(6): px[x + k + (t // 2) % 2 - 1, y + 1 + t] = shade(jelly, 0.8)
+
+
+def pat_holly(d, px, box, red, green, rnd):
+    """크리스마스: 빨강·초록 굵은 줄 + 호랑가시 잎(트리·루돌프)."""
+    x0, y0, x1, y1 = box
+    for x in range(x0, x1, 24):
+        d.rectangle((x, y0, min(x + 5, x1 - 1), y1 - 1), fill=red)
+        if x + 12 < x1: d.rectangle((x + 12, y0, min(x + 13, x1 - 1), y1 - 1), fill=green)
+    for j, y in enumerate(range(y0 + 10, y1 - 6, 20)):
+        for x in range(x0 + 18 + (j % 2) * 12, x1 - 8, 24):
+            d.polygon([(x - 5, y), (x - 1, y - 3), (x - 1, y + 2)], fill=green)
+            d.polygon([(x + 5, y), (x + 1, y - 3), (x + 1, y + 2)], fill=green)
+            d.rectangle((x - 1, y - 1, x, y), fill=red)
+
+
+def pat_waves(d, px, box, line, hi):
+    """청해파 물결(용·잉어)."""
+    x0, y0, x1, y1 = box
+    s = 16
+    for j, y in enumerate(range(y0 + s // 2, y1 + s, s // 2)):
+        off = (j % 2) * s // 2
+        for x in range(x0 - s + off, x1 + s, s):
+            for rr, c in ((7, line), (5, hi), (3, line)):
+                for a in range(0, 180, 6):
+                    t = math.radians(180 + a)
+                    xx = int(x + rr * math.cos(t)); yy = int(y + rr * math.sin(t))
+                    if x0 <= xx < x1 and y0 <= yy < y1: px[xx, yy] = c
+
+
+def fl_jangpan(px, box, a, b, line):
+    """노란 장판(한옥): 큰 네모 칸 + 은은한 결."""
+    x0, y0, x1, y1 = box
+    for yy in range(y0, y1):
+        for xx in range(x0, x1):
+            u, v = (xx - x0) % 48, (yy - y0) % 48
+            c = a if ((xx - x0) // 48 + (yy - y0) // 48) % 2 == 0 else b
+            if (xx * 7 + yy * 3) % 23 == 0: c = shade(c, 0.95)
+            if u == 0 or v == 0: c = line
+            px[xx, yy] = c
+
+
+def fl_ice(px, rnd, box, a, b, crack):
+    """얼음 바닥: 큰 판 + 금(펭귄·눈사람)."""
+    fl_check(px, box, a, b, 40, crack, 1.08)
+    x0, y0, x1, y1 = box
+    for _ in range((x1 - x0) * (y1 - y0) // 1400):
+        x = rnd.randrange(x0 + 2, x1 - 2); y = rnd.randrange(y0 + 2, y1 - 2)
+        for k in range(rnd.randint(4, 9)):
+            if x0 < x < x1 - 1 and y0 < y < y1 - 1: px[x, y] = hx('#ffffff')
+            x += rnd.choice((1, 1, -1)); y += rnd.choice((1, 0))
+
+
+def fl_sand(px, rnd, box, base, dots):
+    """모래 바닥 + 조개·불가사리 점(바닷속)."""
+    fl_carpet(px, rnd, box, base, dots)
+    x0, y0, x1, y1 = box
+    for _ in range((x1 - x0) * (y1 - y0) // 120):
+        x = rnd.randrange(x0, x1); y = rnd.randrange(y0, y1); px[x, y] = shade(base, rnd.choice((0.93, 1.06)))
+
+
+def fl_tartan(px, box, a, b, c):
+    """타탄 체크(크리스마스)."""
+    x0, y0, x1, y1 = box
+    for yy in range(y0, y1):
+        for xx in range(x0, x1):
+            u, v = (xx - x0) % 24, (yy - y0) % 24
+            col = a
+            if u < 6 or v < 6: col = b
+            if u < 6 and v < 6: col = shade(b, 0.8)
+            if u == 14 or v == 14: col = c
+            px[xx, yy] = col
+
+
 # ---------------------------------------------------------------- 테마 설계
 BG = [None]
 THEMES = {
@@ -504,6 +631,28 @@ THEMES = {
     'arcade': dict(bg='#232046', pattern=lambda d, px, b, r: pat_neon(d, px, b, hx('#4fe3e8'), hx('#ff6fd0'), r),
                    mold=('#ff6fd0', '#7a2a66'), wains=('neon', '#1a1836', '#4fe3e8', '#0e0c20'),
                    floor=('carpet', '#2c2a5c', ['#ffd35a', '#4fe3e8', '#ff6fd0', '#8f7bff'])),
+    # ---- 12-22 캐릭터 컨셉 벽지·바닥(따로 판다, 세트 없음)
+    'hanok': dict(bg='#f6edd6', pattern=lambda d, px, b, r: pat_hanji(d, px, b, hx('#a8784a'), hx('#e6d6b2')),
+                  mold=('#8c5a34', '#4a2c18'), wains=('panel', '#b98a58', '#8c5a34', '#4a2c18'),
+                  floor=('jangpan', '#e8c46a', '#e2bc60', '#c79a3e')),
+    'galaxy': dict(bg='#2a2458', pattern=lambda d, px, b, r: pat_nebula(d, px, b, r),
+                   mold=('#ffd96a', '#6a5418'), wains=('panel', '#3a2f6e', '#2a2152', '#160f30'),
+                   floor=('carpet', '#1f1a44', ['#ffe9a0', '#ffffff', '#b8c8ff', '#8f7bff'])),
+    'pond': dict(bg='#bfe7e2', pattern=lambda d, px, b, r: pat_lily(d, px, b, hx('#6fbf5a'), hx('#3f8a38'), hx('#f7a8c4'), r),
+                 mold=('#6fa858', '#3a6a2c'), wains=('stone', '#9aa88a', '#76846a', '#3a4a2c'),
+                 floor=('flag', ['#8fa880', '#86a078', '#98b088', '#7e9870'], '#56704a', '#a8c098')),
+    'deepsea': dict(bg='#2f6fa8', pattern=lambda d, px, b, r: pat_bubbles(d, px, b, hx('#bfe6ff'), hx('#f6b6e6'), r),
+                    mold=('#f6e6c8', '#8a7a5a'), wains=('tiles', '#3f8ab8', '#2f6f98', '#1a4060'),
+                    floor=('sand', '#ecd8a8', ['#f6b6a8', '#ffffff', '#f7a86a', '#e8c890'])),
+    'xmas': dict(bg='#f8f2e6', pattern=lambda d, px, b, r: pat_holly(d, px, b, hx('#d8443c'), hx('#3f8a4a'), r),
+                 mold=('#d8443c', '#7a1e1a'), wains=('bead', '#3f8a4a', '#2f6a38', '#1a3a20'),
+                 floor=('tartan', '#efe3cf', '#d77a6e', '#5f9a66')),
+    'igloo': dict(bg='#e6f4fb', pattern=lambda d, px, b, r: pat_tile(d, px, b, hx('#b6d8ea'), hx('#ffffff'), w=24, h=12),
+                  mold=('#ffffff', '#8fb3c9'), wains=('tiles', '#cfe8f5', '#a8cde2', '#6f98b2'),
+                  floor=('ice', '#d6eef8', '#c8e6f4', '#9cc8de')),
+    'koi': dict(bg='#dff0f6', pattern=lambda d, px, b, r: pat_waves(d, px, b, hx('#5a9ec0'), hx('#ffffff')),
+                mold=('#c8443c', '#6a1e1a'), wains=('panel', '#c8443c', '#9a2e28', '#5a1612'),
+                floor=('check', '#a8d4c8', '#98c8bc', 32, '#6aa898', 1.05)),
     # ---- 12-19 벽지만 파는 것(바닥은 기본 마루, 쓰지 않음)
     'wp_mint_tile': dict(bg='#e6f7f2', pattern=lambda d, px, b, r: pat_tile(d, px, b, hx('#a9dccd'), hx('#ffffff')),
                          mold=('#8fd1bf', '#3f8a78'), wains=('tiles', '#8fd1bf', '#5fae99', '#3f8a78'), floor=('planks', ['#c08050', '#b8784a', '#c98a55', '#b2724a'], '#7a4a2e', '#d79c64', '#a0663f')),
@@ -563,6 +712,10 @@ def floor(px, rnd, box, f):
     elif k == 'tatami': fl_tatami(px, box, hx(f[1]), hx(f[2]), hx(f[3]))
     elif k == 'hex': fl_hex(px, box, hx(f[1]), hx(f[2]), hx(f[3]) if len(f) > 3 else None)
     elif k == 'mosaic': fl_mosaic(px, rnd, box, [hx(c) for c in f[1]], hx(f[2]))
+    elif k == 'jangpan': fl_jangpan(px, box, hx(f[1]), hx(f[2]), hx(f[3]))
+    elif k == 'ice': fl_ice(px, rnd, box, hx(f[1]), hx(f[2]), hx(f[3]))
+    elif k == 'sand': fl_sand(px, rnd, box, hx(f[1]), [hx(c) for c in f[2]])
+    elif k == 'tartan': fl_tartan(px, box, hx(f[1]), hx(f[2]), hx(f[3]))
 
 
 def dark_rows(px, x0, y0, w, rows):

@@ -389,7 +389,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
           body: Column(children: [
             HouseStage(
               key: _stageKey,
-              heightFactor: 0.8,
+              // 간식·알 탭은 집을 고칠 일이 없어 집을 줄이고 목록을 넓게(12-22 점검).
+              heightFactor: _tab == ShopTab.snack || _tab == ShopTab.egg ? 0.5 : 0.8,
               species: st.species!,
               stage: c.stage,
               placements: st.house,
@@ -456,7 +457,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           // 좁은 화면에서 잘리지 않게 이름 아래 작은 안내 한 줄.
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(sel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text(selPlaced == null ? tr('놓을 칸을 누르세요') : tr('끌어서 옮겨요'),
+                            Text(selPlaced == null ? tr('놓을 칸을 눌러요') : tr('끌어서 옮겨요'),
                                 maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
                           ]),
                         ),
@@ -813,6 +814,16 @@ class _DecorateScreenState extends State<DecorateScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(sk.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            // 이 벽지·바닥과 어울리는 가구(12-22 사용자: 컨셉별로 어울리는 가구).
+            if (furnitureCatalog.where((f) => f.theme == sk.id).take(5).toList() case final match when match.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(children: [
+                  Text(tr('어울리는 가구'), style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                  const SizedBox(width: 4),
+                  for (final f in match) Padding(padding: const EdgeInsets.only(right: 2), child: PixelImage(houseFurnitureAsset(f.id), size: 20)),
+                ]),
+              ),
             const SizedBox(height: 6),
             if (using)
               Text(tr('{p0}에 바름', {'p0': room.name}), style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))

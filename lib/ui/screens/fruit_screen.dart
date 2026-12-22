@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
 
@@ -22,12 +23,12 @@ class FruitScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Row(children: [
-              Text('열매 글귀', style: Theme.of(context).textTheme.titleLarge),
+              Text(tr('열매 글귀'), style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
-              Text('${log.length}개', style: const TextStyle(fontSize: 14, color: _sub)),
+              Text(tr('{p0}개', {'p0': log.length}), style: const TextStyle(fontSize: 14, color: _sub)),
             ]),
             const SizedBox(height: 4),
-            Text(keepWords('하루를 마감하면 열매가 열리고, 안에 든 글귀가 여기 모여요.'), style: TextStyle(fontSize: 13, color: _sub)),
+            Text(keepWords(tr('하루를 마감하면 열매가 열리고, 안에 든 글귀가 여기 모여요.')), style: TextStyle(fontSize: 13, color: _sub)),
             const SizedBox(height: 14),
             if (log.isEmpty)
               Container(
@@ -41,7 +42,7 @@ class FruitScreen extends StatelessWidget {
                 child: Column(children: [
                   const Text('🍑', style: TextStyle(fontSize: 36)),
                   const SizedBox(height: 8),
-                  Text(keepWords('아직 모은 글귀가 없어요.\n오늘 하루를 마감하면 첫 열매가 열려요!'),
+                  Text(keepWords(tr('아직 모은 글귀가 없어요.\n오늘 하루를 마감하면 첫 열매가 열려요!')),
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.5, color: _sub)),
                 ]),
               )

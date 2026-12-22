@@ -1,12 +1,14 @@
+import '../l10n/tr.dart';
 /// 벽 장식(창문·액자·시계 등). 방 벽의 정해진 자리(슬롯)에 건다.
 /// 그림은 오른쪽 벽 방향으로 그려져 있고, 왼쪽 벽에 걸면 좌우를 뒤집는다.
 class WallItem {
-  const WallItem({required this.id, required this.name, required this.price, this.window = false, this.motto = false});
+  const WallItem({required this.id, required String name, required this.price, this.window = false, this.motto = false}) : koName = name;
   final String id;
 
   /// 가훈 액자: 가운데에 목표 글이 써지고, 누르면 가훈을 고친다.
   final bool motto;
-  final String name;
+  final String koName;
+  String get name => tr(koName);
   final int price;
 
   /// 창문이면 유리로 바깥 하늘이 보인다(assets/wall/<id>_glass.png).

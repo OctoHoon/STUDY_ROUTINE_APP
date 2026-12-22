@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -60,11 +61,11 @@ class _TimerScreenState extends State<TimerScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('아직 하고 있나요?'),
-        content: Text(keepWords('3시간째 기록 중이에요. 계속하고 있다면 알려 주세요.')),
+        title: Text(tr('아직 하고 있나요?')),
+        content: Text(keepWords(tr('3시간째 기록 중이에요. 계속하고 있다면 알려 주세요.'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('아까 끝났어요')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('계속 하는 중')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('아까 끝났어요'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('계속 하는 중'))),
         ],
       ),
     );
@@ -118,7 +119,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 activity: c.onBreak ? null : cat,
                 activityTitle: task?.title,
                 activitySeed: c.state.active?.start.millisecondsSinceEpoch,
-                bubble: c.onBreak ? '잠깐 쉬자~ 기지개 쭉!' : (_wishFor(c, task?.title) ?? _bubbleFor(cat)),
+                bubble: c.onBreak ? tr('잠깐 쉬자~ 기지개 쭉!') : (_wishFor(c, task?.title) ?? _bubbleFor(cat)),
                 skyClock: c.skyNow,
                 camMode: c.state.houseCam),
             // 기록 중에도 음악을 바로 끌 수 있게.
@@ -127,7 +128,7 @@ class _TimerScreenState extends State<TimerScreen> {
               bottom: 6,
               child: IconButton(
                 key: const Key('timerSoundToggle'),
-                tooltip: '기록 중 소리 고르기',
+                tooltip: tr('기록 중 소리 고르기'),
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xCCFFFBF2),
                   side: const BorderSide(color: inkColor, width: 2),
@@ -151,14 +152,14 @@ class _TimerScreenState extends State<TimerScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(task?.title ?? '기록 중', style: const TextStyle(fontSize: 19, color: inkColor)),
+                  Text(task?.title ?? tr('기록 중'), style: const TextStyle(fontSize: 19, color: inkColor)),
                   Text(
-                    '${cat.label} · 오늘 전체 ${c.creditedToday + e.inMinutes}분',
+                    tr('{p0} · 오늘 전체 {p1}분', {'p0': cat.label, 'p1': c.creditedToday + e.inMinutes}),
                     style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
                   ),
                 ]),
               ),
-              CurrencyChip(icon: seedIcon, value: e.inMinutes < Rules.minCreditedMinutes ? 0 : e.inMinutes, label: '지금 끝내면 받을 씨앗(대략)', prefix: '+'),
+              CurrencyChip(icon: seedIcon, value: e.inMinutes < Rules.minCreditedMinutes ? 0 : e.inMinutes, label: tr('지금 끝내면 받을 씨앗(대략)'), prefix: '+'),
             ]),
           ),
           if (c.state.active!.pomodoro) _PomodoroBar(controller: c),
@@ -181,7 +182,7 @@ class _TimerScreenState extends State<TimerScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                  '쉬는 중 ${c.breakElapsed.inMinutes}:${(c.breakElapsed.inSeconds % 60).toString().padLeft(2, '0')} · 쉬는 시간은 기록에 안 들어가요',
+                  tr('쉬는 중 {p0}:{p1} · 쉬는 시간은 기록에 안 들어가요', {'p0': c.breakElapsed.inMinutes, 'p1': (c.breakElapsed.inSeconds % 60).toString().padLeft(2, '0')}),
                   key: const Key('breakNote'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E46))),
@@ -189,7 +190,7 @@ class _TimerScreenState extends State<TimerScreen> {
           else if (e.inMinutes < Rules.minCreditedMinutes)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('${Rules.minCreditedMinutes}분이 지나면 끝낼 수 있어요. 그 전엔 취소만 돼요',
+              child: Text(tr('{p0}분이 지나면 끝낼 수 있어요. 그 전엔 취소만 돼요', {'p0': Rules.minCreditedMinutes}),
                   key: const Key('minNote'),
                   textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
             ),
@@ -206,13 +207,13 @@ class _TimerScreenState extends State<TimerScreen> {
                       final ok = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          title: const Text('기록을 버릴까요?'),
+                          title: Text(tr('기록을 버릴까요?')),
                           content: Text(keepWords(tooShort
-                              ? '지금까지 한 ${e.inMinutes}분은 남지 않아요. ${Rules.minCreditedMinutes}분이 지나면 \'여기까지\'로 남길 수 있어요.'
-                              : '지금까지 한 ${e.inMinutes}분은 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.')),
+                              ? tr('지금까지 한 {p0}분은 남지 않아요. {p1}분이 지나면 \'여기까지\'로 남길 수 있어요.', {'p0': e.inMinutes, 'p1': Rules.minCreditedMinutes})
+                              : tr('지금까지 한 {p0}분은 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.', {'p0': e.inMinutes}))),
                           actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('계속하기')),
-                            FilledButton(key: const Key('confirmCancel'), onPressed: () => Navigator.pop(ctx, true), child: const Text('버리기')),
+                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('계속하기'))),
+                            FilledButton(key: const Key('confirmCancel'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('버리기'))),
                           ],
                         ),
                       );
@@ -220,7 +221,7 @@ class _TimerScreenState extends State<TimerScreen> {
                     }
                     c.cancelActive();
                   },
-                  child: const FittedBox(child: Text('취소', maxLines: 1)),
+                  child: FittedBox(child: Text(tr('취소'), maxLines: 1)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -236,7 +237,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   ),
                   onPressed: () => c.onBreak ? c.resumeActive() : c.pauseActive(),
                   icon: Icon(c.onBreak ? Icons.play_arrow : Icons.pause, size: 18, color: inkColor),
-                  label: Text(c.onBreak ? '이어서' : '쉬기', maxLines: 1, style: const TextStyle(color: inkColor)),
+                  label: Text(c.onBreak ? tr('이어서') : tr('쉬기'), maxLines: 1, style: const TextStyle(color: inkColor)),
                 ),
               ),
               // 목표보다 일찍 끝났을 때: 끝내면서 오늘 이 할 일을 달성으로(12-20). 끝내기와 같은 줄(사용자 요청).
@@ -253,7 +254,7 @@ class _TimerScreenState extends State<TimerScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                     ),
                     onPressed: tooShort ? null : () => confirmDoneEarly(context, c, task),
-                    child: const FittedBox(child: Text('다 했어요', maxLines: 1)),
+                    child: FittedBox(child: Text(tr('다 했어요'), maxLines: 1)),
                   ),
                 ),
               ],
@@ -269,7 +270,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   ),
                   // 5분이 안 되면 끝낼 수 없다(보상도 기록도 안 남아서, 12-21 사용자). 그 전엔 취소만.
                   onPressed: tooShort ? null : _stop,
-                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text('여기까지', maxLines: 1, style: TextStyle(fontSize: 16)))),
+                  child: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: FittedBox(child: Text(tr('여기까지'), maxLines: 1, style: TextStyle(fontSize: 16)))),
                 ),
               ),
             ])),
@@ -287,14 +288,14 @@ class _TimerScreenState extends State<TimerScreen> {
     final f = furnitureById(wants.first);
     if (f == null) return null;
     // 사 두고 안 놓았으면 놓아 달라고, 없으면 있으면 좋겠다고.
-    return c.owns(f.id) ? '${f.name}, 집에 놓아 주면 같이 할래!' : '${iGa(f.name)} 있으면 더 신날 텐데!';
+    return c.owns(f.id) ? tr('{p0}, 집에 놓아 주면 같이 할래!', {'p0': f.name}) : tr('{p0|이} 있으면 더 신날 텐데!', {'p0': f.name});
   }
 
   String _bubbleFor(TaskCategory c) => switch (c) {
-        TaskCategory.study => '집중 중… 방해 금지!',
-        TaskCategory.exercise => '헉헉, 같이 운동해요!',
-        TaskCategory.hobby => '오늘도 즐겁게!',
-        TaskCategory.life => '하나씩 해치우자!',
+        TaskCategory.study => tr('집중 중… 방해 금지!'),
+        TaskCategory.exercise => tr('헉헉, 같이 운동해요!'),
+        TaskCategory.hobby => tr('오늘도 즐겁게!'),
+        TaskCategory.life => tr('하나씩 해치우자!'),
       };
 }
 
@@ -327,16 +328,16 @@ Future<void> showFocusSoundSheet(BuildContext context, AppController c) {
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 4),
-                child: Text('기록하는 동안 들을 소리', style: TextStyle(fontSize: 16, color: inkColor)),
+                child: Text(tr('기록하는 동안 들을 소리'), style: TextStyle(fontSize: 16, color: inkColor)),
               ),
-              item('music', focusSounds['music']!, Icons.music_note),
-              item('fire', focusSounds['fire']!, Icons.local_fire_department_outlined),
-              item('rain', focusSounds['rain']!, Icons.water_drop_outlined),
-              item('birds', focusSounds['birds']!, Icons.flutter_dash),
-              item('waves', focusSounds['waves']!, Icons.waves),
-              item(null, '소리 끄기', Icons.music_off),
+              item('music', tr(focusSounds['music']!), Icons.music_note),
+              item('fire', tr(focusSounds['fire']!), Icons.local_fire_department_outlined),
+              item('rain', tr(focusSounds['rain']!), Icons.water_drop_outlined),
+              item('birds', tr(focusSounds['birds']!), Icons.flutter_dash),
+              item('waves', tr(focusSounds['waves']!), Icons.waves),
+              item(null, tr('소리 끄기'), Icons.music_off),
               const SizedBox(height: 8),
             ]),
           ),
@@ -372,10 +373,10 @@ class _PomodoroBar extends StatelessWidget {
           Expanded(
             child: Text(
               !a.pomodoro
-                  ? '뽀모도로: 25분 집중, 5분 쉬기'
+                  ? tr('뽀모도로: 25분 집중, 5분 쉬기')
                   : c.onBreak
-                      ? '쉬는 시간 ${mmss(left!)} 남음'
-                      : '집중 ${a.pomoDone + 1}번째 · ${mmss(left!)} 남음',
+                      ? tr('쉬는 시간 {p0} 남음', {'p0': mmss(left!)})
+                      : tr('집중 {p0}번째 · {p1} 남음', {'p0': a.pomoDone + 1, 'p1': mmss(left!)}),
               key: const Key('pomoLabel'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -383,7 +384,7 @@ class _PomodoroBar extends StatelessWidget {
             ),
           ),
           if (a.pomodoro && c.onBreak)
-            TextButton(key: const Key('pomoSkip'), onPressed: c.skipBreak, child: const Text('바로 시작')),
+            TextButton(key: const Key('pomoSkip'), onPressed: c.skipBreak, child: Text(tr('바로 시작'))),
           Switch(
             key: const Key('pomoSwitch'),
             value: a.pomodoro,

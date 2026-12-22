@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect, Size;
@@ -108,7 +109,7 @@ const oldYardRoomId = 7, oldGreenhouseId = 3;
 class HouseRoom {
   const HouseRoom({
     required this.id,
-    required this.name,
+    required String name,
     required this.price,
     required this.x,
     required this.y,
@@ -117,9 +118,10 @@ class HouseRoom {
     this.soon = false,
     this.wall = _wallRows,
     this.cut,
-  });
+  }) : koName = name;
   final int id;
-  final String name;
+  final String koName;
+  String get name => tr(koName);
   final int price; // 씨앗. 0이면 처음부터.
   /// 아직 준비 중(업데이트로 열림).
   final bool soon;
@@ -658,15 +660,15 @@ Set<String> houseItemsForTitle(String? title) {
 }
 
 const houseTitleWords = <String, List<String>>{
-  'treadmill': ['달리기', '러닝', '런닝', '조깅', '걷기', '산책', '마라톤', '뛰기', 'run'],
-  'bike': ['자전거', '사이클', '스피닝', '페달', 'bike'],
-  'yoga': ['요가', '스트레칭', '필라테스', '명상', '홈트', '아령', '덤벨', '근력', '플랭크', 'yoga'],
-  'punchbag': ['복싱', '권투', '샌드백', '킥복싱', '펀치', '격투', '태권도', '주짓수'],
-  'guitar': ['기타', '우쿨렐레', '악기', '노래', '작곡', '베이스'],
-  'easel': ['그림', '드로잉', '스케치', '미술', '색칠', '수채화', '일러스트', '디자인'],
-  'record': ['음악', '감상', '듣기', '플레이리스트'],
-  'piano': ['피아노', '건반', '연주', '반주'],
-  'bookshelf': ['독서', '책', '읽기', '소설', '필사', '신문'],
+  'treadmill': ['달리기', '러닝', '런닝', '조깅', '걷기', '산책', '마라톤', '뛰기', 'run', 'jog', 'walk', 'treadmill', 'marathon', 'cardio'],
+  'bike': ['자전거', '사이클', '스피닝', '페달', 'bike', 'cycl', 'spin'],
+  'yoga': ['요가', '스트레칭', '필라테스', '명상', '홈트', '아령', '덤벨', '근력', '플랭크', 'yoga', 'stretch', 'pilates', 'meditat', 'workout', 'plank', 'dumbbell', 'strength'],
+  'punchbag': ['복싱', '권투', '샌드백', '킥복싱', '펀치', '격투', '태권도', '주짓수', 'boxing', 'punch', 'kick', 'martial', 'taekwondo', 'jiu'],
+  'guitar': ['기타', '우쿨렐레', '악기', '노래', '작곡', '베이스', 'guitar', 'ukulele', 'singing', 'vocal', 'song', 'compos', 'bass'],
+  'easel': ['그림', '드로잉', '스케치', '미술', '색칠', '수채화', '일러스트', '디자인', 'draw', 'sketch', 'paint', 'illustrat', 'design', 'color'],
+  'record': ['음악', '감상', '듣기', '플레이리스트', 'music', 'listen', 'playlist', 'podcast'],
+  'piano': ['피아노', '건반', '연주', '반주', 'piano', 'keyboard'],
+  'bookshelf': ['독서', '책', '읽기', '소설', '필사', '신문', 'read', 'book', 'novel', 'newspaper'],
 };
 
 /// 칸 가운데 발 위치(집 그림 좌표).

@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -70,7 +71,7 @@ class FocusClock extends StatelessWidget {
             const SizedBox(height: 4),
             // 고리 안에 들어가게 두 줄로(한 줄이면 고리 위 펫과 겹침).
             Text(
-              reached ? '목표 달성!\n더 하는 중' : '남은 시간\n이번 기록 ${fmt(elapsed)}',
+              reached ? tr('목표 달성!\n더 하는 중') : tr('남은 시간\n이번 기록 {p0}', {'p0': fmt(elapsed)}),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: (size * 0.055).clamp(11.0, 14.0),

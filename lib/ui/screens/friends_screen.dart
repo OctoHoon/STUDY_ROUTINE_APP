@@ -1,3 +1,5 @@
+import '../../data/analytics.dart';
+import '../../l10n/tr.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -52,7 +54,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       final card = widget.controller.myHouseCard();
       if (card != null) await f.publish(card);
     } catch (_) {
-      if (mounted) setState(() => _error = '친구 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.');
+      if (mounted) setState(() => _error = tr('친구 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.'));
     }
   }
 
@@ -72,17 +74,18 @@ class _FriendsScreenState extends State<FriendsScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     final r = await f.request(_code.text);
+    Analytics.log('friend_request', {'result': r.name});
     if (!mounted) return;
     setState(() => _busy = false);
     final msg = switch (r) {
-      FriendAddResult.sent => '친구 요청을 보냈어요. 친구가 수락하면 집에 놀러 갈 수 있어요.',
-      FriendAddResult.friends => '이제 친구예요!',
-      FriendAddResult.self => '내 코드예요. 친구의 코드를 넣어 주세요.',
-      FriendAddResult.badCode => '코드는 여섯 글자예요. 다시 확인해 주세요.',
-      FriendAddResult.notFound => '그런 코드를 찾지 못했어요.',
-      FriendAddResult.already => '이미 친구이거나 요청을 보낸 사이예요.',
-      FriendAddResult.unavailable => '이 코드로는 친구를 맺을 수 없어요.',
-      FriendAddResult.error => '연결이 잠깐 끊겼어요. 다시 해 주세요.',
+      FriendAddResult.sent => tr('친구 요청을 보냈어요. 친구가 수락하면 집에 놀러 갈 수 있어요.'),
+      FriendAddResult.friends => tr('이제 친구예요!'),
+      FriendAddResult.self => tr('내 코드예요. 친구의 코드를 넣어 주세요.'),
+      FriendAddResult.badCode => tr('코드는 여섯 글자예요. 다시 확인해 주세요.'),
+      FriendAddResult.notFound => tr('그런 코드를 찾지 못했어요.'),
+      FriendAddResult.already => tr('이미 친구이거나 요청을 보낸 사이예요.'),
+      FriendAddResult.unavailable => tr('이 코드로는 친구를 맺을 수 없어요.'),
+      FriendAddResult.error => tr('연결이 잠깐 끊겼어요. 다시 해 주세요.'),
     };
     if (r == FriendAddResult.sent || r == FriendAddResult.friends) {
       _code.clear();
@@ -92,7 +95,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   }
 
   Future<void> _menu(FriendEntry e) async {
-    final name = e.card?.name ?? '친구';
+    final name = e.card?.name ?? tr('친구');
     final pick = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -100,15 +103,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
           ListTile(
             key: const Key('friendRemove'),
             leading: const Icon(Icons.person_remove_outlined),
-            title: const Text('친구 끊기'),
-            subtitle: Text(keepWords('서로 친구 목록에서 빠져요. 다시 코드로 맺을 수 있어요.')),
+            title: Text(tr('친구 끊기')),
+            subtitle: Text(keepWords(tr('서로 친구 목록에서 빠져요. 다시 코드로 맺을 수 있어요.'))),
             onTap: () => Navigator.pop(ctx, 'remove'),
           ),
           ListTile(
             key: const Key('friendBlock'),
             leading: const Icon(Icons.block, color: HaruColors.stamp),
-            title: const Text('차단하기'),
-            subtitle: Text(keepWords('친구가 끊기고, 이 사람은 다시 요청할 수 없어요. 상대에겐 알리지 않아요.')),
+            title: Text(tr('차단하기')),
+            subtitle: Text(keepWords(tr('친구가 끊기고, 이 사람은 다시 요청할 수 없어요. 상대에겐 알리지 않아요.'))),
             onTap: () => Navigator.pop(ctx, 'block'),
           ),
         ]),
@@ -118,21 +121,23 @@ class _FriendsScreenState extends State<FriendsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(pick == 'block' ? '${eulReul(name)} 차단할까요?' : '$name, 친구를 끊을까요?'),
+        title: Text(pick == 'block' ? tr('{p0|을} 차단할까요?', {'p0': name}) : tr('{p0}, 친구를 끊을까요?', {'p0': name})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그대로 두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그대로 두기'))),
           FilledButton(
               key: const Key('friendConfirm'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(pick == 'block' ? '차단' : '끊기')),
+              child: Text(pick == 'block' ? tr('차단') : tr('끊기'))),
         ],
       ),
     );
     if (ok != true) return;
     if (pick == 'block') {
       await f.block(e.uid);
+      Analytics.log('friend_block');
     } else {
       await f.remove(e.uid);
+      Analytics.log('friend_remove');
     }
   }
 
@@ -145,7 +150,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       // 지금 기록 중인 친구가 위로.
       ..sort((a, b) => (b.card?.busyAt(now) == true ? 1 : 0) - (a.card?.busyAt(now) == true ? 1 : 0));
     return Scaffold(
-      appBar: AppBar(title: const Text('친구')),
+      appBar: AppBar(title: Text(tr('친구'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -155,7 +160,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: HaruColors.yellowSoft, borderRadius: BorderRadius.circular(12)),
-              child: Text(keepWords('체험판이에요. 지금 보이는 친구는 연습용이고, 진짜 친구 연결은 정식 판에서 열려요.'),
+              child: Text(keepWords(tr('체험판이에요. 지금 보이는 친구는 연습용이고, 진짜 친구 연결은 정식 판에서 열려요.')),
                   style: const TextStyle(fontSize: 13)),
             ),
           if (_error != null) Text(_error!, style: const TextStyle(color: HaruColors.stamp)),
@@ -164,29 +169,29 @@ class _FriendsScreenState extends State<FriendsScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('내 친구 코드', style: TextStyle(fontSize: 13, color: HaruColors.brown)),
+                  Text(tr('내 친구 코드'), style: TextStyle(fontSize: 13, color: HaruColors.brown)),
                   const SizedBox(height: 2),
-                  Text(code == null ? '연결 중…' : prettyFriendCode(code),
+                  Text(code == null ? tr('연결 중…') : prettyFriendCode(code),
                       key: const Key('myFriendCode'),
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 2, color: inkColor)),
                 ]),
               ),
               IconButton(
-                tooltip: '복사',
+                tooltip: tr('복사'),
                 onPressed: code == null
                     ? null
                     : () {
                         Clipboard.setData(ClipboardData(text: prettyFriendCode(code)));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('코드를 복사했어요.')));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('코드를 복사했어요.'))));
                       },
                 icon: const Icon(Icons.copy_rounded),
               ),
               IconButton(
-                tooltip: '보내기',
+                tooltip: tr('보내기'),
                 onPressed: code == null
                     ? null
                     : () => SharePlus.instance.share(ShareParams(
-                        text: '하루새싹에서 친구 해요! 친구 코드: ${prettyFriendCode(code)}')),
+                        text: tr('하루새싹에서 친구 해요! 친구 코드: {p0}', {'p0': prettyFriendCode(code)}))),
                 icon: const Icon(Icons.ios_share_rounded),
               ),
             ]),
@@ -200,32 +205,35 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 controller: _code,
                 textCapitalization: TextCapitalization.characters,
                 maxLength: 7,
-                decoration: const InputDecoration(hintText: '친구 코드 (예: K7M-2QX)', counterText: ''),
+                decoration: InputDecoration(hintText: tr('친구 코드 (예: K7M-2QX)'), counterText: ''),
                 onSubmitted: (_) => _add(),
               ),
             ),
             const SizedBox(width: 8),
-            FilledButton(key: const Key('friendAdd'), onPressed: f.ready && !_busy ? _add : null, child: const Text('추가')),
+            FilledButton(key: const Key('friendAdd'), onPressed: f.ready && !_busy ? _add : null, child: Text(tr('추가'))),
           ]),
           if (f.incoming.isNotEmpty) ...[
-            const _Head('받은 요청'),
+            _Head(tr('받은 요청')),
             for (final e in f.incoming)
               _Box(
                 key: Key('incoming-${e.uid}'),
                 child: Row(children: [
                   _PetFace(e.card),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(keepWords('${iGa(e.card?.name ?? '누군가')} 친구가 되고 싶대요'), style: const TextStyle(fontWeight: FontWeight.w600))),
-                  TextButton(onPressed: () => f.decline(e.uid), child: const Text('거절')),
-                  FilledButton(key: Key('accept-${e.uid}'), onPressed: () => f.accept(e.uid), child: const Text('수락')),
+                  Expanded(child: Text(keepWords(tr('{p0|이} 친구가 되고 싶대요', {'p0': e.card?.name ?? tr('누군가')})), style: const TextStyle(fontWeight: FontWeight.w600))),
+                  TextButton(onPressed: () => f.decline(e.uid), child: Text(tr('거절'))),
+                  FilledButton(key: Key('accept-${e.uid}'), onPressed: () {
+                    Analytics.log('friend_accept');
+                    f.accept(e.uid);
+                  }, child: Text(tr('수락'))),
                 ]),
               ),
           ],
-          _Head(friends.isEmpty ? '친구' : '친구 ${friends.length}명'),
+          _Head(friends.isEmpty ? tr('친구') : tr('친구 {p0}명', {'p0': friends.length})),
           if (friends.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(keepWords('아직 친구가 없어요. 내 코드를 보내거나 친구 코드를 넣어 보세요. 친구가 되면 서로의 집에 놀러 가고, 지금 무엇을 하는지 볼 수 있어요.'),
+              child: Text(keepWords(tr('아직 친구가 없어요. 내 코드를 보내거나 친구 코드를 넣어 보세요. 친구가 되면 서로의 집에 놀러 가고, 지금 무엇을 하는지 볼 수 있어요.')),
                   style: const TextStyle(color: HaruColors.brown)),
             ),
           for (final e in friends)
@@ -239,18 +247,18 @@ class _FriendsScreenState extends State<FriendsScreen> {
               onMenu: () => _menu(e),
             ),
           if (f.outgoing.isNotEmpty) ...[
-            const _Head('보낸 요청'),
+            _Head(tr('보낸 요청')),
             for (final e in f.outgoing)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: _PetFace(e.card),
                 title: Text(e.card?.name ?? prettyFriendCode(e.code ?? '')),
-                subtitle: const Text('수락을 기다리는 중'),
-                trailing: TextButton(onPressed: () => f.remove(e.uid), child: const Text('취소')),
+                subtitle: Text(tr('수락을 기다리는 중')),
+                trailing: TextButton(onPressed: () => f.remove(e.uid), child: Text(tr('취소'))),
               ),
           ],
           const SizedBox(height: 16),
-          const _Head('친구에게 보여 줄 것'),
+          _Head(tr('친구에게 보여 줄 것')),
           SwitchListTile(
             key: const Key('friendShareClock'),
             contentPadding: EdgeInsets.zero,
@@ -261,10 +269,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
               if (card != null && f.ready) await f.publish(card);
               setState(() {});
             },
-            title: const Text('오늘 시계 보여 주기'),
+            title: Text(tr('오늘 시계 보여 주기')),
             subtitle: Text(keepWords(c.state.friendShareClock
-                ? '친구 집 구경 때 내 오늘 시계가 보여요. 할 일 이름 없이 분류 색만 보여요.'
-                : '친구에게 내 오늘 시계가 보이지 않아요. 지금 하는 일과 오늘 기록 시간만 보여요.')),
+                ? tr('친구 집 구경 때 내 오늘 시계가 보여요. 할 일 이름 없이 분류 색만 보여요.')
+                : tr('친구에게 내 오늘 시계가 보이지 않아요. 지금 하는 일과 오늘 기록 시간만 보여요.'))),
           ),
           SwitchListTile(
             key: const Key('friendShareTitle'),
@@ -276,10 +284,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
               if (card != null && f.ready) await f.publish(card);
               setState(() {});
             },
-            title: const Text('할 일 이름과 다짐도 보여 주기'),
+            title: Text(tr('할 일 이름과 다짐도 보여 주기')),
             subtitle: Text(keepWords(c.state.friendShareTitle
-                ? '친구에게 "영어 단어 외우기 중"처럼 이름과 다짐 액자 글이 보여요.'
-                : '친구에게는 "학습 중"처럼 분류만 보이고, 다짐 액자는 보이지 않아요.')),
+                ? tr('친구에게 "영어 단어 외우기 중"처럼 이름과 다짐 액자 글이 보여요.')
+                : tr('친구에게는 "학습 중"처럼 분류만 보이고, 다짐 액자는 보이지 않아요.'))),
           ),
         ],
       ),
@@ -357,10 +365,10 @@ class _FriendTile extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(k?.name ?? '친구', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: inkColor)),
+                  Text(k?.name ?? tr('친구'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: inkColor)),
                   const SizedBox(height: 2),
                   Text(
-                    k == null ? '집을 아직 꾸미지 않았어요' : k.statusLine(now),
+                    k == null ? tr('집을 아직 꾸미지 않았어요') : k.statusLine(now),
                     key: Key('friendStatus-${entry.uid}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -370,11 +378,11 @@ class _FriendTile extends StatelessWidget {
                         color: busy ? Color.lerp(col, inkColor, 0.35) : HaruColors.brown),
                   ),
                   if (k != null && k.streak > 1)
-                    Text('연속 ${k.streak}일', style: const TextStyle(fontSize: 12, color: HaruColors.brown)),
+                    Text(tr('연속 {p0}일', {'p0': k.streak}), style: const TextStyle(fontSize: 12, color: HaruColors.brown)),
                 ]),
               ),
             ),
-            IconButton(tooltip: '더 보기', onPressed: onMenu, icon: const Icon(Icons.more_vert)),
+            IconButton(tooltip: tr('더 보기'), onPressed: onMenu, icon: const Icon(Icons.more_vert)),
           ]),
         ),
       ),
@@ -396,7 +404,7 @@ class FriendHouseScreen extends StatelessWidget {
     // 오늘 기록: 끝낸 기록 + 지금 하는 중인 시간.
     final total = (k.day == null || k.day == controller.todayKey ? k.todayMinutes : 0) + (busy ? now.difference(k.since!).inMinutes : 0);
     return Scaffold(
-      appBar: AppBar(title: Text('${k.name}네 집')),
+      appBar: AppBar(title: Text(tr('{p0}네 집', {'p0': k.name}))),
       body: Column(children: [
         HouseStage(
             key: const Key('friendHouse'),
@@ -408,12 +416,12 @@ class FriendHouseScreen extends StatelessWidget {
             roomFloors: k.roomFloors,
             wall: k.wall,
             motto: k.motto ?? '',
-            doorPlate: '${k.name}네 집',
+            doorPlate: tr('{p0}네 집', {'p0': k.name}),
             activity: busy ? k.activity : null,
             activityTitle: busy ? k.title : null,
             activitySeed: k.since?.millisecondsSinceEpoch,
             skyClock: controller.skyNow,
-            bubble: busy ? null : '놀러 왔구나!',
+            bubble: busy ? null : tr('놀러 왔구나!'),
           ),
         Container(height: 2, color: inkColor),
         Container(
@@ -432,14 +440,14 @@ class FriendHouseScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                   [
-                    if (total > 0) '오늘 ${_hm(total)} 기록',
-                    if (k.streak > 1) '연속 출석 ${k.streak}일',
+                    if (total > 0) tr('오늘 {p0} 기록', {'p0': _hm(total)}),
+                    if (k.streak > 1) tr('연속 출석 {p0}일', {'p0': k.streak}),
                   ].join(' · '),
                   style: const TextStyle(color: HaruColors.brown)),
               const SizedBox(height: 12),
               if (k.day != null) Center(child: _FriendClock(card: k, controller: controller)),
               const SizedBox(height: 8),
-              Text(keepWords(busy ? '친구가 열심히 하는 중이에요. 조용히 구경하고 가요.' : '친구 집에 놀러 왔어요. 가구 배치도 구경해 보세요.'),
+              Text(keepWords(busy ? tr('친구가 열심히 하는 중이에요. 조용히 구경하고 가요.') : tr('친구 집에 놀러 왔어요. 가구 배치도 구경해 보세요.')),
                   style: const TextStyle(fontSize: 13, color: HaruColors.brown)),
             ]),
           ),
@@ -449,7 +457,7 @@ class FriendHouseScreen extends StatelessWidget {
     );
   }
 
-  static String _hm(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+  static String _hm(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
 }
 
 /// 친구의 오늘 시계(분류 색만, 할 일 이름 없음). 기록 중이면 시작부터 지금까지를 옅게 이어 그린다.
@@ -492,7 +500,7 @@ class _FriendClock extends StatelessWidget {
       progress: today ? card.goal : 0,
       done: today && (card.goal ?? 0) >= 1,
       label: FriendHouseScreen._hm(minutes),
-      sublabel: '목표 ${((today ? card.goal ?? 0 : 0) * 100).round()}%',
+      sublabel: tr('목표 {p0}%', {'p0': ((today ? card.goal ?? 0 : 0) * 100).round()}),
       species: card.species,
       stage: card.stage,
     );

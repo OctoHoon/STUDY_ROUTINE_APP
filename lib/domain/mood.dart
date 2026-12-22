@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 /// 캐릭터 기분. 벌칙이 아니라 표정과 대사로만 드러난다.
 enum Mood {
   happy('오늘도 함께해서 좋아!'),
@@ -7,8 +8,9 @@ enum Mood {
   resting('오늘은 푹 쉬는 날이야.'),
   comforted('괜찮아, 내일 같이 해보자.');
 
-  const Mood(this.line);
-  final String line;
+  const Mood(this.koLine);
+  final String koLine;
+  String get line => tr(koLine);
 }
 
 /// 기분을 정한다. 기록이 있으면 늘 기쁘고, 쉰 날이 길어도 혼내지 않는다.

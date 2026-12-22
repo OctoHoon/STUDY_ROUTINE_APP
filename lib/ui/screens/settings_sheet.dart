@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
 import 'package:file_picker/file_picker.dart';
@@ -21,16 +22,16 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
         final at = TimeOfDay(hour: st.reminderMinutes ~/ 60, minute: st.reminderMinutes % 60);
         final atText = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
         Future<void> reapply() => Reminder.apply(
-            on: c.state.reminderOn, minutes: c.state.reminderMinutes, petName: c.state.petName ?? '펫');
+            on: c.state.reminderOn, minutes: c.state.reminderMinutes, petName: c.state.petName ?? tr('펫'));
         // 작은 폰·큰 글씨에서도 넘치지 않게 스크롤된다.
         return SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('설정', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(tr('설정'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               SwitchListTile(
                 key: const Key('setSound'),
-                title: const Text('효과음'),
+                title: Text(tr('효과음')),
                 value: st.soundOn,
                 onChanged: (v) async {
                   await c.setSound(v);
@@ -40,24 +41,24 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ),
               SwitchListTile(
                 key: const Key('setMusic'),
-                title: const Text('배경음'),
-                subtitle: Text(keepWords('집에서 나오는 곡(밤엔 느린 피아노). 다른 앱 음악과 같이 나와요')),
+                title: Text(tr('배경음')),
+                subtitle: Text(keepWords(tr('집에서 나오는 곡(밤엔 느린 피아노). 다른 앱 음악과 같이 나와요'))),
                 value: st.musicOn,
                 onChanged: (v) => c.setMusic(on: v),
               ),
               SwitchListTile(
                 key: const Key('setFocusMusic'),
-                title: const Text('기록하는 동안 소리'),
-                subtitle: Text(keepWords('기본은 활동별 음악이에요. 기록 화면 왼쪽 아래 버튼으로 장작·빗소리·새소리·파도로 바꿀 수 있어요')),
+                title: Text(tr('기록하는 동안 소리')),
+                subtitle: Text(keepWords(tr('기본은 활동별 음악이에요. 기록 화면 왼쪽 아래 버튼으로 장작·빗소리·새소리·파도로 바꿀 수 있어요'))),
                 value: st.focusMusicOn,
                 onChanged: st.musicOn ? (v) => c.setMusic(focus: v) : null,
               ),
               SwitchListTile(
                 key: const Key('setReminder'),
-                title: const Text('저녁 마감 알림'),
+                title: Text(tr('저녁 마감 알림')),
                 subtitle: Text(keepWords(Reminder.supported
-                    ? '매일 $atText에 한 번 알려 줘요'
-                    : '휴대폰 앱에서 동작해요 (웹 시험판은 알림 없음)')),
+                    ? tr('매일 {p0}에 한 번 알려 줘요', {'p0': atText})
+                    : tr('휴대폰 앱에서 동작해요 (웹 시험판은 알림 없음)'))),
                 value: st.reminderOn,
                 onChanged: (v) async {
                   await c.setReminder(on: v);
@@ -68,7 +69,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 key: const Key('setReminderTime'),
                 enabled: st.reminderOn,
                 leading: const Icon(Icons.schedule),
-                title: const Text('알림 시각'),
+                title: Text(tr('알림 시각')),
                 trailing: Text(atText, style: const TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () async {
                   final t = await showTimePicker(context: ctx, initialTime: at);
@@ -79,18 +80,33 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ),
               const Divider(),
               ListTile(
+                key: const Key('setLang'),
+                leading: const Icon(Icons.language),
+                // 언어를 잘못 골라도 찾을 수 있게 두 언어로 쓴다.
+                title: const Text('언어 · Language'),
+                trailing: DropdownButton<String?>(
+                  value: c.state.lang,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(tr('기기 언어'))),
+                    for (final l in AppLang.values) DropdownMenuItem(value: l.name, child: Text(l.label)),
+                  ],
+                  onChanged: (v) => c.setLang(v),
+                ),
+              ),
+              ListTile(
                 key: const Key('setBirthday'),
                 leading: const Icon(Icons.cake_outlined),
-                title: const Text('내 생일'),
+                title: Text(tr('내 생일')),
                 subtitle: Text(keepWords(c.state.birthday == null
-                    ? '알려 주면 그날 펫이 축하해 줘요 (기기에만 저장)'
-                    : '${int.parse(c.state.birthday!.substring(0, 2))}월 ${int.parse(c.state.birthday!.substring(3))}일')),
+                    ? tr('알려 주면 그날 펫이 축하해 줘요 (기기에만 저장)')
+                    : tr('{p0}월 {p1}일', {'p0': int.parse(c.state.birthday!.substring(0, 2)), 'p1': int.parse(c.state.birthday!.substring(3))}))),
                 onTap: () => _pickBirthday(ctx, c),
               ),
               ListTile(
                 key: const Key('replayTutorial'),
                 leading: const Icon(Icons.help_outline),
-                title: const Text('새싹이 안내 다시 보기'),
+                title: Text(tr('새싹이 안내 다시 보기')),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await c.setTutorialDone(false);
@@ -99,8 +115,8 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ListTile(
                 key: const Key('exportCsv'),
                 leading: const Icon(Icons.ios_share),
-                title: const Text('기록 내보내기'),
-                subtitle: Text(keepWords('기록과 한 줄 일기를 표 파일(CSV)로 저장하거나 보내요')),
+                title: Text(tr('기록 내보내기')),
+                subtitle: Text(keepWords(tr('기록과 한 줄 일기를 표 파일(CSV)로 저장하거나 보내요'))),
                 onTap: () async {
                   final csv = c.exportCsv();
                   final name = 'haru-records-${c.todayKey}.csv';
@@ -108,12 +124,12 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                     await SharePlus.instance.share(ShareParams(
                       files: [XFile.fromData(utf8.encode(csv), mimeType: 'text/csv', name: name)],
                       fileNameOverrides: [name],
-                      subject: '내 기록',
+                      subject: tr('내 기록'),
                     ));
                   } catch (e) {
-                    debugPrint('내보내기 실패: $e');
+                    debugPrint(tr('내보내기 실패: {p0}', {'p0': e}));
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('내보내기를 못 했어요.')));
+                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('내보내기를 못 했어요.'))));
                     }
                   }
                 },
@@ -121,20 +137,20 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ListTile(
                 key: const Key('backupMake'),
                 leading: const Icon(Icons.save_alt),
-                title: const Text('백업 파일 만들기'),
-                subtitle: Text(keepWords('펫·씨앗·기록·방을 모두 파일 하나에 담아요. 파일 앱이나 메일에 저장해 두세요.')),
+                title: Text(tr('백업 파일 만들기')),
+                subtitle: Text(keepWords(tr('펫·씨앗·기록·방을 모두 파일 하나에 담아요. 파일 앱이나 메일에 저장해 두세요.'))),
                 onTap: () async {
                   final name = c.backupFileName;
                   try {
                     await SharePlus.instance.share(ShareParams(
                       files: [XFile.fromData(utf8.encode(c.exportBackup()), mimeType: 'application/json', name: name)],
                       fileNameOverrides: [name],
-                      subject: '하루새싹 백업',
+                      subject: tr('하루새싹 백업'),
                     ));
                   } catch (e) {
-                    debugPrint('백업 실패: $e');
+                    debugPrint(tr('백업 실패: {p0}', {'p0': e}));
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('백업 파일을 못 만들었어요.')));
+                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('백업 파일을 못 만들었어요.'))));
                     }
                   }
                 },
@@ -142,8 +158,8 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ListTile(
                 key: const Key('backupLoad'),
                 leading: const Icon(Icons.restore),
-                title: const Text('백업 불러오기'),
-                subtitle: Text(keepWords('백업 파일로 되돌려요. 지금 기록은 백업 내용으로 바뀌어요.')),
+                title: Text(tr('백업 불러오기')),
+                subtitle: Text(keepWords(tr('백업 파일로 되돌려요. 지금 기록은 백업 내용으로 바뀌어요.'))),
                 onTap: () {
                   Navigator.pop(ctx);
                   pickAndRestoreBackup(context, c);
@@ -151,8 +167,8 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ),
               ListTile(
                 leading: const Icon(Icons.cloud_outlined),
-                title: const Text('자동 백업'),
-                subtitle: Text(keepWords('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.')),
+                title: Text(tr('자동 백업')),
+                subtitle: Text(keepWords(tr('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.'))),
               ),
             ]),
           ),
@@ -174,12 +190,12 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
           return utf8.decode(await f.readAsBytes(), allowMalformed: true);
         })();
   } catch (e) {
-    debugPrint('파일 고르기 실패: $e');
+    debugPrint(tr('파일 고르기 실패: {p0}', {'p0': e}));
   }
   if (text == null) return;
   final info = c.readBackup(text);
   if (info == null) {
-    messenger..hideCurrentSnackBar()..showSnackBar(const SnackBar(content: Text('하루새싹 백업 파일이 아니에요.')));
+    messenger..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(tr('하루새싹 백업 파일이 아니에요.'))));
     return;
   }
   if (!context.mounted) return;
@@ -187,24 +203,24 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
   final ok = await showDialog<bool>(
     context: context,
     builder: (dctx) => AlertDialog(
-      title: const Text('이 백업으로 되돌릴까요?'),
+      title: Text(tr('이 백업으로 되돌릴까요?')),
       content: Text(keepWords([
-        if (info.at != null) '만든 때: ${d(info.at!)}',
-        if (info.pet != null) '펫: ${info.pet}',
-        '도장 ${info.days}개 · 기록 ${info.minutes ~/ 60}시간 ${info.minutes % 60}분',
-        '씨앗 ${info.seeds}',
+        if (info.at != null) tr('만든 때: {p0}', {'p0': d(info.at!)}),
+        if (info.pet != null) tr('펫: {p0}', {'p0': info.pet}),
+        tr('도장 {p0}개 · 기록 {p1}시간 {p2}분', {'p0': info.days, 'p1': info.minutes ~/ 60, 'p2': info.minutes % 60}),
+        tr('씨앗 {p0}', {'p0': info.seeds}),
         '',
-        '지금 앱의 기록은 이 백업 내용으로 바뀌어요.',
+        tr('지금 앱의 기록은 이 백업 내용으로 바뀌어요.'),
       ].join('\n'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('그만두기')),
-        FilledButton(key: const Key('backupConfirm'), onPressed: () => Navigator.pop(dctx, true), child: const Text('되돌리기')),
+        TextButton(onPressed: () => Navigator.pop(dctx, false), child: Text(tr('그만두기'))),
+        FilledButton(key: const Key('backupConfirm'), onPressed: () => Navigator.pop(dctx, true), child: Text(tr('되돌리기'))),
       ],
     ),
   );
   if (ok != true) return;
   await c.restoreBackup(info);
-  messenger..hideCurrentSnackBar()..showSnackBar(const SnackBar(content: Text('백업을 불러왔어요!')));
+  messenger..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(tr('백업을 불러왔어요!'))));
 }
 
 Future<void> _pickBirthday(BuildContext context, AppController c) async {
@@ -215,12 +231,12 @@ Future<void> _pickBirthday(BuildContext context, AppController c) async {
     context: context,
     builder: (dctx) => StatefulBuilder(
       builder: (dctx, set) => AlertDialog(
-        title: const Text('내 생일'),
+        title: Text(tr('내 생일')),
         content: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           DropdownButton<int>(
             key: const Key('birthMonth'),
             value: m,
-            items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text('$i월'))],
+            items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(tr('{p0}월', {'p0': i})))],
             onChanged: (v) => set(() {
               m = v!;
               if (d > lastDay[m - 1]) d = lastDay[m - 1];
@@ -230,17 +246,17 @@ Future<void> _pickBirthday(BuildContext context, AppController c) async {
           DropdownButton<int>(
             key: const Key('birthDay'),
             value: d,
-            items: [for (var i = 1; i <= lastDay[m - 1]; i++) DropdownMenuItem(value: i, child: Text('$i일'))],
+            items: [for (var i = 1; i <= lastDay[m - 1]; i++) DropdownMenuItem(value: i, child: Text(tr('{p0}일', {'p0': i})))],
             onChanged: (v) => set(() => d = v!),
           ),
         ]),
         actions: [
-          if (c.state.birthday != null) TextButton(onPressed: () => Navigator.pop(dctx, ''), child: const Text('지우기')),
-          TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('취소')),
+          if (c.state.birthday != null) TextButton(onPressed: () => Navigator.pop(dctx, ''), child: Text(tr('지우기'))),
+          TextButton(onPressed: () => Navigator.pop(dctx), child: Text(tr('취소'))),
           FilledButton(
             key: const Key('birthSave'),
             onPressed: () => Navigator.pop(dctx, '${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}'),
-            child: const Text('저장'),
+            child: Text(tr('저장')),
           ),
         ],
       ),

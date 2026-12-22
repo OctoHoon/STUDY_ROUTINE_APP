@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import '../keep_words.dart';
 import 'dart:math' as math;
 
@@ -15,14 +16,14 @@ Future<void> showGoalAchieved(BuildContext context, String goal) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: false,
-    barrierLabel: '이룸',
+    barrierLabel: tr('이룸'),
     barrierColor: const Color(0xD0000000),
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (ctx, _, _) => _Celebrate(
       builder: (t) {
         final stamp = Curves.easeOutBack.transform(((t - 0.25) / 0.25).clamp(0.0, 1.0));
         return Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('다짐을 이뤘어요!', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          Text(tr('다짐을 이뤘어요!'), style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             Container(
@@ -57,7 +58,7 @@ Future<void> showGoalAchieved(BuildContext context, String goal) {
                           border: Border.all(color: const Color(0xFFD94A3A), width: 4),
                           color: const Color(0x22D94A3A),
                         ),
-                        child: const Text('이룸',
+                        child: Text(tr('이룸'),
                             style: TextStyle(fontSize: 20, color: Color(0xFFD94A3A), fontWeight: FontWeight.w900)),
                       ),
                     ),
@@ -66,7 +67,7 @@ Future<void> showGoalAchieved(BuildContext context, String goal) {
               ),
           ]),
           const SizedBox(height: 34),
-          Text(keepWords('정말 대단해요. 그동안 쌓은 하루하루가 해냈어요!\n앨범의 명예의 전당에 남았어요.'),
+          Text(keepWords(tr('정말 대단해요. 그동안 쌓은 하루하루가 해냈어요!\n앨범의 명예의 전당에 남았어요.')),
               textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14)),
         ]);
       },
@@ -82,14 +83,14 @@ Future<void> showGraduation(BuildContext context, {required Species species, req
   return showGeneralDialog(
     context: context,
     barrierDismissible: false,
-    barrierLabel: '졸업',
+    barrierLabel: tr('졸업'),
     barrierColor: const Color(0xD0000000),
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (ctx, _, _) => _Celebrate(
       builder: (t) {
         final hop = (math.sin(t * math.pi * 6) * 6).abs();
         return Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('${iGa(name)} 졸업했어요!',
+          Text(tr('{p0|이} 졸업했어요!', {'p0': name}),
               key: const Key('graduationTitle'),
               style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
@@ -114,9 +115,7 @@ Future<void> showGraduation(BuildContext context, {required Species species, req
               border: Border.all(color: inkColor, width: 2.5),
             ),
             child: Text(
-              '다 자란 $name, 새 친구를 데려오기 전까지 집에서 함께 지내요.\n'
-              '도감에 졸업 사진이 남았어요.\n'
-              '상점 "알"에서 새 친구를 데려와 키울 수 있어요.',
+              tr('다 자란 {p0}, 새 친구를 데려오기 전까지 집에서 함께 지내요.\n도감에 졸업 사진이 남았어요.\n상점 "알"에서 새 친구를 데려와 키울 수 있어요.', {'p0': name}),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, height: 1.5, color: inkColor),
             ),
@@ -162,7 +161,7 @@ Future<void> showEventGift(BuildContext context, DayEvent e, int seeds, String p
               Text(e.line, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5, color: inkColor)),
               if (seeds > 0) ...[
                 const SizedBox(height: 8),
-                Text('선물 씨앗 +$seeds', style: const TextStyle(fontSize: 15, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold)),
+                Text(tr('선물 씨앗 +{p0}', {'p0': seeds}), style: const TextStyle(fontSize: 15, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold)),
               ],
             ]),
           ),
@@ -218,9 +217,9 @@ class _CelebrateState extends State<_Celebrate> with SingleTickerProviderStateMi
                 FilledButton(
                   key: widget.okKey,
                   onPressed: t > 0.15 ? () => Navigator.of(context).pop() : null,
-                  child: const Padding(
+                  child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                      child: Text('고마워!', style: TextStyle(fontSize: 16))),
+                      child: Text(tr('고마워!'), style: TextStyle(fontSize: 16))),
                 ),
               ]),
             ),

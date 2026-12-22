@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
@@ -10,7 +11,7 @@ Future<void> showGoalEditor(BuildContext context, AppController controller) asyn
   final v = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('지금 다짐'),
+      title: Text(tr('지금 다짐')),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // 이뤘을 때 누를 단추를 크게(예전엔 작은 글자 단추라 잘 안 보였다).
         if ((controller.state.goal ?? '').trim().isNotEmpty) ...[
@@ -19,21 +20,21 @@ Future<void> showGoalEditor(BuildContext context, AppController controller) asyn
           style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFD54A), foregroundColor: const Color(0xFF3A2A10)),
           onPressed: () => Navigator.pop(ctx, '\u0000done'),
           icon: const Icon(Icons.emoji_events_outlined),
-          label: const Text('이뤘어요!'),
+          label: Text(tr('이뤘어요!')),
         ),
         const SizedBox(height: 16),
         ],
-        const Text('다짐 바꾸기', style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+        Text(tr('다짐 바꾸기'), style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
         TextField(controller: t, maxLength: Rules.maxGoalChars),
       ]),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('취소'),
+          child: Text(tr('취소')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, t.text),
-          child: const Text('바꿔 걸기'),
+          child: Text(tr('바꿔 걸기')),
         ),
       ],
     ),
@@ -48,16 +49,16 @@ Future<void> showGoalEditor(BuildContext context, AppController controller) asyn
     final next = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('새 다짐을 걸까요?'),
+        title: Text(tr('새 다짐을 걸까요?')),
         content: TextField(
           controller: t2,
           maxLength: Rules.maxGoalChars,
           autofocus: true,
-          decoration: const InputDecoration(hintText: '다음 다짐'),
+          decoration: InputDecoration(hintText: tr('다음 다짐')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('나중에')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, t2.text), child: const Text('걸기')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('나중에'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, t2.text), child: Text(tr('걸기'))),
         ],
       ),
     );

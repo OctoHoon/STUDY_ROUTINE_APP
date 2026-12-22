@@ -1,11 +1,13 @@
+import '../l10n/tr.dart';
 enum TaskCategory {
   study('학습', '📚'),
   exercise('운동', '🏃'),
   hobby('취미', '🎨'),
   life('생활', '🧺');
 
-  const TaskCategory(this.label, this.icon);
-  final String label;
+  const TaskCategory(this.koLabel, this.icon);
+  final String koLabel;
+  String get label => tr('cat::$koLabel');
   final String icon;
 
   static TaskCategory fromName(String n) =>

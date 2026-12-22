@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/species.dart';
@@ -28,27 +29,27 @@ class TutorialStep {
 
 /// 받침 있는 이름이면 '이야', 없으면 '야'.
 String withYa(String name) {
-  if (name.isEmpty) return '새싹이야';
+  if (name.isEmpty) return tr('새싹이야');
   final c = name.codeUnitAt(name.length - 1);
-  if (c < 0xAC00 || c > 0xD7A3) return '$name야';
-  return (c - 0xAC00) % 28 == 0 ? '$name야' : '$name이야';
+  if (c < 0xAC00 || c > 0xD7A3) return tr('{p0}야', {'p0': name});
+  return (c - 0xAC00) % 28 == 0 ? tr('{p0}야', {'p0': name}) : tr('{p0}이야', {'p0': name});
 }
 
 List<TutorialStep> tutorialSteps(String petName) => [
-      TutorialStep('안녕! 나는 ${withYa(petName.trim())}.\n오늘부터 이 집에서 너랑 같이 자랄 거야.', target: TutorialKeys.room),
-      TutorialStep('할 일을 누르면 시간 기록이 시작돼.\n\'편집\'에서 내 할 일로 바꿀 수 있어!', target: TutorialKeys.tasks),
-      TutorialStep('기록한 시간은 하루 시계에 색칠돼. 금색 고리가 다 차면 목표 달성!\n시계를 누르면 오늘 기록을 고치거나 더할 수 있어.', target: TutorialKeys.clock),
-      TutorialStep('5분 넘게 기록하면 1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!', target: TutorialKeys.evolve),
-      TutorialStep('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!', target: TutorialKeys.close),
-      TutorialStep('여기를 누르거나 아래를 옆으로 밀면\n달력과 지난 기록을 볼 수 있어.', target: TutorialKeys.pager),
-      TutorialStep('씨앗으로 가구와 간식을 살 수 있어.\n내가 꽃을 피우면 새 알도 팔아!',
+      TutorialStep(tr('안녕! 나는 {p0}.\n오늘부터 이 집에서 너랑 같이 자랄 거야.', {'p0': withYa(petName.trim())}), target: TutorialKeys.room),
+      TutorialStep(tr('할 일을 누르면 시간 기록이 시작돼.\n\'편집\'에서 내 할 일로 바꿀 수 있어!'), target: TutorialKeys.tasks),
+      TutorialStep(tr('기록한 시간은 하루 시계에 색칠돼. 금색 고리가 다 차면 목표 달성!\n시계를 누르면 오늘 기록을 고치거나 더할 수 있어.'), target: TutorialKeys.clock),
+      TutorialStep(tr('5분 넘게 기록하면 1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!'), target: TutorialKeys.evolve),
+      TutorialStep(tr('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!'), target: TutorialKeys.close),
+      TutorialStep(tr('여기를 누르거나 아래를 옆으로 밀면\n달력과 지난 기록을 볼 수 있어.'), target: TutorialKeys.pager),
+      TutorialStep(tr('씨앗으로 가구와 간식을 살 수 있어.\n내가 꽃을 피우면 새 알도 팔아!'),
           target: TutorialKeys.nav, navSlot: 1),
-      const TutorialStep('그럼 첫 할 일부터 시작해 볼까?\n천천히 해도 괜찮아. 기다릴게!'),
+      TutorialStep(tr('그럼 첫 할 일부터 시작해 볼까?\n천천히 해도 괜찮아. 기다릴게!')),
     ];
 
 /// 화면을 어둡게 덮고 한 곳만 비추며 새싹이가 차례로 설명한다.
 class TutorialOverlay extends StatefulWidget {
-  const TutorialOverlay(
+  TutorialOverlay(
       {super.key, required this.steps, required this.onDone, this.navCount = 4, this.speaker = '새싹이', this.delay = Duration.zero});
   final List<TutorialStep> steps;
 
@@ -219,7 +220,7 @@ class _Card extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(speaker, style: TextStyle(fontSize: 13, color: Color(0xFF6E9B3A), fontWeight: FontWeight.bold)),
+              Text(tr(speaker), style: TextStyle(fontSize: 13, color: Color(0xFF6E9B3A), fontWeight: FontWeight.bold)),
               const SizedBox(height: 2),
               Text(keepWords(text), style: const TextStyle(fontSize: 15, height: 1.4, color: inkColor)),
             ]),
@@ -243,13 +244,13 @@ class _Card extends StatelessWidget {
             TextButton(
               key: const Key('tutorialSkip'),
               onPressed: onSkip,
-              child: const Text('건너뛰기', style: TextStyle(color: Color(0xFF8A7A6A))),
+              child: Text(tr('건너뛰기'), style: TextStyle(color: Color(0xFF8A7A6A))),
             ),
           const SizedBox(width: 4),
           FilledButton(
             key: const Key('tutorialNext'),
             onPressed: onNext,
-            child: Text(last ? '시작!' : '다음'),
+            child: Text(last ? tr('시작!') : tr('다음')),
           ),
         ]),
       ]),

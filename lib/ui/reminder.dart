@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'keep_words.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -56,17 +57,17 @@ class Reminder {
       await _plugin.zonedSchedule(
         id: _id,
         scheduledDate: at,
-        title: '오늘 하루 어땠어?',
-        body: '${iGa(petName)} 기다려요. 한 줄 남기고 도장 쾅 찍어요!',
-        notificationDetails: const NotificationDetails(
+        title: tr('오늘 하루 어땠어?'),
+        body: tr('{p0|이} 기다려요. 한 줄 남기고 도장 쾅 찍어요!', {'p0': petName}),
+        notificationDetails: NotificationDetails(
           iOS: DarwinNotificationDetails(),
-          android: AndroidNotificationDetails('day_close', '하루 마감 알림', importance: Importance.defaultImportance),
+          android: AndroidNotificationDetails('day_close', tr('하루 마감 알림'), importance: Importance.defaultImportance),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
       );
     } catch (e) {
-      debugPrint('알림 설정 실패: $e');
+      debugPrint(tr('알림 설정 실패: {p0}', {'p0': e}));
     }
   }
 }

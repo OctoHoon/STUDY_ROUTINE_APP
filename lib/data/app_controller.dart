@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+import 'analytics.dart';
 import 'dart:math' as math;
 import 'dart:convert';
 
@@ -90,10 +92,13 @@ class StampResult {
 }
 
 class AppController extends ChangeNotifier {
-  AppController({required this.storage, Clock? clock})
+  AppController({required this.storage, Clock? clock, this.deviceLang})
       : _realClock = clock ?? DateTime.now;
 
   final Storage storage;
+
+  /// 기기 언어 코드(앱에서는 main이 넘긴다). 없으면(시험) 한국어.
+  final String Function()? deviceLang;
   final Clock _realClock;
 
   /// 시험용으로 앞뒤로 옮긴 시간(기본 0).
@@ -108,6 +113,15 @@ class AppController extends ChangeNotifier {
   Future<void> load() async {
     state = await storage.load();
     loaded = true;
+    applyLang();
+    Analytics.log('app_open', {
+      'lang': appLang.name,
+      'onboarded': state.onboarded,
+      'species': state.species?.name,
+      'stage': state.species == null ? null : stage,
+      'days': state.petSince == null ? null : clock().difference(DateTime.parse(state.petSince!)).inDays,
+      'tasks': state.tasks.length,
+    });
     final gap = daysSinceLastRecord;
     autoStamped = await stampMissedDays();
     _recordDex();
@@ -116,11 +130,11 @@ class AppController extends ChangeNotifier {
       final first = state.sessions.isEmpty ? null : state.sessions.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b);
       state.petSince = dayKey(first ?? clock());
     }
-    if (gap != null && gap >= 2 && state.species != null) _greeting = '왔구나! 정말 보고 싶었어!';
+    if (gap != null && gap >= 2 && state.species != null) _greeting = tr('왔구나! 정말 보고 싶었어!');
     // 어제 기록하고 오늘 처음 열면 어제 한 만큼 알아봐 준다.
     if (gap == 1 && state.species != null && creditedToday == 0) {
       final y = creditedOn(dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 1))));
-      if (y > 0) _greeting = '어제 ${y < 60 ? '$y분' : '${y ~/ 60}시간${y % 60 == 0 ? '' : ' ${y % 60}분'}'} 했지! 오늘도 같이 하자!';
+      if (y > 0) _greeting = tr('어제 {p0} 했지! 오늘도 같이 하자!', {'p0': y < 60 ? tr('{p0}분', {'p0': y}) : tr('{p0}시간{p1}', {'p0': y ~/ 60, 'p1': y % 60 == 0 ? '' : tr(' {p0}분', {'p0': y % 60})})});
     }
     _hangFirstMotto();
     _makeTrophyWall();
@@ -191,10 +205,11 @@ class AppController extends ChangeNotifier {
     _hangFirstMotto();
     if (state.tasks.isEmpty) {
       state.tasks.addAll([
-        TaskItem(id: _newId(), title: '공부하기', category: TaskCategory.study, targetMinutes: 90),
-        TaskItem(id: _newId(), title: '스트레칭', category: TaskCategory.exercise, targetMinutes: 20),
+        TaskItem(id: _newId(), title: tr('공부하기'), category: TaskCategory.study, targetMinutes: 90),
+        TaskItem(id: _newId(), title: tr('스트레칭'), category: TaskCategory.exercise, targetMinutes: 20),
       ]);
     }
+    Analytics.log('onboarding_done', {'goal_set': state.goal!.isNotEmpty, 'named': petName.trim().isNotEmpty, 'lang': appLang.name});
     await _commit();
   }
 
@@ -267,6 +282,7 @@ class AppController extends ChangeNotifier {
   Future<void> achieveGoal() async {
     final g = state.goal?.trim() ?? '';
     if (g.isEmpty) return;
+    Analytics.log('pledge_achieved', {'days': clock().difference(DateTime.parse(state.goalSince ?? state.petSince ?? todayKey)).inDays});
     final today = todayKey;
     final since = state.goalSince ?? state.petSince ?? today;
     // 같은 가훈을 두 번 이루지 않게(새 가훈을 '나중에'로 미룬 경우).
@@ -426,9 +442,9 @@ class AppController extends ChangeNotifier {
   /// "약 3주"·"약 4개월" 같은 짧은 말.
   String growTimeLabel(Species sp) {
     final d = daysToAdult(sp);
-    if (d < 14) return '약 $d일';
-    if (d < 60) return '약 ${(d / 7).round()}주';
-    return '약 ${(d / 30).round()}개월';
+    if (d < 14) return tr('약 {p0}일', {'p0': d});
+    if (d < 60) return tr('약 {p0}주', {'p0': (d / 7).round()});
+    return tr('약 {p0}개월', {'p0': (d / 30).round()});
   }
 
   /// 그날 목표 합계(할 일 목표 분의 합, 목표가 하나도 없으면 60분). 홈 시계의 목표 %가 된다.
@@ -557,6 +573,8 @@ class AppController extends ChangeNotifier {
   Future<void> start(String taskId) async {
     if (state.active != null) return;
     state.active = ActiveSession(taskId: taskId, start: clock());
+    final t = taskById(taskId);
+    Analytics.log('record_start', {'cat': t?.category.name, 'target': t?.targetMinutes, 'done_today': taskCreditedToday(taskId)});
     await _commit();
   }
 
@@ -592,6 +610,7 @@ class AppController extends ChangeNotifier {
     final a = state.active;
     if (a == null || a.breakStart != null) return;
     a.breakStart = clock();
+    Analytics.log('break_start', {'min': _focusTime(a, clock()).inMinutes});
     await _commit();
   }
 
@@ -682,7 +701,7 @@ class AppController extends ChangeNotifier {
 
     final allDoneBefore = _allTasksDone(today);
     if (reward.creditedMinutes > 0) {
-      _greeting = ['수고했어! 정말 멋졌어!', '와, 해냈다! 같이 하니까 좋다!', '고생했어! 잠깐 쉬었다 해!'][rawMinutes % 3];
+      _greeting = [tr('수고했어! 정말 멋졌어!'), tr('와, 해냈다! 같이 하니까 좋다!'), tr('고생했어! 잠깐 쉬었다 해!')][rawMinutes % 3];
     }
     state.sessions.add(SessionRecord(
       taskId: a.taskId,
@@ -711,6 +730,16 @@ class AppController extends ChangeNotifier {
       newBranch = decideBranch(minutesByCategory());
       state.branch = newBranch;
     }
+    Analytics.log('record_stop', {
+      'cat': task?.category.name,
+      'min': rawMinutes,
+      'credited': reward.creditedMinutes,
+      'seeds': reward.seeds,
+      'rest': state.sessions.last.restMinutes,
+      'late': endAt != null,
+      'goal_hit': (task?.targetMinutes ?? 0) > 0 && taskCreditedToday(a.taskId) >= task!.targetMinutes,
+    });
+    if (stage > stageBefore) Analytics.log('evolve', {'species': state.species?.name, 'stage': stage});
     await _commit();
 
     return StopResult(
@@ -731,13 +760,13 @@ class AppController extends ChangeNotifier {
   /// 깜빡하고 안 켠 기록을 오늘 안에 넣는다(12-20 사용자 점검). 보상은 보통 기록과 같다.
   /// 실패하면 이유 문구를, 성공하면 null과 보상을 돌려준다.
   Future<(StopResult?, String?)> addForgotten(String taskId, DateTime start, DateTime end) async {
-    if (state.active != null) return (null, '기록 중일 때는 넣을 수 없어요.');
-    if (taskById(taskId) == null) return (null, '할 일을 골라 주세요.');
-    if (!end.isAfter(start)) return (null, '끝난 시각이 시작보다 늦어야 해요.');
-    if (end.isAfter(clock().add(const Duration(minutes: 1)))) return (null, '아직 오지 않은 시각이에요.');
-    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return (null, '오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
+    if (state.active != null) return (null, tr('기록 중일 때는 넣을 수 없어요.'));
+    if (taskById(taskId) == null) return (null, tr('할 일을 골라 주세요.'));
+    if (!end.isAfter(start)) return (null, tr('끝난 시각이 시작보다 늦어야 해요.'));
+    if (end.isAfter(clock().add(const Duration(minutes: 1)))) return (null, tr('아직 오지 않은 시각이에요.'));
+    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return (null, tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.'));
     for (final x in state.sessions) {
-      if (x.start.isBefore(end) && start.isBefore(x.end)) return (null, '그 시간에 이미 다른 기록이 있어요.');
+      if (x.start.isBefore(end) && start.isBefore(x.end)) return (null, tr('그 시간에 이미 다른 기록이 있어요.'));
     }
     state.active = ActiveSession(taskId: taskId, start: start);
     final r = await stop(endAt: end);
@@ -766,18 +795,22 @@ class AppController extends ChangeNotifier {
       final floor = st == 0 ? 0 : sp.thresholds[st - 1];
       state.sunshine = math.max(floor, state.sunshine - sun);
     }
-    if (save) await _commit();
+    if (save) {
+      Analytics.log('record_delete', {'min': s.creditedMinutes});
+      await _commit();
+    }
     return true;
   }
 
   /// 오늘 기록 하나를 고친다(할 일·시작·끝). 보상은 지웠다 다시 넣은 것처럼 다시 셈한다. 실패하면 그대로 둔다.
   Future<(StopResult?, String?)> editSession(SessionRecord old, String taskId, DateTime start, DateTime end) async {
-    if (logicalDayKey(old.end) != todayKey) return (null, '오늘 기록만 고칠 수 있어요.');
+    if (logicalDayKey(old.end) != todayKey) return (null, tr('오늘 기록만 고칠 수 있어요.'));
     final idx = state.sessions.indexOf(old);
-    if (idx < 0) return (null, '기록을 찾지 못했어요.');
+    if (idx < 0) return (null, tr('기록을 찾지 못했어요.'));
     final seeds0 = state.seeds, sun0 = state.sunshine;
     await deleteSession(old, save: false);
     final (r, err) = await addForgotten(taskId, start, end);
+    Analytics.log('record_edit', {'ok': err == null, 'min_before': old.creditedMinutes, 'min_after': r?.reward.creditedMinutes});
     if (err != null) {
       state.sessions.insert(idx, old);
       state.seeds = seeds0;
@@ -817,6 +850,7 @@ class AppController extends ChangeNotifier {
     StopResult? stopped;
     if (state.active?.taskId == taskId) stopped = await stop();
     if (taskDoneToday(taskId)) return EarlyDoneResult(stopped: stopped);
+    Analytics.log('done_early', {'cat': t.category.name, 'done': taskCreditedToday(taskId), 'target': t.targetMinutes});
     final today = todayKey;
     final allBefore = _allTasksDone(today);
     final done = taskCreditedToday(taskId);
@@ -862,6 +896,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> cancelActive() async {
+    if (state.active case final a?) Analytics.log('record_cancel', {'min': _focusTime(a, clock()).inMinutes});
     state.active = null;
     await _commit();
   }
@@ -889,6 +924,14 @@ class AppController extends ChangeNotifier {
     if (note != null && note.trim().isEmpty) state.notes.remove(todayKey);
     StampResult? r;
     if (canStampToday) r = _stamp(todayKey);
+    Analytics.log('day_close', {
+      'stamped': r != null,
+      'streak': r?.streak,
+      'note': (note ?? '').trim().isNotEmpty,
+      'goal_met': goalMetOn(todayKey),
+      'min': creditedToday,
+      'hour': clock().hour,
+    });
     await _commit();
     return r;
   }
@@ -943,7 +986,7 @@ class AppController extends ChangeNotifier {
         state: st,
       );
     } catch (e) {
-      debugPrint('백업 읽기 실패: $e');
+      debugPrint(tr('백업 읽기 실패: {p0}', {'p0': e}));
       return null;
     }
   }
@@ -952,6 +995,7 @@ class AppController extends ChangeNotifier {
   Future<void> restoreBackup(BackupInfo b) async {
     final st = b.state;
     st.active = null;
+    Analytics.log('backup_restore');
     state = st;
     autoStamped = await stampMissedDays();
     await _commit();
@@ -960,19 +1004,19 @@ class AppController extends ChangeNotifier {
   /// 기록을 표 형식(CSV)으로. 엑셀·스프레드시트에서 바로 열린다.
   String exportCsv() {
     String q(String v) => '"${v.replaceAll('"', '""')}"';
-    final b = StringBuffer('\uFEFF날짜,시작,끝,할 일,분류,인정 분,씨앗\n');
+    final b = StringBuffer(tr('\uFEFF날짜,시작,끝,할 일,분류,인정 분,씨앗\n'));
     final sorted = [...state.sessions]..sort((a, b) => a.start.compareTo(b.start));
     String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     for (final s in sorted) {
       final t = taskById(s.taskId);
       b.writeln([
-        logicalDayKey(s.end), hm(s.start), hm(s.end), q(t?.title ?? '(지운 할 일)'),
+        logicalDayKey(s.end), hm(s.start), hm(s.end), q(t?.title ?? tr('(지운 할 일)')),
         t?.category.label ?? '', s.creditedMinutes, s.seeds,
       ].join(','));
     }
     if (state.notes.isNotEmpty) {
       b.writeln();
-      b.writeln('날짜,한 줄 일기');
+      b.writeln(tr('날짜,한 줄 일기'));
       for (final k in (state.notes.keys.toList()..sort())) {
         b.writeln('$k,${q(state.notes[k]!)}');
       }
@@ -986,6 +1030,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> setTutorialDone(bool done) async {
+    if (done != state.tutorialDone) Analytics.log(done ? 'tutorial_done' : 'tutorial_replay');
     state.tutorialDone = done;
     await _commit();
   }
@@ -1044,6 +1089,7 @@ class AppController extends ChangeNotifier {
     if (f == null || owns(itemId) || state.seeds < f.price) return false;
     state.seeds -= f.price;
     state.owned.add(itemId);
+    Analytics.log('purchase', {'kind': 'furniture', 'id': itemId, 'price': f.price});
     await _commit();
     return true;
   }
@@ -1314,6 +1360,7 @@ class AppController extends ChangeNotifier {
     if (w == null || state.seeds < w.price) return false;
     state.seeds -= w.price;
     state.wallOwned[id] = wallCount(id) + 1;
+    Analytics.log('purchase', {'kind': 'wall', 'id': id, 'price': w.price});
     state.owned.add(w.ownKey);
     await _commit();
     return true;
@@ -1389,6 +1436,7 @@ class AppController extends ChangeNotifier {
     if (s == Species.sprout || ownsEgg(s) || !eggShopOpen || state.seeds < s.eggPrice) return false;
     state.seeds -= s.eggPrice;
     state.owned.add(eggKey(s));
+    Analytics.log('purchase', {'kind': 'egg', 'id': s.name, 'price': s.eggPrice});
     return switchPet(s);
   }
 
@@ -1429,7 +1477,7 @@ class AppController extends ChangeNotifier {
     final now = sp.longStepFor(state.sunshine);
     if (now <= before) return 0;
     state.seeds += (now - before) * Rules.longStepSeeds;
-    _greeting = '한 걸음 더 자랐어! ($now/${Species.longSteps})';
+    _greeting = tr('한 걸음 더 자랐어! ({p0}/{p1})', {'p0': now, 'p1': Species.longSteps});
     return now;
   }
 
@@ -1451,6 +1499,7 @@ class AppController extends ChangeNotifier {
     if (s == null || !canFeed(s)) return null;
     final before = stage;
     state.seeds -= s.price;
+    Analytics.log('purchase', {'kind': 'snack', 'id': s.id, 'price': s.price});
     final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
     state.sunshine += s.sunshine;
     _passLongSteps(stepBefore);
@@ -1485,6 +1534,7 @@ class AppController extends ChangeNotifier {
       if (state.seeds < t.price) return false;
       state.seeds -= t.price;
       state.owned.add(t.ownKey);
+      Analytics.log('purchase', {'kind': 'theme', 'id': id, 'price': t.price});
     }
     return applyTheme(id, roomId: roomId);
   }
@@ -1519,6 +1569,7 @@ class AppController extends ChangeNotifier {
       if (state.seeds < sk.price) return false;
       state.seeds -= sk.price;
       state.owned.add(sk.ownKey);
+      Analytics.log('purchase', {'kind': floor ? 'floor' : 'paper', 'id': id, 'price': sk.price});
     }
     return applySkin(id, floor: floor, roomId: roomId);
   }
@@ -1540,7 +1591,7 @@ class AppController extends ChangeNotifier {
   // ---------- 특별한 날 ----------
   /// 오늘의 특별한 날(없으면 null).
   DayEvent? get eventToday =>
-      eventOn(clock(), birthday: state.birthday, petSince: state.petSince, petName: state.petName ?? '펫');
+      eventOn(clock(), birthday: state.birthday, petSince: state.petSince, petName: state.petName ?? tr('펫'));
 
   /// 오늘 특별한 날 선물을 아직 안 받았나.
   bool get eventGiftReady {
@@ -1567,7 +1618,7 @@ class AppController extends ChangeNotifier {
   /// [day]의 글귀(아직 안 땄으면 null).
   String? fortuneOn(String day) {
     final i = state.fortunes[day];
-    return i == null || i >= fortunes.length ? null : fortunes[i];
+    return i == null || i >= fortunes.length ? null : tr(fortunes[i]);
   }
 
   /// 하루 마감 열매를 딴다: 그날 글귀가 없으면 아직 안 본 글귀 중 하나를 고른다.
@@ -1580,7 +1631,7 @@ class AppController extends ChangeNotifier {
     final pick = pool[math.Random().nextInt(pool.length)];
     state.fortunes[day] = pick;
     await _commit();
-    return fortunes[pick];
+    return tr(fortunes[pick]);
   }
 
   /// 지금 펫이 다 자랐나(더 쌓이는 햇살은 쓸 데가 없어 화면에서 숨긴다).
@@ -1651,6 +1702,19 @@ class AppController extends ChangeNotifier {
     return out;
   }
 
+  /// 앱 언어를 정한다. 저장한 것이 없으면 기기 언어.
+  void applyLang() {
+    appLang = AppLang.fromCode(state.lang) ?? (deviceLang == null ? AppLang.ko : langForDevice(deviceLang!()));
+  }
+
+  /// 설정에서 언어 바꾸기. null이면 기기 언어를 따른다.
+  Future<void> setLang(String? code) async {
+    if (code != state.lang) Analytics.log('lang_change', {'to': code ?? 'device'});
+    state.lang = code;
+    applyLang();
+    await _commit();
+  }
+
   Future<void> setFriendShareTitle(bool on) async {
     state.friendShareTitle = on;
     await _commit();
@@ -1676,6 +1740,7 @@ class AppController extends ChangeNotifier {
     if (r.soon || roomOpen(id) || state.seeds < r.price || houseNextRoom(state.rooms)?.id != id) return false;
     state.seeds -= r.price;
     state.rooms.add(id);
+    Analytics.log('purchase', {'kind': 'room', 'id': '$id', 'price': r.price});
     _fitHouseWindows();
     _clearNewDoors();
     await _commit();

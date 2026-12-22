@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'dart:ui' show Offset, Rect;
 
 import 'models.dart';
@@ -27,14 +28,15 @@ enum ShopTab {
   decor('꾸미기'),
   living('생활');
 
-  const ShopTab(this.label);
-  final String label;
+  const ShopTab(this.koLabel);
+  final String koLabel;
+  String get label => tr(koLabel);
 }
 
 class FurnitureItem {
   const FurnitureItem({
     required this.id,
-    required this.name,
+    required String name,
     required this.role,
     required this.price,
     required this.w,
@@ -42,7 +44,7 @@ class FurnitureItem {
     this.lift = 0,
     this.theme,
     this.living = false,
-  });
+  }) : koName = name;
 
   /// 욕실·부엌·온실 살림(상점 '생활' 칸).
   final bool living;
@@ -51,7 +53,8 @@ class FurnitureItem {
   final String? theme;
 
   final String id;
-  final String name;
+  final String koName;
+  String get name => tr(koName);
   final FurnitureRole role;
   final int price; // 씨앗. 0이면 처음부터 가진 기본 가구.
 
@@ -178,9 +181,10 @@ const furnitureCatalog = <FurnitureItem>[
 
 /// 방 테마(벽지·바닥 세트).
 class RoomTheme {
-  const RoomTheme({required this.id, required this.name, required this.price, required this.asset});
+  const RoomTheme({required this.id, required String name, required this.price, required this.asset}) : koName = name;
   final String id;
-  final String name;
+  final String koName;
+  String get name => tr(koName);
   final int price; // 0이면 기본.
   final String asset;
   String get ownKey => 'theme_$id';
@@ -207,9 +211,10 @@ RoomTheme roomThemeById(String? id) =>
 
 /// 따로 파는 벽지·바닥 한 가지(12-19). 테마 세트를 산 사람은 그 테마의 벽지·바닥을 둘 다 가진다.
 class HouseSkin {
-  const HouseSkin({required this.id, required this.name, required this.price, required this.floor});
+  const HouseSkin({required this.id, required String name, required this.price, required this.floor}) : koName = name;
   final String id;
-  final String name;
+  final String koName;
+  String get name => tr(koName);
   final int price; // 0이면 기본.
   final bool floor; // true 바닥, false 벽지.
   String get ownKey => floor ? 'floor_$id' : 'paper_$id';
@@ -222,7 +227,7 @@ int _part(int setPrice, double k) => ((setPrice * k) / 50).round() * 50;
 
 final List<HouseSkin> houseWallpapers = [
   for (final t in roomThemes)
-    HouseSkin(id: t.id, name: t.id == 'basic' ? '기본 벽지' : '${t.name} 벽지', price: _part(t.price, 0.6), floor: false),
+    HouseSkin(id: t.id, name: t.id == 'basic' ? '기본 벽지' : '${t.koName} 벽지', price: _part(t.price, 0.6), floor: false),
   const HouseSkin(id: 'wp_mint_tile', name: '민트 타일 벽', price: 900, floor: false),
   const HouseSkin(id: 'wp_pink_tile', name: '분홍 타일 벽', price: 900, floor: false),
   const HouseSkin(id: 'wp_sky_hex', name: '하늘 비늘 타일 벽', price: 1000, floor: false),
@@ -235,7 +240,7 @@ final List<HouseSkin> houseWallpapers = [
 
 final List<HouseSkin> houseFloors = [
   for (final t in roomThemes)
-    HouseSkin(id: t.id, name: t.id == 'basic' ? '기본 바닥' : '${t.name} 바닥', price: _part(t.price, 0.5), floor: true),
+    HouseSkin(id: t.id, name: t.id == 'basic' ? '기본 바닥' : '${t.koName} 바닥', price: _part(t.price, 0.5), floor: true),
   const HouseSkin(id: 'fl_herring', name: '헤링본 마루', price: 1200, floor: true),
   const HouseSkin(id: 'fl_bath_hex', name: '하얀 육각 타일', price: 1000, floor: true),
   const HouseSkin(id: 'fl_mosaic', name: '파란 모자이크 타일', price: 1100, floor: true),

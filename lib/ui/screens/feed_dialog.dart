@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -36,7 +37,7 @@ Future<void> showFeedDialog(BuildContext context, AppController c, FeedResult r)
         from: r.stageBefore,
         to: r.stageAfter,
         name: c.state.petName ?? sp.label,
-        note: r.newBranch == null ? null : '그동안의 기록을 닮아 "${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!');
+        note: r.newBranch == null ? null : tr('그동안의 기록을 닮아 "{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel}));
   }
 }
 
@@ -96,8 +97,8 @@ class _FeedDialogState extends State<_FeedDialog> {
     return AlertDialog(
       key: const Key('feedDialog'),
       title: Text(_done
-          ? (r.evolved ? '어? 몸이 근질근질…!' : '잘 먹었어요!')
-          : '${r.snack.name} 냠냠…'),
+          ? (r.evolved ? tr('어? 몸이 근질근질…!') : tr('잘 먹었어요!'))
+          : tr('{p0} 냠냠…', {'p0': r.snack.name})),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(
           width: 200,
@@ -118,10 +119,10 @@ class _FeedDialogState extends State<_FeedDialog> {
                 ),
               ),
             if (chew)
-              const Positioned(
+              Positioned(
                 top: 6,
                 right: 10,
-                child: Text('냠!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFE0703A))),
+                child: Text(tr('냠!'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFE0703A))),
               ),
           ]),
         ),
@@ -130,13 +131,13 @@ class _FeedDialogState extends State<_FeedDialog> {
           opacity: _done ? 1 : 0,
           duration: const Duration(milliseconds: 250),
           child: Column(children: [
-            if (!widget.c.grownUp) CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: '받은 햇살'),
+            if (!widget.c.grownUp) CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: tr('받은 햇살')),
             if (r.newBranch != null) ...[
               const SizedBox(height: 6),
-              Text(keepWords('"${r.newBranch!.branchLabel}" 갈래로 자라기 시작했어요!'), textAlign: TextAlign.center),
+              Text(keepWords(tr('"{p0}" 갈래로 자라기 시작했어요!', {'p0': r.newBranch!.branchLabel})), textAlign: TextAlign.center),
             ],
             const SizedBox(height: 4),
-            Text(r.snack.free ? '무료 간식은 내일 또 받을 수 있어요' : '오늘 간식 ${widget.c.snacksLeftToday}번 남았어요',
+            Text(r.snack.free ? tr('무료 간식은 내일 또 받을 수 있어요') : tr('오늘 간식 {p0}번 남았어요', {'p0': widget.c.snacksLeftToday}),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
           ]),
         ),
@@ -145,7 +146,7 @@ class _FeedDialogState extends State<_FeedDialog> {
         FilledButton(
           key: const Key('feedOk'),
           onPressed: _done ? () => Navigator.pop(context) : null,
-          child: const Text('좋아요'),
+          child: Text(tr('좋아요')),
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_controller.dart';
@@ -21,7 +22,7 @@ import 'widgets/currency.dart';
 import 'widgets/pet_sprite.dart';
 
 /// 앱 이름(12-14 확정). 영문 표기는 Haru Sprout.
-const appTitle = '하루새싹';
+final appTitle = tr('하루새싹');
 
 class HaruApp extends StatelessWidget {
   const HaruApp({super.key, required this.controller});
@@ -200,7 +201,7 @@ class _MainShellState extends State<MainShell> {
       if (missed.isEmpty || !mounted || c.state.species == null) return;
       c.autoStamped = [];
       await showStampCelebration(context, petStageAsset(c.state.species!, c.stage), missed.last,
-          note: missed.length == 1 ? '어제 마감을 깜빡했지? 도장 찍어 뒀어!' : '마감을 깜빡한 ${missed.length}일에 도장 찍어 뒀어!',
+          note: missed.length == 1 ? tr('어제 마감을 깜빡했지? 도장 찍어 뒀어!') : tr('마감을 깜빡한 {p0}일에 도장 찍어 뒀어!', {'p0': missed.length}),
           stamps: c.state.stamps,
           vacations: c.state.vacations);
     });
@@ -245,11 +246,11 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
               icon: Icon(active ? Icons.timer_outlined : Icons.home_outlined),
               selectedIcon: Icon(active ? Icons.timer : Icons.home),
-              label: active ? '기록 중' : '집'),
-          NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: '상점'),
-          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: '앨범'),
+              label: active ? tr('기록 중') : tr('집')),
+          NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: tr('상점')),
+          NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: tr('앨범')),
           if (c.state.testMode)
-            NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: '테스트'),
+            NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: tr('테스트')),
         ],
       ),
       ]),
@@ -262,7 +263,7 @@ class _MainShellState extends State<MainShell> {
           type: MaterialType.transparency,
           child: TutorialOverlay(
             steps: tutorialSteps(c.state.petName ?? ''),
-            speaker: (c.state.petName ?? '').trim().isEmpty ? '새싹이' : c.state.petName!.trim(),
+            speaker: (c.state.petName ?? '').trim().isEmpty ? tr('새싹이') : c.state.petName!.trim(),
             delay: c.state.entered ? Duration.zero : const Duration(milliseconds: 4200),
             navCount: c.state.testMode ? 4 : 3,
             onDone: () => c.setTutorialDone(true),
@@ -306,7 +307,7 @@ class _ActiveBarState extends State<ActiveBar> {
     if (a == null) return const SizedBox.shrink();
     final e = c.activeElapsed;
     String two(int n) => n.toString().padLeft(2, '0');
-    final title = c.taskById(a.taskId)?.title ?? '기록';
+    final title = c.taskById(a.taskId)?.title ?? tr('기록');
     return Material(
       color: const Color(0xFFFFD24A),
       child: InkWell(
@@ -319,7 +320,7 @@ class _ActiveBarState extends State<ActiveBar> {
             const Icon(Icons.fiber_manual_record, color: Color(0xFFE5484D), size: 14),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('$title 기록 중', maxLines: 1, overflow: TextOverflow.ellipsis,
+              child: Text(tr('{p0} 기록 중', {'p0': title}), maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2B2233))),
             ),
             Text('${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}',

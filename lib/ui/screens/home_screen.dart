@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -58,23 +59,23 @@ class _HomeScreenState extends State<HomeScreen> {
           ListTile(
             key: const Key('menuForgot'),
             leading: const Icon(Icons.history),
-            title: const Text('기록 추가'),
-            subtitle: const Text('기록 버튼을 깜빡한 시간을 넣어요'),
+            title: Text(tr('기록 추가')),
+            subtitle: Text(tr('기록 버튼을 깜빡한 시간을 넣어요')),
             onTap: () => Navigator.pop(ctx, 'forgot'),
           ),
           if (t.targetMinutes > 0 && c.taskDoneEarly(t.id))
             ListTile(
               key: const Key('undoDoneEarly'),
               leading: const Icon(Icons.undo),
-              title: const Text('다 한 걸로 한 것 되돌리기'),
+              title: Text(tr('다 한 걸로 한 것 되돌리기')),
               onTap: () => Navigator.pop(ctx, 'undo'),
             )
           else if (t.targetMinutes > 0 && !c.taskDoneToday(t.id))
             ListTile(
               key: const Key('menuDoneEarly'),
               leading: const Icon(Icons.check_circle_outline, color: Color(0xFF3E8E46)),
-              title: const Text('오늘은 다 했어요'),
-              subtitle: const Text('목표보다 일찍 끝났을 때 달성으로 해요'),
+              title: Text(tr('오늘은 다 했어요')),
+              subtitle: Text(tr('목표보다 일찍 끝났을 때 달성으로 해요')),
               onTap: () => Navigator.pop(ctx, 'done'),
             ),
         ]),
@@ -129,14 +130,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final stage = c.stage;
     final next = species.nextThreshold(st.sunshine);
     String hm(int m) =>
-        m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : '$m분';
+        m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : tr('{p0}분', {'p0': m});
     // 'n 남음' 글귀는 시각(1:01)처럼 읽히지 않게 '1시간 1분'으로.
-    String hmL(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+    String hmL(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
     final sub = [
       // 단계는 이름 대신 점으로(사용자: '고양이 청소년' 같은 말은 딱딱함).
       '${species.label} ${'●' * (stage + 1)}${'○' * (species.lastStage - stage)}',
-      if (st.branch != null) '${st.branch!.branchLabel} 갈래',
-      if (c.streak > 0) '출석 ${c.streak}일째',
+      if (st.branch != null) tr('{p0} 갈래', {'p0': st.branch!.branchLabel}),
+      if (c.streak > 0) tr('출석 {p0}일째', {'p0': c.streak}),
     ].join(' · ');
 
     final todayList = ListView(
@@ -174,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
+                  CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
                   // 햇살 모은 총량은 보이지 않고, 아래 막대에 이번 단계 진행만 보인다.
                 ],
               ),
@@ -185,9 +186,9 @@ class _HomeScreenState extends State<HomeScreen> {
               EvolveBar(
                 key: TutorialKeys.evolve,
                 progress: species.progressFor(st.sunshine),
-                label: '다음 모습까지 햇살 ${species.stepProgress(st.sunshine)!.$1}/${species.stepProgress(st.sunshine)!.$2}'
-                    ' (${Species.timeForSunshine(next - st.sunshine)} 남음)'
-                        '${species.hasLongSteps ? ' · 작은 변화 ${c.longStep}/${Species.longSteps}' : ''}',
+                label: tr('다음 모습까지 햇살 {p0}/{p1}', {'p0': species.stepProgress(st.sunshine)!.$1, 'p1': species.stepProgress(st.sunshine)!.$2}) +
+                    tr(' ({p0} 남음)', {'p0': Species.timeForSunshine(next - st.sunshine)}) +
+                    (species.hasLongSteps ? tr(' · 작은 변화 {p0}/{p1}', {'p0': c.longStep, 'p1': Species.longSteps}) : ''),
               ),
             ],
           ),
@@ -234,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       done: done,
                       progress: c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
                       label: hm(c.creditedToday),
-                      sublabel: '목표 ${done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}%',
+                      sublabel: tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
                       species: species,
                       stage: stage,
                     ),
@@ -276,11 +277,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            // 영어는 '시작'이 이름 앞에 온다(Start Study · 1h left).
+                            if (appLang != AppLang.ko) Text(tr('quick::시작')),
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 150),
                               child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
-                            Text(' 시작 · ${hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))} 남음', maxLines: 1),
+                            Text(tr(' 시작 · {p0} 남음', {'p0': hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))}), maxLines: 1),
                           ]),
                         ),
                       ),
@@ -294,10 +297,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: const Key('todayRecTitle'),
                     borderRadius: BorderRadius.circular(8),
                     onTap: () => showTodayRecords(context, c),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('오늘 기록', style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
+                        Text(tr('오늘 기록'), style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
                         SizedBox(width: 4),
                         Icon(Icons.edit_outlined, size: 16, color: Color(0xFF8A7A6A)),
                       ]),
@@ -310,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                    done ? '오늘 목표 ${hmL(c.todayGoalMinutes)} 달성!' : '목표까지 ${hmL(math.max(0, c.todayGoalMinutes - goalMin))} 남음',
+                    done ? tr('오늘 목표 {p0} 달성!', {'p0': hmL(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': hmL(math.max(0, c.todayGoalMinutes - goalMin))}),
                     key: const Key('goalLeft'),
                     style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),
@@ -326,15 +329,15 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '오늘 할 일',
+                  tr('오늘 할 일'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15, color: inkColor),
                 ),
               ),
-              TextButton(onPressed: onGoTasks, child: const Text('편집')),
+              TextButton(onPressed: onGoTasks, child: Text(tr('편집'))),
               if (c.canStampToday &&
                   (c.clock().hour >= 18 || c.clock().hour < 4 || c.goalMetOn(c.todayKey)))
                 FilledButton.icon(
@@ -342,13 +345,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                   onPressed: () => showDayCloseSheet(context, c),
                   icon: const Icon(Icons.approval, size: 16),
-                  label: const Text('하루 마감'),
+                  label: Text(tr('하루 마감')),
                 )
               else
                 TextButton(
                   key: TutorialKeys.close,
                   onPressed: () => showDayCloseSheet(context, c),
-                  child: Text(c.state.stamps.contains(c.todayKey) ? '마감 완료 ✓' : '하루 마감'),
+                  child: Text(c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
                 ),
             ],
           ),
@@ -380,7 +383,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (rest > 0)
                 Padding(
                   padding: const EdgeInsets.only(left: 4, top: 2),
-                  child: Text(keepWords('오늘 쉬는 할 일 $rest개 · 편집에서 시작할 수 있어요'),
+                  child: Text(keepWords(tr('오늘 쉬는 할 일 {p0}개 · 편집에서 시작할 수 있어요', {'p0': rest})),
                       key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                 ),
             ]);
@@ -404,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
               wall: st.wall,
               buddies: [for (final (s, n) in c.housemates) HouseBuddy(s, n)],
               motto: st.goal,
-              doorPlate: '${(st.petName ?? '').trim().isEmpty ? species.label : st.petName!.trim()}네 집',
+              doorPlate: tr('{p0}네 집', {'p0': (st.petName ?? '').trim().isEmpty ? species.label : st.petName!.trim()}),
               entrance: !st.entered,
               onEntered: c.markEntered,
               onMottoTap: () => _editGoal(context),
@@ -440,7 +443,7 @@ class _HomeScreenState extends State<HomeScreen> {
               bottom: 6,
               child: IconButton(
                 key: const Key('soundToggle'),
-                tooltip: st.soundOn || st.musicOn ? '소리 모두 끄기' : '소리 켜기',
+                tooltip: st.soundOn || st.musicOn ? tr('소리 모두 끄기') : tr('소리 켜기'),
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xCCFFFBF2),
                   side: const BorderSide(color: inkColor, width: 2),
@@ -465,7 +468,7 @@ class _HomeScreenState extends State<HomeScreen> {
               bottom: 6,
               child: IconButton(
                 key: const Key('settingsButton'),
-                tooltip: '설정',
+                tooltip: tr('설정'),
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xCCFFFBF2),
                   side: const BorderSide(color: inkColor, width: 2),
@@ -489,7 +492,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   backgroundColor: const Color(0xFFE05A4E),
                   child: IconButton(
                     key: const Key('friendsButton'),
-                    tooltip: '친구',
+                    tooltip: tr('친구'),
                     style: IconButton.styleFrom(
                       backgroundColor: const Color(0xCCFFFBF2),
                       side: const BorderSide(color: inkColor, width: 2),
@@ -530,11 +533,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final v = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('이름 바꾸기'),
+        title: Text(tr('이름 바꾸기')),
         content: TextField(key: const Key('petNameField'), controller: t, maxLength: Rules.maxPetNameChars, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, t.text), child: const Text('바꾸기')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('취소'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, t.text), child: Text(tr('바꾸기'))),
         ],
       ),
     );
@@ -605,7 +608,7 @@ class _TaskChip extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
                   Text(
-                    complete ? '완료 · $doneMinutes분' : '$doneMinutes / ${task.targetMinutes}분',
+                    complete ? tr('완료 · {p0}분', {'p0': doneMinutes}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -663,9 +666,9 @@ class _GrownCard extends StatelessWidget {
       ),
       child: Text.rich(
         TextSpan(children: [
-          TextSpan(text: '🎓 $name, 다 자랐어요!  ', style: const TextStyle(fontWeight: FontWeight.bold, color: inkColor)),
+          TextSpan(text: tr('🎓 {p0}, 다 자랐어요!  ', {'p0': name}), style: const TextStyle(fontWeight: FontWeight.bold, color: inkColor)),
           TextSpan(
-            text: eggOpen ? '상점 \'알\'에서 새 친구를 데려올 수 있어요. ${eunNeun(name)} 앨범 도감에 남아요.' : '이제 기록은 씨앗으로 모여요.',
+            text: eggOpen ? tr('상점 \'알\'에서 새 친구를 데려올 수 있어요. {p0|은} 앨범 도감에 남아요.', {'p0': name}) : tr('이제 기록은 씨앗으로 모여요.'),
             style: const TextStyle(color: Color(0xFF8A7A6A)),
           ),
         ]),
@@ -768,9 +771,9 @@ class _PageSwitch extends StatelessWidget {
       color: const Color(0xFFFFF6DA),
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(children: [
-        seg(0, '오늘', Icons.wb_sunny_outlined),
+        seg(0, tr('오늘'), Icons.wb_sunny_outlined),
         const SizedBox(width: 8),
-        seg(1, '기록', Icons.calendar_month_outlined),
+        seg(1, tr('기록'), Icons.calendar_month_outlined),
       ]),
     );
   }

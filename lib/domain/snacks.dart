@@ -1,9 +1,11 @@
+import '../l10n/tr.dart';
 /// 간식: 씨앗으로 사면 펫이 먹고 사라지며 햇살(경험치)을 준다.
 /// 햇살은 쓴 씨앗의 약 1/3. 기록 시간이 성장의 중심이 되도록 하루 3번까지만.
 class Snack {
-  const Snack({required this.id, required this.name, required this.price, this.freeSunshine = 0});
+  const Snack({required this.id, required String name, required this.price, this.freeSunshine = 0}) : koName = name;
   final String id;
-  final String name;
+  final String koName;
+  String get name => tr(koName);
   final int price;
 
   /// 무료 간식이 주는 햇살(값을 매기지 않는 간식만).

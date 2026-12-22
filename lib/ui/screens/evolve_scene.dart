@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import '../keep_words.dart';
 import 'dart:math' as math;
 
@@ -158,10 +159,10 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
 
     final stageName = s.names[widget.to];
     final title = revealed
-        ? (_hatch ? (_seed ? '${iGa(widget.name)} 싹을 틔웠어요!' : '알에서 ${iGa(widget.name)} 깨어났어요!') : '${iGa(widget.name)} ${euro(stageName)} 자랐어요!')
+        ? (_hatch ? (_seed ? tr('{p0|이} 싹을 틔웠어요!', {'p0': widget.name}) : tr('알에서 {p0|이} 깨어났어요!', {'p0': widget.name})) : tr('{p0|이} {p1|로} 자랐어요!', {'p0': widget.name, 'p1': stageName}))
         : ms < _tWarn
-            ? '어? ${widget.name}의 모습이…!'
-            : (_hatch ? (_seed ? '씨앗이 들썩들썩…!' : '알이 들썩들썩…!') : '빛이 나고 있어요…!');
+            ? tr('어? {p0}의 모습이…!', {'p0': widget.name})
+            : (_hatch ? (_seed ? tr('씨앗이 들썩들썩…!') : tr('알이 들썩들썩…!')) : tr('빛이 나고 있어요…!'));
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -213,17 +214,17 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
                     key: const Key('evolveOk'),
                     style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC533), foregroundColor: const Color(0xFF3A2A1A)),
                     onPressed: revealed ? () => Navigator.of(context).pop() : null,
-                    child: const Padding(padding: EdgeInsets.symmetric(horizontal: 18, vertical: 6), child: Text('좋아요!')),
+                    child: Padding(padding: EdgeInsets.symmetric(horizontal: 18, vertical: 6), child: Text(tr('좋아요!'))),
                   ),
                 ]),
               ),
             ]),
           ),
           if (!revealed && ms > 600)
-            const Positioned(
+            Positioned(
               right: 16,
               bottom: 32,
-              child: Text('누르면 건너뛰기', style: TextStyle(color: Colors.white38, fontSize: 12)),
+              child: Text(tr('누르면 건너뛰기'), style: TextStyle(color: Colors.white38, fontSize: 12)),
             ),
           if (flash > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: flash)))),
         ]),

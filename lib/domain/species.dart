@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 /// 캐릭터 종. 종마다 진화에 필요한 햇살 배율이 다르다.
 enum Species {
   rabbit('토끼', '쉬움', 1.0),
@@ -54,9 +55,9 @@ enum Species {
     '호랑이 임금',
   ]),
   // 튜토리얼 캐릭터: 씨앗→새싹→꽃 3단계, 빨리 자란다(30분·5시간). 처음 캐릭터·해금 방식은 미정.
-  sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['씨앗', '새싹', '꽃']);
+  sprout('새싹이', '튜토리얼', 1.0, starter: false, ownThresholds: [30, 300], ownNames: ['stage::씨앗', '새싹', '꽃']);
 
-  const Species(this.label, this.difficulty, this.multiplier,
+  const Species(this.koLabel, this.difficulty, this.multiplier,
       {this.starter = true, this.ownThresholds, this.ownNames});
 
   /// 이 종만의 진화 기준(없으면 공통 5단계).
@@ -64,7 +65,7 @@ enum Species {
   final List<String>? ownNames;
 
   /// 이 종의 단계 이름.
-  List<String> get names => ownNames ?? stageNames;
+  List<String> get names => ownNames == null ? [for (final n in stageNames) tr('stage::$n')] : [for (final n in ownNames!) tr(n)];
 
   /// 이 종의 마지막(다 자란) 단계 번호.
   int get lastStage => thresholds.length;
@@ -74,8 +75,12 @@ enum Species {
 
   static List<Species> get starters => values.where((s) => s.starter).toList();
 
-  final String label;
+  final String koLabel;
+  String get label => tr(koLabel);
   final String difficulty;
+
+  /// 화면에 보이는 키우기 난이도(번역).
+  String get difficultyLabel => tr(difficulty);
   final double multiplier;
 
   /// 알→아기→어린이→청소년→어른에 필요한 누적 햇살(배율 1.0 기준).
@@ -155,7 +160,7 @@ enum Species {
 
   /// 햇살(=기록 분)을 "약 N시간"·"N분"으로.
   static String timeForSunshine(int sunshine) =>
-      sunshine < 60 ? '$sunshine분' : '약 ${(sunshine / 60).ceil()}시간';
+      sunshine < 60 ? fmtHm(sunshine) : tr('약 {p0}시간', {'p0': (sunshine / 60).ceil()});
 
   /// 예전 저장본의 'slime'은 문어로 바꿔 읽는다(슬라임은 문어로 교체됨).
   static Species fromName(String name) {

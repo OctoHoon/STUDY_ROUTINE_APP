@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import '../widgets/goal_editor.dart';
 import 'package:flutter/material.dart';
 
@@ -75,11 +76,11 @@ class _AlbumScreenState extends State<AlbumScreen> {
         color: const Color(0xFFFFF6DA),
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         child: Row(children: [
-          seg(0, '도감', Icons.auto_stories_outlined),
+          seg(0, tr('도감'), Icons.auto_stories_outlined),
           const SizedBox(width: 6),
-          seg(1, '명예의 전당', Icons.emoji_events_outlined),
+          seg(1, tr('명예의 전당'), Icons.emoji_events_outlined),
           const SizedBox(width: 6),
-          seg(2, '열매 글귀', Icons.spa_outlined),
+          seg(2, tr('열매 글귀'), Icons.spa_outlined),
         ]),
       ),
       // 옆으로 밀어서도 넘긴다(홈 오늘·기록과 같게).
@@ -100,9 +101,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
 }
 
 String _hours(int minutes) {
-  if (minutes < 60) return '$minutes분';
+  if (minutes < 60) return tr('{p0}분', {'p0': minutes});
   final h = minutes ~/ 60, m = minutes % 60;
-  return m == 0 ? '$h시간' : '$h시간 $m분';
+  return m == 0 ? tr('{p0}시간', {'p0': h}) : tr('{p0}시간 {p1}분', {'p0': h, 'p1': m});
 }
 
 String _dots(Species s, int stage) => '${'●' * (stage + 1)}${'○' * (s.lastStage - stage).clamp(0, 20)}';
@@ -127,12 +128,12 @@ class HallScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
             Row(children: [
-              Text('명예의 전당', style: Theme.of(context).textTheme.titleLarge),
+              Text(tr('명예의 전당'), style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
-              Text('이룬 다짐 ${done.length}', style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
+              Text(tr('이룬 다짐 {p0}', {'p0': done.length}), style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
             ]),
             const SizedBox(height: 4),
-            Text(keepWords('이룬 다짐과 그때 함께한 친구가 여기 남아요.'), style: TextStyle(fontSize: 12, color: _sub)),
+            Text(keepWords(tr('이룬 다짐과 그때 함께한 친구가 여기 남아요.')), style: TextStyle(fontSize: 12, color: _sub)),
             const SizedBox(height: 12),
             if ((st.goal ?? '').isNotEmpty)
               GestureDetector(
@@ -150,30 +151,30 @@ class HallScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('지금 걸린 다짐 · D+$dPlus', style: const TextStyle(fontSize: 12, color: _sub)),
+                      Text(tr('지금 걸린 다짐 · D+{p0}', {'p0': dPlus}), style: const TextStyle(fontSize: 12, color: _sub)),
                       const SizedBox(height: 2),
                       Text(st.goal!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: inkColor)),
                       const SizedBox(height: 4),
-                      Text('${dotDate(since)}부터 · 함께하는 친구 ${st.petName ?? ''}',
+                      Text(tr('{p0}부터 · 함께하는 친구 {p1}', {'p0': dotDate(since), 'p1': st.petName ?? ''}),
                           style: const TextStyle(fontSize: 12, color: _sub)),
-                      Text('지금까지 기록 ${_hours(c.minutesBetween(since, c.todayKey))}',
+                      Text(tr('지금까지 기록 {p0}', {'p0': _hours(c.minutesBetween(since, c.todayKey))}),
                           style: const TextStyle(fontSize: 12, color: _sub)),
                     ]),
                   ),
                   // 다짐을 이뤘으면 여기서 바로 '이뤘어요!'를 누를 수 있다.
-                  const Column(children: [
+                  Column(children: [
                     Icon(Icons.emoji_events_outlined, color: Color(0xFFC98A00)),
-                    Text('이뤘어요?', style: TextStyle(fontSize: 11, color: Color(0xFFC98A00), fontWeight: FontWeight.w700)),
+                    Text(tr('이뤘어요?'), style: TextStyle(fontSize: 11, color: Color(0xFFC98A00), fontWeight: FontWeight.w700)),
                   ]),
                 ]),
               ),
               ),
             const SizedBox(height: 14),
             if (done.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Text(
-                  '아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드나 거실 다짐 액자를 눌러\n\'이뤘어요!\'를 골라 주세요. 여기에 금색 카드로 남아요.',
+                  tr('아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드나 거실 다짐 액자를 눌러\n\'이뤘어요!\'를 골라 주세요. 여기에 금색 카드로 남아요.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.5, color: _sub),
                 ),
@@ -195,9 +196,9 @@ class _DoneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = goal;
     final stats = [
-      if (g.minutes != null) '기록 ${_hours(g.minutes!)}',
-      if (g.days != null && g.days! > 0) '출석 ${g.days}일',
-      if (g.top != null) '많이 한 활동 ${g.top}',
+      if (g.minutes != null) tr('기록 {p0}', {'p0': _hours(g.minutes!)}),
+      if (g.days != null && g.days! > 0) tr('출석 {p0}일', {'p0': g.days}),
+      if (g.top != null) tr('많이 한 활동 {p0}', {'p0': g.top}),
     ].join(' · ');
     return Container(
       key: Key('doneCard-${g.index}'),
@@ -216,7 +217,7 @@ class _DoneCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            g.since == null ? '${dotDate(g.day)} 이룸' : '${dotDate(g.since!)} ~ ${dotDate(g.day)} · ${g.span}일',
+            g.since == null ? tr('{p0} 이룸', {'p0': dotDate(g.day)}) : tr('{p0} ~ {p1} · {p2}일', {'p0': dotDate(g.since!), 'p1': dotDate(g.day), 'p2': g.span}),
             style: const TextStyle(fontSize: 12, color: _sub),
           ),
           if (stats.isNotEmpty) ...[
@@ -225,7 +226,7 @@ class _DoneCard extends StatelessWidget {
           ],
           if (g.pets.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text('함께한 친구', style: TextStyle(fontSize: 12, color: _sub)),
+            Text(tr('함께한 친구'), style: TextStyle(fontSize: 12, color: _sub)),
             const SizedBox(height: 2),
             Wrap(spacing: 10, runSpacing: 4, children: [
               for (final p in g.pets)
@@ -257,7 +258,7 @@ class _DoneCard extends StatelessWidget {
                 color: const Color(0x18D94A3A),
                 border: Border.all(color: _red, width: 3),
               ),
-              child: const Text('이룸', style: TextStyle(fontSize: 15, color: _red, fontWeight: FontWeight.w900)),
+              child: Text(tr('이룸'), style: TextStyle(fontSize: 15, color: _red, fontWeight: FontWeight.w900)),
             ),
           ),
         ),
@@ -272,7 +273,7 @@ Widget petRecordsFor(AppController c, Species s) {
   if (rows.isEmpty) return const SizedBox.shrink();
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const SizedBox(height: 14),
-    const Text('함께한 친구', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+    Text(tr('함께한 친구'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
     const SizedBox(height: 4),
     for (final e in rows.reversed)
       Builder(builder: (context) {
@@ -287,10 +288,10 @@ Widget petRecordsFor(AppController c, Species s) {
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${e['name'] ?? s.label}  ${_dots(s, stage)}${grad ? '  🎓 졸업' : ''}',
+                Text('${e['name'] ?? s.label}  ${_dots(s, stage)}${grad ? tr('  🎓 졸업') : ''}',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                 Text(
-                  '${dotDate(e['from'] ?? '')} ~ ${e['to'] == null ? '지금' : dotDate(e['to']!)} · 기록 ${_hours(c.petEntryMinutes(e))}',
+                  tr('{p0} ~ {p1} · 기록 {p2}', {'p0': dotDate(e['from'] ?? ''), 'p1': e['to'] == null ? tr('지금') : dotDate(e['to']!), 'p2': _hours(c.petEntryMinutes(e))}),
                   style: const TextStyle(fontSize: 12, color: _sub),
                 ),
               ]),

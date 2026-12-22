@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../reminder.dart';
@@ -58,29 +59,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   placements: _previewHouse,
                   rooms: const {startRoomId},
                   wall: const {mottoSlotId: freeMottoId},
-                  motto: _goal.text.trim().isEmpty ? '나의 목표' : _goal.text.trim(),
-                  doorPlate: '${_name.text.trim().isEmpty ? _species.label : _name.text.trim()}네 집',
+                  motto: _goal.text.trim().isEmpty ? tr('나의 목표') : _goal.text.trim(),
+                  doorPlate: tr('{p0}네 집', {'p0': _name.text.trim().isEmpty ? _species.label : _name.text.trim()}),
                   showPet: false,
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            Text('어떤 목표를 이루고 싶나요?', style: Theme.of(context).textTheme.headlineSmall),
+            Text(tr('어떤 목표를 이루고 싶나요?'), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
-            const Text('이 문장이 집 벽의 다짐 액자에 걸려요.'),
+            Text(tr('이 문장이 집 벽의 다짐 액자에 걸려요.')),
             const SizedBox(height: 16),
             TextField(
               key: const Key('goalField'),
               controller: _goal,
               maxLength: Rules.maxGoalChars,
-              decoration: const InputDecoration(
-                hintText: '예: 올해 임용고시 합격하기',
+              decoration: InputDecoration(
+                hintText: tr('예: 올해 임용고시 합격하기'),
                 border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 24),
-            Text('첫 친구는 새싹이예요', style: Theme.of(context).textTheme.titleMedium),
+            Text(tr('첫 친구는 새싹이예요'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             Card(
               child: Padding(
@@ -90,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '30분 기록하면 싹이 트고\n5시간이면 꽃이 펴요.\n꽃이 피면 새 알을 살 수 있어요.',
+                      tr('30분 기록하면 싹이 트고\n5시간이면 꽃이 펴요.\n꽃이 피면 새 알을 살 수 있어요.'),
                       key: const Key('sproutIntro'),
                       style: const TextStyle(fontSize: 14, height: 1.45),
                     ),
@@ -104,7 +105,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               onChanged: (_) => setState(() {}),
               maxLength: Rules.maxPetNameChars,
               decoration: InputDecoration(
-                labelText: '이름 (선택)',
+                labelText: tr('이름 (선택)'),
                 hintText: _species.label,
                 border: const OutlineInputBorder(),
               ),
@@ -120,12 +121,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         petName: _name.text,
                       );
                       final st = widget.controller.state;
-                      Reminder.apply(on: st.reminderOn, minutes: st.reminderMinutes, petName: st.petName ?? '펫');
+                      Reminder.apply(on: st.reminderOn, minutes: st.reminderMinutes, petName: st.petName ?? tr('펫'));
                     }
                   : null,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(12),
-                child: Text('시작하기'),
+                child: Text(tr('시작하기')),
               ),
             ),
           ],

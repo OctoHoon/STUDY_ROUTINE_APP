@@ -2,6 +2,7 @@
 // 친구 코드로 추가·삭제·차단, 친구 집 구경, 친구가 지금 하는 일(기본은 분류만).
 // 방명록·좋아요·놀러 가기처럼 글이나 주고받기가 생기는 건 업데이트로 미룬다.
 
+import '../l10n/tr.dart';
 import 'house.dart';
 import 'models.dart';
 import 'species.dart';
@@ -133,12 +134,12 @@ class HouseCard {
     if (busyAt(now)) {
       final m = now.difference(since!).inMinutes;
       final what = title ?? activity!.label;
-      return '$what 중 · ${_hm(m)}째';
+      return tr('{p0} 중 · {p1}째', {'p0': what, 'p1': _hm(m)});
     }
-    return todayMinutes > 0 ? '쉬는 중 · 오늘 ${_hm(todayMinutes)}' : '쉬는 중';
+    return todayMinutes > 0 ? tr('쉬는 중 · 오늘 {p0}', {'p0': _hm(todayMinutes)}) : tr('쉬는 중');
   }
 
-  static String _hm(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+  static String _hm(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
 }
 
 /// 친구 사이 상태.

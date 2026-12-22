@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:ui' as ui;
 import 'dart:async';
 import 'pixel_beat.dart';
@@ -370,7 +371,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       // 현관 밖에서 시작해 집 안으로 걸어 들어온다.
       _me.pos = tileFeet(houseFrontDoor) + const Offset(0, 24);
       _goal = null;
-      _startGreet('두근두근… 여기가 새 집?');
+      _startGreet(tr('두근두근… 여기가 새 집?'));
       WidgetsBinding.instance.addPostFrameCallback((_) {
         // 장면은 이 화면에서 계속 이어지니 바로 봤다고 적어 둔다.
         if (mounted) widget.onEntered?.call();
@@ -378,7 +379,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       _enterTimer = Timer(const Duration(milliseconds: 1800), () {
         if (!mounted) return;
         _go();
-        _startGreet('여기가 우리 집이구나! 잘 부탁해!');
+        _startGreet(tr('여기가 우리 집이구나! 잘 부탁해!'));
       });
     }
     _syncBuddies();
@@ -467,7 +468,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   Timer? _camToastTimer;
 
   static const camModes = ['room', 'follow', 'free'];
-  static const camLabels = {'room': '방 하나씩 보기', 'follow': '펫 따라가기', 'free': '손가락으로 둘러보기'};
+  static final camLabels = {'room': tr('방 하나씩 보기'), 'follow': tr('펫 따라가기'), 'free': tr('손가락으로 둘러보기')};
 
   void _nextCam() {
     final i = camModes.indexOf(widget.camMode);
@@ -856,9 +857,9 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   String? _bubbleText(_Spot t) {
     if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
-    if (t.anim == 'sleep' && !_me.moving) return _frame < _sleepTalkUntil ? '으음… 5분만 더…' : 'Zzz…';
-    if (_frame < _sulkUntil) return '흥! 그만 찔러…';
-    if (_frame < _petUntil) return '헤헤, 좋아!';
+    if (t.anim == 'sleep' && !_me.moving) return _frame < _sleepTalkUntil ? tr('으음… 5분만 더…') : 'Zzz…';
+    if (_frame < _sulkUntil) return tr('흥! 그만 찔러…');
+    if (_frame < _petUntil) return tr('헤헤, 좋아!');
     if (_frame < _greetUntil && _greet != null) return _greet;
     if (_idlePlay != null && widget.activity == null) return idlePlayLine(_idlePlay!.name);
     final lines = widget.bubbleLines;
@@ -1940,9 +1941,9 @@ class _LockedRoom extends StatelessWidget {
             border: Border.all(color: const Color(0xFF2A1712), width: 3),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('+ ${room.name} 붙이기', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF2A1712), height: 1.2)),
+            Text(tr('+ {p0} 붙이기', {'p0': room.name}), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF2A1712), height: 1.2)),
             if (price != null)
-              Text('씨앗 $price', style: const TextStyle(fontSize: 20, color: Color(0xFF7A4A2E), height: 1.3)),
+              Text(tr('씨앗 {p0}', {'p0': price}), style: const TextStyle(fontSize: 20, color: Color(0xFF7A4A2E), height: 1.3)),
           ]),
         ),
       ),
@@ -2060,7 +2061,7 @@ class _MottoFrame extends StatelessWidget {
         child: Center(
           child: Text(
             // 한국어 낱말이 중간에서 끊기지 않게 글자 사이를 붙인다.
-            text.isEmpty ? '다짐' : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
+            text.isEmpty ? tr('다짐') : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
@@ -2149,7 +2150,7 @@ class _SulkBubble extends StatelessWidget {
         borderRadius: BorderRadius.circular(size),
         border: Border.all(color: const Color(0xFF8D6E63), width: 1.5),
       ),
-      child: Text('흥!', style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
+      child: Text(tr('흥!'), style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
     );
   }
 }

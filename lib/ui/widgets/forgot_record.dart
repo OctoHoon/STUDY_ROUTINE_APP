@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
@@ -11,7 +12,7 @@ import 'day_clock.dart';
 /// 오늘 기록 넣기(기록 버튼을 깜빡했을 때). [edit]을 주면 그 기록을 고치거나 지운다(12-20 사용자: 오늘 기록 고치기).
 Future<void> showForgotRecord(BuildContext context, AppController c, {String? taskId, SessionRecord? edit}) async {
   if (c.state.active != null) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록 중일 때는 고칠 수 없어요.')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('기록 중일 때는 고칠 수 없어요.'))));
     return;
   }
   final res = await showModalBottomSheet<(String, DateTime, DateTime)?>(
@@ -30,7 +31,7 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
   }
   SfxPlayer.play(Sfx.goal);
   if (edit != null) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('기록을 고쳤어요.')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('기록을 고쳤어요.'))));
   } else if (r != null && species != null) {
     await showRewardDialog(context, r, species, c);
   }
@@ -54,12 +55,12 @@ Future<void> showTodayRecords(BuildContext context, AppController c) {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('오늘 기록', textAlign: TextAlign.center, style: t.titleLarge),
+                Text(tr('오늘 기록'), textAlign: TextAlign.center, style: t.titleLarge),
                 const SizedBox(height: 2),
                 Text(
                     list.isEmpty
-                        ? '아직 기록이 없어요.'
-                        : '모두 ${_hmLabel(c.creditedToday)} · 기록을 누르면 고치거나 지울 수 있어요.',
+                        ? tr('아직 기록이 없어요.')
+                        : tr('모두 {p0} · 기록을 누르면 고치거나 지울 수 있어요.', {'p0': _hmLabel(c.creditedToday)}),
                     textAlign: TextAlign.center,
                     style: t.bodySmall),
                 const SizedBox(height: 10),
@@ -76,13 +77,13 @@ Future<void> showTodayRecords(BuildContext context, AppController c) {
                 ),
                 const SizedBox(height: 10),
                 if (active)
-                  Text('기록 중에는 고칠 수 없어요.', textAlign: TextAlign.center, style: t.bodySmall)
+                  Text(tr('기록 중에는 고칠 수 없어요.'), textAlign: TextAlign.center, style: t.bodySmall)
                 else
                   OutlinedButton.icon(
                     key: const Key('todayRecAdd'),
                     onPressed: () => showForgotRecord(ctx, c),
                     icon: const Icon(Icons.add),
-                    label: const Text('기록 추가'),
+                    label: Text(tr('기록 추가')),
                   ),
               ]),
             ),
@@ -93,7 +94,7 @@ Future<void> showTodayRecords(BuildContext context, AppController c) {
   );
 }
 
-String _hmLabel(int m) => m < 60 ? '$m분' : (m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분');
+String _hmLabel(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
 String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 class _RecordRow extends StatelessWidget {
@@ -117,12 +118,12 @@ class _RecordRow extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: categoryColors[task?.category ?? TaskCategory.life]),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(task?.title ?? '지운 할 일', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
+          Expanded(child: Text(task?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
           Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
             Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
             // 중간에 쉰 시간은 기록에서 빠지니, 시간대와 분이 달라 보이는 까닭을 알려 준다.
             if (s.restMinutes > 0)
-              Text('휴식 ${_hmLabel(s.restMinutes)}', key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF3E8E46))),
+              Text(tr('휴식 {p0}', {'p0': _hmLabel(s.restMinutes)}), key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF3E8E46))),
           ]),
           const SizedBox(width: 10),
           // 시간은 늘 한 줄로(폭을 고정하면 '2시간 30분'이 두 줄로 갈렸다). 모자라면 이름이 줄어든다.
@@ -161,11 +162,11 @@ class _ForgotSheetState extends State<_ForgotSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('이 기록을 지울까요?'),
-        content: Text(keepWords('받은 씨앗 ${s.seeds}개도 돌려놓아요.')),
+        title: Text(tr('이 기록을 지울까요?')),
+        content: Text(keepWords(tr('받은 씨앗 {p0}개도 돌려놓아요.', {'p0': s.seeds}))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
-          FilledButton(key: const Key('deleteSessionOk'), onPressed: () => Navigator.pop(ctx, true), child: const Text('지우기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
+          FilledButton(key: const Key('deleteSessionOk'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('지우기'))),
         ],
       ),
     );
@@ -197,9 +198,9 @@ class _ForgotSheetState extends State<_ForgotSheet> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(widget.edit == null ? '기록 추가' : '기록 고치기', textAlign: TextAlign.center, style: t.titleLarge),
+          Text(widget.edit == null ? tr('기록 추가') : tr('기록 고치기'), textAlign: TextAlign.center, style: t.titleLarge),
           const SizedBox(height: 4),
-          Text(keepWords(widget.edit == null ? '기록 버튼을 깜빡한 오늘 기록을 넣어요. 보상도 똑같이 받아요.' : '할 일·시간을 바꾸면 보상도 다시 셈해요.'),
+          Text(keepWords(widget.edit == null ? tr('기록 버튼을 깜빡한 오늘 기록을 넣어요. 보상도 똑같이 받아요.') : tr('할 일·시간을 바꾸면 보상도 다시 셈해요.')),
               textAlign: TextAlign.center, style: t.bodySmall),
           const SizedBox(height: 14),
           if (widget.taskId == null || widget.edit != null) ...[
@@ -216,13 +217,13 @@ class _ForgotSheetState extends State<_ForgotSheet> {
             const SizedBox(height: 14),
           ] else
             Text(c.taskById(widget.taskId!)?.title ?? '', textAlign: TextAlign.center, style: t.titleMedium),
-          Text('얼마나 했나요?', style: t.titleSmall),
+          Text(tr('얼마나 했나요?'), style: t.titleSmall),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
             for (final m in const [15, 30, 45, 60, 90, 120])
               ChoiceChip(
                 key: Key('forgotMin-$m'),
-                label: Text(m < 60 ? '$m분' : '${m ~/ 60}시간${m % 60 == 0 ? '' : ' ${m % 60}분'}'),
+                label: Text(m < 60 ? tr('{p0}분', {'p0': m}) : tr('{p0}시간{p1}', {'p0': m ~/ 60, 'p1': m % 60 == 0 ? '' : tr(' {p0}분', {'p0': m % 60})})),
                 selected: _minutes == m,
                 onSelected: (_) => setState(() => _minutes = m),
               ),
@@ -232,11 +233,11 @@ class _ForgotSheetState extends State<_ForgotSheet> {
             min: 5,
             max: 240,
             divisions: 47,
-            label: '$_minutes분',
+            label: tr('{p0}분', {'p0': _minutes}),
             onChanged: (v) => setState(() => _minutes = v.round()),
           ),
           Row(children: [
-            Text('끝난 시각', style: t.titleSmall),
+            Text(tr('끝난 시각'), style: t.titleSmall),
             const Spacer(),
             OutlinedButton(
               key: const Key('forgotEnd'),
@@ -253,25 +254,25 @@ class _ForgotSheetState extends State<_ForgotSheet> {
             ),
           ]),
           const SizedBox(height: 6),
-          Text('${_hm(start)} – ${_hm(_end)} · $_minutes분', textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
+          Text(tr('{p0} – {p1} · {p2}분', {'p0': _hm(start), 'p1': _hm(_end), 'p2': _minutes}), textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
           if (_overlaps(start, _end))
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('그 시간엔 이미 다른 기록이 있어요. 끝난 시각을 바꿔 주세요.',
+              child: Text(tr('그 시간엔 이미 다른 기록이 있어요. 끝난 시각을 바꿔 주세요.'),
                   textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: const Color(0xFFD64545))),
             ),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('forgotSave'),
             onPressed: _task == null || _overlaps(start, _end) ? null : () => Navigator.pop(context, (_task!, start, _end)),
-            child: Padding(padding: const EdgeInsets.all(10), child: Text(widget.edit == null ? '넣기' : '고치기')),
+            child: Padding(padding: const EdgeInsets.all(10), child: Text(widget.edit == null ? tr('넣기') : tr('고치기'))),
           ),
           if (widget.edit != null)
             TextButton.icon(
               key: const Key('recDelete'),
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline, color: Color(0xFFD64545)),
-              label: const Text('이 기록 지우기', style: TextStyle(color: Color(0xFFD64545))),
+              label: Text(tr('이 기록 지우기'), style: TextStyle(color: Color(0xFFD64545))),
             ),
         ]),
       ),

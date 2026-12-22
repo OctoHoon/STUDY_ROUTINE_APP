@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import '../keep_words.dart';
 import 'dart:math' as math;
 
@@ -178,7 +179,7 @@ class _EggArrivalSceneState extends State<EggArrivalScene> with SingleTickerProv
             right: 0,
             child: Opacity(
               opacity: (t / 0.2).clamp(0.0, 1.0),
-              child: const Text('어디선가 알이 날아와요…',
+              child: Text(tr('어디선가 알이 날아와요…'),
                   textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
             ),
           ),
@@ -210,11 +211,11 @@ class _NameCard extends StatelessWidget {
           boxShadow: const [BoxShadow(offset: Offset(0, 4), color: inkColor)],
         ),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${species.label} 알이 도착했어요!',
+          Text(tr('{p0} 알이 도착했어요!', {'p0': species.label}),
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
           const SizedBox(height: 4),
           Text(
-            leaving == null ? '이 알에게 이름을 지어 주세요.' : '이 알에게 이름을 지어 주세요.\n${eunNeun(leaving!)} 쉬러 가요. 상점 알 칸에서 언제든 다시 데려올 수 있어요.',
+            leaving == null ? tr('이 알에게 이름을 지어 주세요.') : tr('이 알에게 이름을 지어 주세요.\n{p0|은} 쉬러 가요. 상점 알 칸에서 언제든 다시 데려올 수 있어요.', {'p0': leaving!}),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A), height: 1.4),
           ),
@@ -230,7 +231,7 @@ class _NameCard extends StatelessWidget {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             decoration: InputDecoration(
               hintText: species.label,
-              helperText: '나중에 홈에서 이름을 눌러 바꿀 수 있어요',
+              helperText: tr('나중에 홈에서 이름을 눌러 바꿀 수 있어요'),
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -246,7 +247,7 @@ class _NameCard extends StatelessWidget {
               side: const BorderSide(color: inkColor, width: 2),
             ),
             onPressed: onDone,
-            child: const Text('집으로 데려가기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            child: Text(tr('집으로 데려가기'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ),
         ]),
       ),

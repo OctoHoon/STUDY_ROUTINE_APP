@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 // 친구 서버 연결부. 실제 서버(Firebase)는 계정이 준비되면 붙이고, 그전엔 [FakeFriendService]가
 // 같은 약속으로 돌아간다(시험·체험판). 화면은 [FriendService]만 안다.
 
@@ -190,21 +191,21 @@ class FakeFriendHub {
           parts: parts,
           goal: (today / 120).clamp(0.0, 1.0),
         );
-    final a = bot('토리', Species.shihtzu, 4, TaskCategory.study, 32, 95, [
+    final a = bot(tr('토리'), Species.shihtzu, 4, TaskCategory.study, 32, 95, [
       HousePlacement(itemId: 'desk_wood', x: 21, y: 17),
       HousePlacement(itemId: 'bookshelf', x: 14, y: 17),
       HousePlacement(itemId: 'plant', x: 27, y: 17),
       HousePlacement(itemId: 'rug_round', x: 18, y: 20),
     ], {
       startRoomId,
-    }, motto: '시험 합격!', parts: [(7.5, 8.0, TaskCategory.exercise), (9.0, 10.0, TaskCategory.study)]);
-    final b = bot('몽글', Species.rabbit, 3, null, 0, 40, [
+    }, motto: tr('시험 합격!'), parts: [(7.5, 8.0, TaskCategory.exercise), (9.0, 10.0, TaskCategory.study)]);
+    final b = bot(tr('몽글'), Species.rabbit, 3, null, 0, 40, [
       HousePlacement(itemId: 'desk_pink', x: 21, y: 17),
       HousePlacement(itemId: 'treadmill', x: 14, y: 18),
       HousePlacement(itemId: 'plant', x: 27, y: 17),
     ], {
       startRoomId,
-    }, motto: '매일 30분 달리기', parts: [(7.0, 7.5, TaskCategory.exercise), (12.5, 12.67, TaskCategory.life)]);
+    }, motto: tr('매일 30분 달리기'), parts: [(7.0, 7.5, TaskCategory.exercise), (12.5, 12.67, TaskCategory.life)]);
     for (final (uid, card) in [('bot-tori', a), ('bot-mong', b)]) {
       cards[uid] = card;
       register(uid);

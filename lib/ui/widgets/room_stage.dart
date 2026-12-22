@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -362,9 +363,9 @@ class _RoomStageState extends State<RoomStage> {
   /// 지금 말풍선에 띄울 말(없으면 말풍선을 숨긴다).
   String? _bubbleText(_Spot t) {
     if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
-    if (t.anim == 'sleep') return _frame < _sleepTalkUntil ? '으음… 5분만 더…' : 'Zzz…';
-    if (_frame < _sulkUntil) return '흥! 그만 찔러…';
-    if (_frame < _petUntil) return '헤헤, 좋아!';
+    if (t.anim == 'sleep') return _frame < _sleepTalkUntil ? tr('으음… 5분만 더…') : 'Zzz…';
+    if (_frame < _sulkUntil) return tr('흥! 그만 찔러…');
+    if (_frame < _petUntil) return tr('헤헤, 좋아!');
     if (_frame < _greetUntil && _greet != null) return _greet;
     if (_idlePlay != null && widget.activity == null) return idlePlayLine(_idlePlay!.name);
     final lines = widget.bubbleLines;
@@ -839,7 +840,7 @@ class _Motto extends StatelessWidget {
           boxShadow: const [BoxShadow(offset: Offset(0, 2), color: wood)],
         ),
         child: Text(
-          '다짐 · $text',
+          tr('다짐 · {p0}', {'p0': text}),
           maxLines: 2,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
@@ -889,7 +890,7 @@ class _SulkBubble extends StatelessWidget {
         borderRadius: BorderRadius.circular(size),
         border: Border.all(color: const Color(0xFF8D6E63), width: 1.5),
       ),
-      child: Text('흥!', style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
+      child: Text(tr('흥!'), style: TextStyle(fontSize: size * 0.8, fontWeight: FontWeight.w800, color: const Color(0xFF6D4C41), height: 1.1)),
     );
   }
 }

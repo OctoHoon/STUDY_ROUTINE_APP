@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -132,7 +133,7 @@ class _DayClockState extends State<DayClock> {
                   style: TextStyle(fontSize: size * 0.11, color: inkColor, fontWeight: FontWeight.w800, height: 1.1, shadows: _halo)),
             ),
             FittedBox(
-              child: Text(widget.done ? '목표 달성!' : widget.sublabel,
+              child: Text(widget.done ? tr('목표 달성!') : widget.sublabel,
                   style: TextStyle(
                       fontSize: size * 0.062,
                       fontWeight: FontWeight.w600,

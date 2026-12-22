@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,7 @@ Future<void> showFortuneFruit(BuildContext context, String text) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: false,
-    barrierLabel: '열매',
+    barrierLabel: tr('열매'),
     barrierColor: const Color(0xD0000000),
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (ctx, _, _) => _FortuneFruit(text: text),
@@ -101,10 +102,10 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                   Positioned(
                     top: 230,
                     child: Column(children: [
-                      const Text('오늘의 열매가 열렸어!',
+                      Text(tr('오늘의 열매가 열렸어!'),
                           style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
-                      Text('톡 눌러 봐', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
+                      Text(tr('톡 눌러 봐'), style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
                     ]),
                   ),
                 if (paper > 0)
@@ -125,7 +126,7 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                             boxShadow: const [BoxShadow(color: Color(0x55000000), offset: Offset(0, 4), blurRadius: 8)],
                           ),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Text('🌱 오늘의 한 줄', style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                            Text(tr('🌱 오늘의 한 줄'), style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
                             const SizedBox(height: 10),
                             Text(niceLines(widget.text),
                                 textAlign: TextAlign.center,
@@ -139,7 +140,7 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                                       Navigator.of(context).pop();
                                     }
                                   : null,
-                              child: const Text('간직할게'),
+                              child: Text(tr('간직할게')),
                             ),
                           ]),
                         ),

@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
 
@@ -187,7 +188,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       await c.place(id!, p.x, p.y);
       SfxPlayer.play(Sfx.drop);
     } else if (!ok) {
-      _snack('빨간 칸과 겹쳐서 놓을 수 없어요. 원래 자리로 돌아갔어요.');
+      _snack(tr('빨간 칸과 겹쳐서 놓을 수 없어요. 원래 자리로 돌아갔어요.'));
     }
     if (mounted) setState(() => _preview = null);
   }
@@ -224,7 +225,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         }
       }
     }
-    _snack('놓을 빈자리가 없어요. 다른 가구를 넣고 다시 해 보세요.');
+    _snack(tr('놓을 빈자리가 없어요. 다른 가구를 넣고 다시 해 보세요.'));
   }
 
   Future<void> _tapCell(int tx, int ty) async {
@@ -266,7 +267,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         if (mounted) setState(() => _preview = null);
       });
       final room = c.houseMap.roomAt(tx, ty);
-      _snack(room != null && !c.roomOpen(room.id) ? '아직 안 연 방이에요.' : '여기엔 놓을 수 없어요.');
+      _snack(room != null && !c.roomOpen(room.id) ? tr('아직 안 연 방이에요.') : tr('여기엔 놓을 수 없어요.'));
     } else {
       SfxPlayer.play(Sfx.drop);
       setState(() => _preview = null);
@@ -279,14 +280,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${r.name} 붙이기'),
-        content: Text(keepWords(c.state.seeds >= r.price ? '씨앗 ${commas(r.price)}개로 집 옆에 ${eulReul(r.name)} 새로 지을까요?\n지금 가진 씨앗 ${commas(c.state.seeds)}개' : _priceLine(r.price, c.state.seeds))),
+        title: Text(tr('{p0} 붙이기', {'p0': r.name})),
+        content: Text(keepWords(c.state.seeds >= r.price ? tr('씨앗 {p0}개로 집 옆에 {p1|을} 새로 지을까요?\n지금 가진 씨앗 {p2}개', {'p0': commas(r.price), 'p1': r.name, 'p2': commas(c.state.seeds)}) : _priceLine(r.price, c.state.seeds))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(
             key: const Key('confirmRoom'),
             onPressed: c.state.seeds >= r.price ? () => Navigator.pop(ctx, true) : null,
-            child: const Text('짓기'),
+            child: Text(tr('짓기')),
           ),
         ],
       ),
@@ -298,7 +299,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         _themeRoom = id;
         _builtFocus = _themeFocus(r);
       });
-      _snack('${iGa(r.name)} 생겼어요! 가구를 놓아 보세요.');
+      _snack(tr('{p0|이} 생겼어요! 가구를 놓아 보세요.', {'p0': r.name}));
     }
   }
 
@@ -307,7 +308,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ListView(padding: const EdgeInsets.all(10), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(keepWords('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓을 수 있어요.'),
+        child: Text(keepWords(tr('집 옆에 방을 하나씩 붙여 넓혀요. 방이 늘면 가구를 더 놓을 수 있어요.')),
             style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       ),
       for (final id in [startRoomId, ...houseBuildOrder])
@@ -319,14 +320,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
               leading: Icon(c.roomOpen(r.id) ? Icons.meeting_room : Icons.add_home_outlined, color: inkColor),
               title: Text(r.name),
               subtitle: Text(c.roomOpen(r.id)
-                  ? '있어요'
+                  ? tr('있어요')
                   : r.soon
-                      ? '곧 지을 수 있어요'
+                      ? tr('곧 지을 수 있어요')
                       : r.id == next?.id
-                          ? '씨앗 ${commas(r.price)}'
-                          : '앞의 방을 먼저 지어요'),
+                          ? tr('씨앗 {p0}', {'p0': commas(r.price)})
+                          : tr('앞의 방을 먼저 지어요')),
               trailing: r.id == next?.id && !r.soon
-                  ? FilledButton(onPressed: () => _buyRoom(r.id), child: const Text('짓기'))
+                  ? FilledButton(onPressed: () => _buyRoom(r.id), child: Text(tr('짓기')))
                   : null,
             ),
           ),
@@ -344,11 +345,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
           Text(keepWords(_priceLine(f.price, c.state.seeds))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(
             key: const Key('confirmBuy'),
             onPressed: c.state.seeds >= f.price ? () => Navigator.pop(ctx, true) : null,
-            child: const Text('사기'),
+            child: Text(tr('사기')),
           ),
         ],
       ),
@@ -358,7 +359,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       SfxPlayer.play(Sfx.buy);
       setState(() => _selected = f.id);
       await _autoPlace(f.id);
-      _snack('${eulReul(f.name)} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.');
+      _snack(tr('{p0|을} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.', {'p0': f.name}));
     }
   }
 
@@ -373,11 +374,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: !widget.embedded,
-            title: const Text('상점 · 꾸미기'),
+            title: Text(tr('상점 · 꾸미기')),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: CurrencyChip(icon: seedIcon, value: st.seeds, label: '씨앗'),
+                child: CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
               ),
             ],
           ),
@@ -413,7 +414,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 if (await c.moveWall(from, to)) {
                   SfxPlayer.play(Sfx.drop);
                 } else {
-                  _snack('그 칸엔 걸 수 없어요(다른 장식·문과 겹쳐요).');
+                  _snack(tr('그 칸엔 걸 수 없어요(다른 장식·문과 겹쳐요).'));
                 }
               },
               onWallSlotTap: (slot) async {
@@ -431,11 +432,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   : sel == null
                   ? Center(
                       child: Text(switch (_tab) {
-                        ShopTab.rooms => '점선 자리를 눌러도 방을 붙일 수 있어요',
-                        ShopTab.theme => '방을 먼저 고르고 벽지·바닥을 골라요',
-                        ShopTab.snack => '간식을 누르면 바로 먹여 줘요',
-                        ShopTab.egg => '집을 손가락으로 끌어 둘러볼 수 있어요',
-                        _ => '가구를 끌어서 옮겨요. 아래에서 고르면 집에 놓여요',
+                        ShopTab.rooms => tr('점선 자리를 눌러도 방을 붙일 수 있어요'),
+                        ShopTab.theme => tr('방을 먼저 고르고 벽지·바닥을 골라요'),
+                        ShopTab.snack => tr('간식을 누르면 바로 먹여 줘요'),
+                        ShopTab.egg => tr('집을 손가락으로 끌어 둘러볼 수 있어요'),
+                        _ => tr('가구를 끌어서 옮겨요. 아래에서 고르면 집에 놓여요'),
                       },
                           style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
                   : Padding(
@@ -445,7 +446,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           // 좁은 화면에서 잘리지 않게 이름 아래 작은 안내 한 줄.
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(sel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text(selPlaced == null ? '놓을 칸을 누르세요' : '끌어서 옮겨요',
+                            Text(selPlaced == null ? tr('놓을 칸을 누르세요') : tr('끌어서 옮겨요'),
                                 maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
                           ]),
                         ),
@@ -453,10 +454,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           TextButton.icon(
                             key: const Key('rotateButton'),
                             onPressed: () async {
-                              if (!await c.rotate(sel.id)) _snack('돌릴 자리가 없어요.');
+                              if (!await c.rotate(sel.id)) _snack(tr('돌릴 자리가 없어요.'));
                             },
                             icon: const Icon(Icons.rotate_90_degrees_ccw, size: 18),
-                            label: const Text('돌리기'),
+                            label: Text(tr('돌리기')),
                           ),
                           TextButton.icon(
                             key: const Key('putAwayButton'),
@@ -465,7 +466,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                               setState(() => _selected = null);
                             },
                             icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                            label: const Text('넣기'),
+                            label: Text(tr('넣기')),
                           ),
                         ],
                         FilledButton.icon(
@@ -473,7 +474,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                           onPressed: () => setState(() => _selected = null),
                           icon: const Icon(Icons.check, size: 18),
-                          label: const Text('완료'),
+                          label: Text(tr('완료')),
                         ),
                       ]),
                     ),
@@ -542,8 +543,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final left = c.snacksLeftToday;
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
-          '${left > 0 ? '오늘 간식 $left번 더 줄 수 있어요. ${c.grownUp ? '먹으면 기분이 좋아져요.' : '먹으면 햇살이 쌓여요.'}' : '오늘 간식은 다 먹었어요. 내일 또 줘요!'}'
-          '${c.freeSnackReady ? ' 새싹 비스킷은 하루 한 번 공짜예요.' : ''}',
+          (left > 0 ? tr('오늘 간식 {p0}번 더 줄 수 있어요. {p1}', {'p0': left, 'p1': c.grownUp ? tr('먹으면 기분이 좋아져요.') : tr('먹으면 햇살이 쌓여요.')}) : tr('오늘 간식은 다 먹었어요. 내일 또 줘요!')) +
+              (c.freeSnackReady ? tr(' 새싹 비스킷은 하루 한 번 공짜예요.') : ''),
           key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),
       GridView.count(
@@ -564,8 +565,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return GestureDetector(
       key: Key('snack-${s.id}'),
       onTap: () async {
-        if (!canEat) return _snack(s.free ? '무료 간식은 내일 또 받을 수 있어요.' : '오늘 간식은 다 먹었어요.');
-        if (!enough) return _snack('씨앗이 모자라요.');
+        if (!canEat) return _snack(s.free ? tr('무료 간식은 내일 또 받을 수 있어요.') : tr('오늘 간식은 다 먹었어요.'));
+        if (!enough) return _snack(tr('씨앗이 모자라요.'));
         final r = await c.feed(s.id);
         if (r != null && mounted) await showFeedDialog(context, c, r);
       },
@@ -587,7 +588,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (s.free)
-                  Text(c.freeSnackReady ? '무료' : '내일 또', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3E8E46)))
+                  Text(c.freeSnackReady ? tr('무료') : tr('내일 또'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3E8E46)))
                 else ...[
                   Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
                   Text(' ${commas(s.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
@@ -610,11 +611,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
           keepWords(open
-              ? '새 알을 사면 바로 그 알을 키워요. 지금 펫은 쉬러 가고, 다시 데려오면 자란 만큼 그대로예요.'
-              : '새싹이가 꽃을 피우면 새 알을 살 수 있어요.'),
+              ? tr('새 알을 사면 바로 그 알을 키워요. 지금 펫은 쉬러 가고, 다시 데려오면 자란 만큼 그대로예요.')
+              : tr('새싹이가 꽃을 피우면 새 알을 살 수 있어요.')),
           key: const Key('eggNote'),
           style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-      Text(keepWords('"어른까지" 기간은 오늘 할 일 목표를 매일 다 채울 때 기준이에요.'),
+      Text(keepWords(tr('"어른까지" 기간은 오늘 할 일 목표를 매일 다 채울 때 기준이에요.')),
           style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
       const SizedBox(height: 8),
       GridView.count(
@@ -642,7 +643,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         if (owned) {
           _switchPet(sp);
         } else if (!open) {
-          _snack('새싹이가 꽃을 피우면 열려요.');
+          _snack(tr('새싹이가 꽃을 피우면 열려요.'));
         } else {
           _buyEgg(sp);
         }
@@ -660,17 +661,17 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Expanded(child: Center(child: PetSprite(species: sp, stage: stage, size: 64))),
             Text(sp.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            Text('키우기 ${sp.difficulty}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            Text(sp == Species.sprout ? '금방 자라요' : '어른까지 ${c.growTimeLabel(sp)}',
+            Text(tr('키우기 {p0}', {'p0': sp.difficultyLabel}), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            Text(sp == Species.sprout ? tr('금방 자라요') : tr('어른까지 {p0}', {'p0': c.growTimeLabel(sp)}),
                 key: Key('eggTime-${sp.name}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 2),
             if (current)
-              const Text('키우는 중', style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              Text(tr('키우는 중'), style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
             else if (owned)
-              const Text('데려오기', style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
+              Text(tr('데려오기'), style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
             else
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
@@ -684,30 +685,30 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   Future<void> _buyEgg(Species sp) async {
-    final cur = c.state.petName ?? '지금 펫';
+    final cur = c.state.petName ?? tr('지금 펫');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${sp.label} 알'),
+        title: Text(tr('{p0} 알', {'p0': sp.label})),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           PetSprite(species: sp, stage: 0, size: 112),
           const SizedBox(height: 8),
-          Text(keepWords('키우기 ${sp.difficulty} · 다 자라기까지 기록 약 ${sp.hoursToAdult}시간'),
+          Text(keepWords(tr('키우기 {p0} · 다 자라기까지 기록 약 {p1}시간', {'p0': sp.difficultyLabel, 'p1': sp.hoursToAdult})),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          Text(keepWords('하루 목표 ${_goalLabel(c.todayGoalMinutes)}을 매일 채우면 ${c.growTimeLabel(sp)} 만에 다 자라요'),
+          Text(keepWords(tr('하루 목표 {p0}을 매일 채우면 {p1} 만에 다 자라요', {'p0': _goalLabel(c.todayGoalMinutes), 'p1': c.growTimeLabel(sp)})),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 8),
-          Text(keepWords(c.state.seeds >= sp.eggPrice ? '씨앗 ${commas(sp.eggPrice)}개로 살까요?\n${eunNeun(cur)} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 ${commas(c.state.seeds)}개' : _priceLine(sp.eggPrice, c.state.seeds)),
+          Text(keepWords(c.state.seeds >= sp.eggPrice ? tr('씨앗 {p0}개로 살까요?\n{p1|은} 쉬러 가고, 언제든 다시 데려올 수 있어요.\n지금 가진 씨앗 {p2}개', {'p0': commas(sp.eggPrice), 'p1': cur, 'p2': commas(c.state.seeds)}) : _priceLine(sp.eggPrice, c.state.seeds)),
               textAlign: TextAlign.center),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(
             key: const Key('confirmBuy'),
             onPressed: c.state.seeds >= sp.eggPrice ? () => Navigator.pop(ctx, true) : null,
-            child: const Text('사기'),
+            child: Text(tr('사기')),
           ),
         ],
       ),
@@ -720,7 +721,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       // 풍선 배달 장면 → 이름 짓기
       final name = await showEggArrival(context, species: sp, leaving: leaving);
       if (name != null) await c.renamePet(name);
-      _snack('${iGa(name ?? sp.label)} 집에 왔어요! 기록하면 곧 깨어나요.');
+      _snack(tr('{p0|이} 집에 왔어요! 기록하면 곧 깨어나요.', {'p0': name ?? sp.label}));
       widget.onGoHome?.call();
     }
   }
@@ -730,21 +731,21 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('$back 데려오기'),
-        content: Text(keepWords('${eunNeun(c.state.petName ?? '지금 펫')} 쉬러 가고 ${eulReul(back)} 다시 키워요. 자란 만큼 그대로 이어져요.')),
+        title: Text(tr('{p0} 데려오기', {'p0': back})),
+        content: Text(keepWords(tr('{p0|은} 쉬러 가고 {p1|을} 다시 키워요. 자란 만큼 그대로 이어져요.', {'p0': c.state.petName ?? tr('지금 펫'), 'p1': back}))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(
             key: const Key('confirmSwitch'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('데려오기'),
+            child: Text(tr('데려오기')),
           ),
         ],
       ),
     );
     if (ok == true && await c.switchPet(sp)) {
       SfxPlayer.play(Sfx.tap);
-      _snack('${iGa(back)} 돌아왔어요!');
+      _snack(tr('{p0|이} 돌아왔어요!', {'p0': back}));
       widget.onGoHome?.call();
     }
   }
@@ -757,7 +758,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-          child: Text(keepWords('방을 고르고 벽지·바닥을 따로 발라요. 한 번 사면 다른 방에도 바를 수 있어요.'),
+          child: Text(keepWords(tr('방을 고르고 벽지·바닥을 따로 발라요. 한 번 사면 다른 방에도 바를 수 있어요.')),
               style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
         ),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -773,10 +774,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
         SegmentedButton<int>(
           key: const Key('skinMode'),
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 1, label: Text('벽지'), tooltip: '벽지'),
-            ButtonSegment(value: 2, label: Text('바닥'), tooltip: '바닥'),
-            ButtonSegment(value: 0, label: Text('세트'), tooltip: '벽지·바닥 세트'),
+          segments: [
+            ButtonSegment(value: 1, label: Text(tr('벽지')), tooltip: tr('벽지')),
+            ButtonSegment(value: 2, label: Text(tr('바닥')), tooltip: tr('바닥')),
+            ButtonSegment(value: 0, label: Text(tr('세트')), tooltip: tr('벽지·바닥 세트')),
           ],
           selected: {_skinMode},
           onSelectionChanged: (v) => setState(() => _skinMode = v.first),
@@ -788,7 +789,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           for (final sk in _skinMode == 2 ? houseFloors : houseWallpapers) _skinCard(sk),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-          child: Text(keepWords('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.'),
+          child: Text(keepWords(tr('테마 가구는 책상·침대·꾸미기 칸에서 하나씩 살 수 있어요.')),
               style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
         ),
       ],
@@ -819,11 +820,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
-            Text(t.price == 0 ? '기본 벽지·바닥' : '벽지·바닥 세트${items.isEmpty ? '' : ' · 어울리는 가구 ${items.length}종'}',
+            Text(t.price == 0 ? tr('기본 벽지·바닥') : tr('벽지·바닥 세트{p0}', {'p0': items.isEmpty ? '' : tr(' · 어울리는 가구 {p0}종', {'p0': items.length})}),
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 6),
             if (using)
-              Text('${room.name}에 바름', style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              Text(tr('{p0}에 바름', {'p0': room.name}), style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
             else if (owned)
               OutlinedButton(
                 key: Key('applyTheme-${t.id}'),
@@ -831,7 +832,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   await c.applyTheme(t.id, roomId: _themeRoom);
                   SfxPlayer.play(Sfx.tap);
                 },
-                child: Text('${room.name}에 바르기'),
+                child: Text(tr('{p0}에 바르기', {'p0': room.name})),
               )
             else
               FilledButton.icon(
@@ -872,7 +873,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Text(sk.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             if (using)
-              Text('${room.name}에 바름', style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              Text(tr('{p0}에 바름', {'p0': room.name}), style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
             else if (owned)
               OutlinedButton(
                 key: Key('applySkin-${sk.ownKey}'),
@@ -880,7 +881,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   await c.applySkin(sk.id, floor: sk.floor, roomId: _themeRoom);
                   SfxPlayer.play(Sfx.tap);
                 },
-                child: Text('${room.name}에 바르기'),
+                child: Text(tr('{p0}에 바르기', {'p0': room.name})),
               )
             else
               FilledButton.icon(
@@ -904,14 +905,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(sk.thumb, width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text(keepWords('씨앗 ${commas(sk.price)}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${commas(c.state.seeds)}개')),
+          Text(keepWords(tr('씨앗 {p0}개로 사서 {p1}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 {p2}개', {'p0': commas(sk.price), 'p1': room.name, 'p2': commas(c.state.seeds)}))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(
             key: const Key('confirmBuy'),
             onPressed: c.state.seeds >= sk.price ? () => Navigator.pop(ctx, true) : null,
-            child: const Text('사기'),
+            child: Text(tr('사기')),
           ),
         ],
       ),
@@ -919,7 +920,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buySkin(sk.id, floor: sk.floor, roomId: _themeRoom)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${room.name}에 ${eulReul(sk.name)} 발랐어요!');
+      _snack(tr('{p0}에 {p1|을} 발랐어요!', {'p0': room.name, 'p1': sk.name}));
     }
   }
 
@@ -932,14 +933,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(houseThemeThumb(t.id), width: 240, filterQuality: FilterQuality.none),
           const SizedBox(height: 8),
-          Text(keepWords('씨앗 ${commas(t.price)}개로 사서 ${room.name}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 ${commas(c.state.seeds)}개')),
+          Text(keepWords(tr('씨앗 {p0}개로 사서 {p1}에 바를까요?\n한 번 사면 다른 방에도 바를 수 있어요.\n지금 가진 씨앗 {p2}개', {'p0': commas(t.price), 'p1': room.name, 'p2': commas(c.state.seeds)}))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(
             key: const Key('confirmBuy'),
             onPressed: c.state.seeds >= t.price ? () => Navigator.pop(ctx, true) : null,
-            child: const Text('사기'),
+            child: Text(tr('사기')),
           ),
         ],
       ),
@@ -947,7 +948,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (ok != true) return;
     if (await c.buyTheme(t.id, roomId: _themeRoom)) {
       SfxPlayer.play(Sfx.buy);
-      _snack('${eulReul(room.name)} ${euro(t.name)} 꾸몄어요!');
+      _snack(tr('{p0|을} {p1|로} 꾸몄어요!', {'p0': room.name, 'p1': t.name}));
     }
   }
 
@@ -955,7 +956,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     final w = _wallSel == null ? null : wallItemById(_wallSel!);
     if (w == null) {
       return Center(
-          child: Text(keepWords('장식을 골라 초록 칸을 눌러 걸고, 걸린 장식은 끌어서 옮겨요'),
+          child: Text(keepWords(tr('장식을 골라 초록 칸을 눌러 걸고, 걸린 장식은 끌어서 옮겨요')),
               style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
@@ -963,7 +964,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(children: [
         Expanded(
-          child: Text('${w.name} $hung/$n개 걸림',
+          child: Text(tr('{p0} {p1}/{p2}개 걸림', {'p0': w.name, 'p1': hung, 'p2': n}),
               key: const Key('wallCount'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
         ),
         TextButton(
@@ -972,24 +973,24 @@ class _DecorateScreenState extends State<DecorateScreen> {
               ? () async {
                   if (await c.buyWall(w.id)) {
                     SfxPlayer.play(Sfx.buy);
-                    _snack('${w.name} 하나 더! 다른 벽에도 걸어 보세요.');
+                    _snack(tr('{p0} 하나 더! 다른 벽에도 걸어 보세요.', {'p0': w.name}));
                   }
                 }
               : null,
-          child: Text('더 사기 ${commas(w.price)}'),
+          child: Text(tr('더 사기 {p0}', {'p0': commas(w.price)})),
         ),
         if (hung > 0)
           TextButton(
             key: const Key('wallTakeDown'),
             onPressed: () => c.takeDownWall(w.id),
-            child: const Text('모두 떼기'),
+            child: Text(tr('모두 떼기')),
           ),
         FilledButton.icon(
           key: const Key('wallDone'),
           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
           onPressed: () => setState(() => _wallSel = null),
           icon: const Icon(Icons.check, size: 18),
-          label: const Text('완료'),
+          label: Text(tr('완료')),
         ),
       ]),
     );
@@ -1018,15 +1019,15 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         content: Column(mainAxisSize: MainAxisSize.min, children: [
                           PixelImage(w.asset, size: 120),
                           const SizedBox(height: 8),
-                          Text('${_priceLine(w.price, c.state.seeds)}'
-                              '${w.window ? '\n창문으로는 시간 따라 바뀌는 하늘이 보여요.' : ''}'),
+                          Text(_priceLine(w.price, c.state.seeds) +
+                              (w.window ? tr('\n창문으로는 시간 따라 바뀌는 하늘이 보여요.') : '')),
                         ]),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('그만두기')),
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
                           FilledButton(
                             key: const Key('confirmBuy'),
                             onPressed: c.state.seeds >= w.price ? () => Navigator.pop(ctx, true) : null,
-                            child: const Text('사기'),
+                            child: Text(tr('사기')),
                           ),
                         ],
                       ),
@@ -1034,11 +1035,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     if (ok != true) return;
                     if (!await c.buyWall(w.id)) return;
                     SfxPlayer.play(Sfx.buy);
-                    _snack('${eulReul(w.name)} 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.');
+                    _snack(tr('{p0|을} 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.', {'p0': w.name}));
                   }
                   setState(() => _wallSel = selected && owned ? null : w.id);
                   if (_wallSel == w.id && c.wallHungCount(w.id) < c.wallCount(w.id) && !_anyWallFits(w.id)) {
-                    _snack('벽에 빈 칸이 모자라요. 걸린 장식을 끌어서 옮기거나 떼 보세요.');
+                    _snack(tr('벽에 빈 칸이 모자라요. 걸린 장식을 끌어서 옮기거나 떼 보세요.'));
                   }
                 },
                 child: Container(
@@ -1053,7 +1054,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
                     const SizedBox(height: 2),
                     if (owned)
-                      Text('${c.wallCount(w.id)}개 · 벽에 $hung',
+                      Text(tr('{p0}개 · 벽에 {p1}', {'p0': c.wallCount(w.id), 'p1': hung}),
                           style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
                     else
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -1091,7 +1092,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 2),
           if (owned)
-            Text(placed ? '집에 있음' : '가지고 있음',
+            Text(placed ? tr('집에 있음') : tr('가지고 있음'),
                 style: TextStyle(fontSize: 12, color: placed ? const Color(0xFF3E8E4A) : Colors.black54))
           else
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -1113,8 +1114,9 @@ enum _ShopGroup {
   snack('간식', 'assets/snacks/cookie.png', [ShopTab.snack]),
   egg('알', 'assets/pets/cat/stage1.png', [ShopTab.egg]);
 
-  const _ShopGroup(this.label, this.icon, this.tabs);
-  final String label;
+  const _ShopGroup(this.koLabel, this.icon, this.tabs);
+  final String koLabel;
+  String get label => tr(koLabel);
   final String icon;
   final List<ShopTab> tabs;
 
@@ -1196,16 +1198,16 @@ class _SubTab extends StatelessWidget {
 }
 
 String _goalLabel(int m) {
-  if (m < 60) return '$m분';
-  return m % 60 == 0 ? '${m ~/ 60}시간' : '${m ~/ 60}시간 ${m % 60}분';
+  if (m < 60) return tr('{p0}분', {'p0': m});
+  return m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60});
 }
 
 (int, int) _themeFocus(HouseRoom r) => (r.x + r.w ~/ 2, r.y + r.h ~/ 2 - 1);
 
 /// 살 수 있으면 확인 문구, 모자라면 얼마나 더 모아야 하는지(기록 1분 = 씨앗 1개).
 String _priceLine(int price, int seeds) {
-  if (seeds >= price) return '씨앗 ${commas(price)}개로 살까요?\n지금 가진 씨앗 ${commas(seeds)}개';
+  if (seeds >= price) return tr('씨앗 {p0}개로 살까요?\n지금 가진 씨앗 {p1}개', {'p0': commas(price), 'p1': commas(seeds)});
   final need = price - seeds;
-  final t = need < 60 ? '$need분' : (need % 60 == 0 ? '${need ~/ 60}시간' : '${need ~/ 60}시간 ${need % 60}분');
-  return '씨앗이 ${commas(need)}개 더 있어야 해요.\n$t쯤 더 기록하면 모여요.';
+  final t = need < 60 ? tr('{p0}분', {'p0': need}) : (need % 60 == 0 ? tr('{p0}시간', {'p0': need ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': need ~/ 60, 'p1': need % 60}));
+  return tr('씨앗이 {p0}개 더 있어야 해요.\n{p1}쯤 더 기록하면 모여요.', {'p0': commas(need), 'p1': t});
 }

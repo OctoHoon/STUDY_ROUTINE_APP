@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
 
@@ -13,14 +14,13 @@ Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t)
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('${t.title} 다 했어요?'),
+      title: Text(tr('{p0} 다 했어요?', {'p0': t.title})),
       content: Text(keepWords(
-        '목표 ${t.targetMinutes}분 중 $done분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n'
-        '목표 보너스도 받아요!'),
+        tr('목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n목표 보너스도 받아요!', {'p0': t.targetMinutes, 'p1': done})),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('더 할래요')),
-        FilledButton(key: const Key('confirmDoneEarly'), onPressed: () => Navigator.pop(ctx, true), child: const Text('다 했어요')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('더 할래요'))),
+        FilledButton(key: const Key('confirmDoneEarly'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('다 했어요'))),
       ],
     ),
   );
@@ -32,10 +32,10 @@ Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t)
   if (r.stopped case final s? when species != null) await showRewardDialog(context, s, species, c);
   if (!context.mounted) return;
   final parts = [
-    if (r.bonusSeeds > 0) '목표 보너스 씨앗 ${r.bonusSeeds}',
-    if (r.perfectDaySeeds > 0) '완벽한 하루 씨앗 ${r.perfectDaySeeds}',
+    if (r.bonusSeeds > 0) tr('목표 보너스 씨앗 {p0}', {'p0': r.bonusSeeds}),
+    if (r.perfectDaySeeds > 0) tr('완벽한 하루 씨앗 {p0}', {'p0': r.perfectDaySeeds}),
   ];
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-    content: Text('${t.title} 오늘 달성!${parts.isEmpty ? '' : ' ${parts.join(' · ')}'}'),
+    content: Text(tr('{p0} 오늘 달성!{p1}', {'p0': t.title, 'p1': parts.isEmpty ? '' : ' ${parts.join(' · ')}'})),
   ));
 }

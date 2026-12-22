@@ -437,7 +437,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
             ),
             Container(height: 2, color: inkColor),
             SizedBox(
-              height: 52,
+              // 간식·알 탭은 안내가 없으니 빈 줄을 남기지 않는다.
+              height: (_tab == ShopTab.snack || _tab == ShopTab.egg) && sel == null ? 0 : 52,
               // 가구를 고르면 어느 탭이든 넣기·돌리기 막대(12-22 사용자: 벽 장식 탭에선 가구를 눌러도 안 됨).
               child: _tab == ShopTab.wall && sel == null
                   ? _wallBar()
@@ -883,7 +884,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       return Center(
           child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요')),
+              child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요. 걸린 장식을 눌러도 골라져요')),
                   textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
@@ -1135,7 +1136,7 @@ class _SubTab extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFFFF1B8) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),

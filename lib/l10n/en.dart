@@ -939,6 +939,7 @@ const Map<String, String> enDict = {
   '잠들기 전 좋은 생각 하나가 좋은 꿈을 데려와.': 'One good thought before sleep brings good dreams.',
   '장기': 'Long-term',
   '장식을 고르고 초록 칸을 눌러 걸어요': 'Pick one, then tap a green spot to hang it',
+  '장식을 고르고 초록 칸을 눌러 걸어요. 걸린 장식을 눌러도 골라져요': 'Pick a decoration and tap a green spot to hang it. You can also tap one on the wall',
   '장작 난로': 'Wood stove',
   '장작 타는 소리': 'Crackling fire',
   '저녁 마감 알림': 'Evening close reminder',

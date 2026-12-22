@@ -45,7 +45,12 @@ class DayClock extends StatefulWidget {
     this.done = false,
     this.progress,
     this.size = 210,
+    this.tight = false,
   });
+
+  /// true면 고리와 펫이 실제로 차지하는 높이만 쓴다(위·아래 빈 띠 없이). 펫이 고리 위에 올라서면
+  /// 그만큼 위가 늘어나 위에 놓인 글(제목 줄)을 가리지 않는다(12-22 사용자: 펫이 '오늘 기록' 글을 가림).
+  final bool tight;
 
   final List<ClockPart> parts;
   final String label;
@@ -65,6 +70,9 @@ class DayClock extends StatefulWidget {
 
 /// 지금 시각에 펫이 고리 아래로 얼마나 내려오나(0~1). 홈 카드가 아래 자리를 비울 때 쓴다.
 double petDropAt(double hour) => (1 - math.cos(2 * math.pi * (hour + 12) / 24)) / 2;
+
+/// 펫이 고리 위나 아래로 얼마나 삐져나오나(0~1, 낮 12시·자정에 1, 6시·18시에 0). 홈이 카드 높이를 고르게 맞출 때 쓴다.
+double petOverhangAt(double hour) => math.cos(2 * math.pi * (hour + 12) / 24).abs();
 
 class _DayClockState extends State<DayClock> {
   int _frame = 0;
@@ -105,7 +113,16 @@ class _DayClockState extends State<DayClock> {
     final drop = (1 - cosA) / 2;
     // 위에선 발이 테두리 선에 살짝 묻히고, 아래로 갈수록 머리가 띠에 조금 걸친다.
     final sink = 2 + drop * r * 0.06;
-    final reach = r + sinA.abs() * bw / 2 + cosA.abs() * bh / 2 - sink;
+    // 그림 모양대로 잰 '고리 쪽으로 뻗은 거리'(10도 간격 표)를 써서, 대각선에서도 그림 끝이 고리에 닿게 한다.
+    final flipNow = (h >= 18 || h < 6) && widget.nowHour != null;
+    double extent() {
+      if (bb.length < 40) return sinA.abs() * bw / 2 + cosA.abs() * bh / 2;
+      var deg = (ang * 180 / math.pi) % 360;
+      if (flipNow) deg = (360 - deg) % 360; // 좌우 뒤집힌 그림은 반대 방향 값
+      final i = deg ~/ 10, f = deg / 10 - i;
+      return (bb[4 + i % 36] * (1 - f) + bb[4 + (i + 1) % 36] * f) * k;
+    }
+    final reach = r + extent() - sink;
     final vx = c + reach * sinA, vy = c - reach * cosA; // 보이는 몸 가운데
     final facingLeft = h >= 18 || h < 6;
     final s = widget.species, st = widget.stage;
@@ -122,17 +139,28 @@ class _DayClockState extends State<DayClock> {
     final midX = ((bb[0] + bb[2]) / 2 - rigBox / 2) * k * (flip ? -1 : 1);
     final boxLeft = vx - midX - petSize / 2;
     final boxTop = vy - (bb[1] + bb[3]) / 2 * k;
+    final hasPet = widget.nowHour != null;
+    // 그릴 범위: tight면 고리(그림자 포함)와 펫이 닿는 곳만.
+    final top = widget.tight ? math.min(c - r - 3, hasPet ? vy - bh / 2 - 2 : c - r - 3) : 0.0;
+    final bottom = widget.tight
+        ? math.max(c + r + 8, hasPet ? vy + bh / 2 + 4 : 0)
+        : (hasPet ? math.max(size + 10, vy + bh / 2 + 6) : size + 10);
+    final dy = -top;
     return SizedBox(
       width: size,
-      height: widget.nowHour != null ? math.max(size + 10, vy + bh / 2 + 6) : size + 10,
+      height: bottom - top,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(
+        Positioned(
+          left: 0,
+          top: dy,
+          width: size,
+          height: size,
           child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done, widget.progress)),
         ),
         Positioned(
           // 6은 띠로 옮겼으니 금색 목표 고리 안쪽(반지름 약 0.5r)을 다 쓴다.
           left: c - r * 0.45,
-          top: c - r * 0.34,
+          top: dy + c - r * 0.34,
           width: r * 0.90,
           height: r * 0.68,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -156,7 +184,7 @@ class _DayClockState extends State<DayClock> {
         if (widget.nowHour != null)
         Positioned(
           left: boxLeft,
-          top: boxTop,
+          top: dy + boxTop,
           child: IgnorePointer(child: pet),
         ),
       ]),

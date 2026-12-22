@@ -31,10 +31,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.state.tasks.map((t) => t.id).toList(), [ids[1], ids[0], ...ids.skip(2)]);
   });
-  testWidgets('작은 폰(SE)에서도 첫 화면에 할 일 시작 단추가 보이고 눌린다', (tester) async {
+  for (final hour in [0, 6, 9, 12, 15, 18, 21])
+  testWidgets('작은 폰(SE)에서도 첫 화면에 할 일 시작 단추가 보이고 눌린다 ($hour시)', (tester) async {
     // 12-22 사용자: 시계 아래 시작 단추는 뺌 → 할 일 칸의 ▶가 첫 화면에 있어야 한다.
     await initializeDateFormatting('ko');
-    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 21, 23));
+    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 21, hour));
     await c.load();
     await c.onboard(goal: '공부', species: Species.sprout, petName: '');
     c.state.tutorialDone = true;

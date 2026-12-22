@@ -210,43 +210,15 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: LayoutBuilder(builder: (context, box) {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
-              // 밤에 펫이 고리 아래로 내려오는 만큼 시계를 조금 줄여, 할 일 칸이 첫 화면에 남게 한다.
-              final clockSize = (1 - 0.15 * petDropAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.28 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
+              // 펫이 고리 위(낮)나 아래(밤)로 삐져나오는 만큼 시계를 줄여, 카드 높이가 하루 내내 비슷하게
+              // (할 일 칸이 첫 화면에 남게).
+              final short = MediaQuery.sizeOf(context).height < 740;
+              final clockSize = (1 - (short ? 0.22 : 0.15) * petOverhangAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.25 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
-              // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).
-              return Stack(clipBehavior: Clip.none, children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const SizedBox(height: 20),
-                // 시계 위쪽 빈 띠(낮에 펫이 걷는 자리)는 제목 줄과 겹치게 올리고, 아래 빈 띠도 줄인다.
-                Transform.translate(
-                  offset: Offset(0, -clockSize * 0.07),
-                  child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 0.86,
-                  child: Padding(
-                    padding: EdgeInsets.zero,
-                    child: GestureDetector(
-                      key: const Key('clockTap'),
-                      onTap: () => showTodayRecords(context, c),
-                      child: DayClock(
-                      key: TutorialKeys.clock,
-                      size: clockSize,
-                      parts: clockPartsOn(c, c.todayKey),
-                      nowHour: hourNowOf(c.clock()),
-                      done: done,
-                      progress: c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
-                      label: hm(c.creditedToday),
-                      sublabel: tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
-                      species: species,
-                      stage: stage,
-                    ),
-                    ),
-                  ),
-                ),
-                ),
-              ]),
-              Positioned(left: 0, right: 0, top: 0, child: Row(children: [
+              // 제목 줄 → 시계(펫이 고리 위에 올라서면 시계 칸이 그만큼 위로 늘어나 제목을 가리지 않는다).
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
                   // 제목을 눌러도 오늘 기록 목록(고치기·추가)이 열린다. 연필로 고칠 수 있다는 걸 보여 준다.
                   InkWell(
                     key: const Key('todayRecTitle'),
@@ -275,7 +247,27 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                ])),
+                ]),
+                const SizedBox(height: 4),
+                Center(
+                  child: GestureDetector(
+                    key: const Key('clockTap'),
+                    onTap: () => showTodayRecords(context, c),
+                    child: DayClock(
+                      key: TutorialKeys.clock,
+                      size: clockSize,
+                      tight: true,
+                      parts: clockPartsOn(c, c.todayKey),
+                      nowHour: hourNowOf(c.clock()),
+                      done: done,
+                      progress: c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
+                      label: hm(c.creditedToday),
+                      sublabel: tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
+                      species: species,
+                      stage: stage,
+                    ),
+                  ),
+                ),
               ]);
             }),
           ),

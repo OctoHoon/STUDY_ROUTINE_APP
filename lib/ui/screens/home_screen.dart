@@ -177,23 +177,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
+                  // 다음 모습까지: 이름 옆 작은 햇살 막대 + 남은 시간(12-22 사용자: 긴 문구 대신 이름 옆에).
+                  // 다 자라면 없다.
+                  if (next != null) ...[
+                    EvolveBar(
+                      key: TutorialKeys.evolve,
+                      progress: species.progressFor(st.sunshine),
+                      label: tr('{p0} 남음', {'p0': Species.timeForSunshine(next - st.sunshine)}),
+                    ),
+                    const SizedBox(width: 10),
+                  ] else
+                    SizedBox.shrink(key: TutorialKeys.evolve),
                   CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
-                  // 햇살 모은 총량은 보이지 않고, 아래 막대에 이번 단계 진행만 보인다.
                 ],
               ),
-              // 다 자란 뒤엔 막대도 안내 칸도 없다(12-22 사용자: 불필요, 그 자리만큼 집을 크게).
-              if (next == null)
-                SizedBox.shrink(key: TutorialKeys.evolve)
-              else ...[
-              const SizedBox(height: 8),
-              EvolveBar(
-                key: TutorialKeys.evolve,
-                progress: species.progressFor(st.sunshine),
-                label: tr('다음 모습까지 햇살 {p0}/{p1}', {'p0': species.stepProgress(st.sunshine)!.$1, 'p1': species.stepProgress(st.sunshine)!.$2}) +
-                    tr(' ({p0} 남음)', {'p0': Species.timeForSunshine(next - st.sunshine)}) +
-                    (species.hasLongSteps ? tr(' · 작은 변화 {p0}/{p1}', {'p0': c.longStep, 'p1': Species.longSteps}) : ''),
-              ),
-              ],
             ],
           ),
         ),
@@ -618,46 +615,37 @@ class EvolveBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 이름 옆에 놓는 작은 막대: ☀ + 막대, 아래에 남은 시간.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            PixelImage(sunIcon, size: 14),
-            const SizedBox(width: 4),
-            Expanded(
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          PixelImage(sunIcon, size: 14),
+          const SizedBox(width: 4),
+          Container(
+            key: const Key('evolveBar'),
+            width: 84,
+            height: 10,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: inkColor, width: 1.5),
+            ),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: progress.clamp(0.0, 1.0),
               child: Container(
-                key: const Key('evolveBar'),
-                height: 10,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: inkColor, width: 1.5),
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: progress.clamp(0.0, 1.0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFC533),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
+                  color: const Color(0xFFFFC533),
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 18, top: 1),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
           ),
-        ),
+        ]),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
       ],
     );
   }

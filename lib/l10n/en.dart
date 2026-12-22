@@ -76,6 +76,7 @@ const Map<String, String> enDict = {
   '{p0} – {p1} · {p2}분': '{p0} – {p1} · {p2} min',
   '{p0} 갈래': '{p0} path',
   '{p0} 기록 중': 'Recording {p0}',
+  '{p0} 남음': '{p0} left',
   '{p0} 냠냠…': '{p0}, nom nom…',
   '{p0} 다 했어요?': 'Done with {p0}?',
   '{p0} 데려오기': 'Bring back {p0}',

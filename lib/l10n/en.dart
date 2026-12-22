@@ -1008,7 +1008,7 @@ const Map<String, String> enDict = {
   '진화 갈래: ': 'Evolution path: ',
   '진화 장면 보기': 'Show evolution',
   '집': 'Home',
-  '집 꾸미기': 'Home decor',
+  '집 꾸미기': 'Decor',
   '집 넓히기': 'Add rooms',
   '집안일, 명상, 일기, 정리': 'Chores, meditation, journaling, tidying',
   '집에 있음': 'In the house',

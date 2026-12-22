@@ -8,6 +8,7 @@ import '../../data/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import 'currency.dart';
+import 'pet_bounds.dart';
 import 'pet_sprite.dart';
 
 /// 분류별 시계 색.
@@ -62,9 +63,6 @@ class DayClock extends StatefulWidget {
   State<DayClock> createState() => _DayClockState();
 }
 
-/// 맨 아래(자정)에서 펫을 고리 밖으로 내리는 정도(펫 그림 크기 비율).
-const _petDrop = 0.45;
-
 /// 지금 시각에 펫이 고리 아래로 얼마나 내려오나(0~1). 홈 카드가 아래 자리를 비울 때 쓴다.
 double petDropAt(double hour) => (1 - math.cos(2 * math.pi * (hour + 12) / 24)) / 2;
 
@@ -98,12 +96,17 @@ class _DayClockState extends State<DayClock> {
     // 낮 12시가 위, 밤 0시가 아래(좌우가 6시·18시).
     final ang = 2 * math.pi * (h + 12) / 24;
     final petSize = size * 0.32;
-    // 발이 고리 테두리에 닿게. 아래 반(밤)에선 펫을 고리 밖으로 내려, 머리만 띠 바깥 가장자리에 살짝 걸친다
-    // (몸이 기록 띠를 가리지 않게, 12-21 사용자).
-    final petR = r + 3 + petSize * _petDrop * (1 - math.cos(ang)) / 2;
-    final px = c + petR * math.sin(ang);
-    final py = c - petR * math.cos(ang);
-    // 시계 방향으로 돌 때 아래 반(밤, 18~6시)에서는 왼쪽으로 달린다.
+    // 펫 그림의 보이는 테두리가 고리 바깥 원에 닿게 둔다(어느 시각이든 고리에 붙어 돈다, 12-22 사용자:
+    // 고리와 떨어져 도는 게 거슬림). 위에선 발이 고리에, 옆에선 몸 옆이, 맨 아래(자정)에선 머리가 고리에 닿는다.
+    final k = petSize / rigBox;
+    final bb = petClockBounds['${widget.species.name}/s${widget.stage + 1}'] ?? const [24, 30, 72, 88];
+    final bw = (bb[2] - bb[0]) * k, bh = (bb[3] - bb[1]) * k;
+    final sinA = math.sin(ang), cosA = math.cos(ang);
+    final drop = (1 - cosA) / 2;
+    // 위에선 발이 테두리 선에 살짝 묻히고, 아래로 갈수록 머리가 띠에 조금 걸친다.
+    final sink = 2 + drop * r * 0.06;
+    final reach = r + sinA.abs() * bw / 2 + cosA.abs() * bh / 2 - sink;
+    final vx = c + reach * sinA, vy = c - reach * cosA; // 보이는 몸 가운데
     final facingLeft = h >= 18 || h < 6;
     final s = widget.species, st = widget.stage;
     final running = widget.nowHour != null && hasAnim(s, st, _anim);
@@ -111,12 +114,17 @@ class _DayClockState extends State<DayClock> {
         ? petAnimFrame(s, st, _anim, _frame)
         : petFacingAsset(s, st, widget.nowHour == null ? 'south' : 'east');
     Widget pet = PixelImage(asset, size: petSize);
-    if (facingLeft && widget.nowHour != null) {
+    final flip = facingLeft && widget.nowHour != null;
+    if (flip) {
       pet = Transform.flip(flipX: true, child: pet);
     }
+    // 그림 상자 위치: 보이는 몸 가운데가 (vx, vy)에 오게.
+    final midX = ((bb[0] + bb[2]) / 2 - rigBox / 2) * k * (flip ? -1 : 1);
+    final boxLeft = vx - midX - petSize / 2;
+    final boxTop = vy - (bb[1] + bb[3]) / 2 * k;
     return SizedBox(
       width: size,
-      height: widget.nowHour != null ? math.max(size + 10, py + petSize * 0.3) : size + 10,
+      height: widget.nowHour != null ? math.max(size + 10, vy + bh / 2 + 6) : size + 10,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: CustomPaint(painter: _ClockPainter(widget.parts, widget.nowHour, widget.done, widget.progress)),
@@ -147,8 +155,8 @@ class _DayClockState extends State<DayClock> {
         // 펫 그림은 96칸 상자에 발이 88칸쯤 오도록 들어 있다. 지난 날 시계엔 펫을 두지 않는다(글자와 겹쳐서).
         if (widget.nowHour != null)
         Positioned(
-          left: px - petSize / 2,
-          top: py - petSize * 88 / 96,
+          left: boxLeft,
+          top: boxTop,
           child: IgnorePointer(child: pet),
         ),
       ]),

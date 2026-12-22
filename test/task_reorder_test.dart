@@ -31,9 +31,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.state.tasks.map((t) => t.id).toList(), [ids[1], ids[0], ...ids.skip(2)]);
   });
-  testWidgets('홈 시계 아래 시작 단추를 누르면 기록이 시작된다(작은 폰)', (tester) async {
+  testWidgets('작은 폰(SE)에서도 첫 화면에 할 일 시작 단추가 보이고 눌린다', (tester) async {
+    // 12-22 사용자: 시계 아래 시작 단추는 뺌 → 할 일 칸의 ▶가 첫 화면에 있어야 한다.
     await initializeDateFormatting('ko');
-    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 21, 9));
+    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 21, 23));
     await c.load();
     await c.onboard(goal: '공부', species: Species.sprout, petName: '');
     c.state.tutorialDone = true;
@@ -42,12 +43,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(HaruApp(controller: c));
     await tester.pump(const Duration(seconds: 5));
-    final btn = find.byKey(const Key('quickStart'));
-    await tester.dragUntilVisible(btn, find.byType(Scrollable).first, const Offset(0, -100));
-    await tester.pump();
-    // 단추 가운데를 누르면 시작돼야 한다(예전엔 Align 밖으로 넘친 부분이라 안 눌렸다).
-    final r = tester.getRect(btn);
-    await tester.tapAt(r.center);
+    final first = c.tasksToday.first.id;
+    final btn = find.byKey(Key('taskChip-$first'));
+    expect(btn.hitTestable(), findsOneWidget);
+    await tester.tap(btn.hitTestable());
     await tester.pump();
     expect(c.state.active, isNotNull);
   });

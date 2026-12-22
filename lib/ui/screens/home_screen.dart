@@ -210,12 +210,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: LayoutBuilder(builder: (context, box) {
               // 할 일 위에 두는 오늘 기록 카드: 가운데 큰 시계, 아래 분류별 막대(두 칸씩).
-              // 밤에 펫이 고리 아래로 내려오는 만큼 시계를 조금 줄여, 시작 단추가 첫 화면에 남게 한다(12-22 점검).
-              final clockSize = (1 - 0.15 * petDropAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.33 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
+              // 밤에 펫이 고리 아래로 내려오는 만큼 시계를 조금 줄여, 할 일 칸이 첫 화면에 남게 한다.
+              final clockSize = (1 - 0.15 * petDropAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.28 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
-              // 다음 할 일 바로 시작(할 일 칩이 화면 아래로 밀려 있어도 첫 화면에서 시작할 수 있게, 12-20 점검).
-              final quick = c.state.active != null ? null : c.tasksToday.where((t) => t.targetMinutes > 0 && !c.taskDoneToday(t.id)).firstOrNull;
               // 제목 줄은 시계 위에 얹는다(낮에 고리 위를 걷는 펫이 글자를 덮지 않게).
               return Stack(clipBehavior: Clip.none, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -247,54 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 ),
-                // 다음 할 일 바로 시작 단추 자리. 단추는 아래 Stack 위에 얹어 시계 고리 아래 끝에 걸친다
-                // (Align으로 넘치게 두면 넘친 부분은 눌리지 않았다, 12-21).
-                if (quick != null) SizedBox(height: _petAtBottom(c) ? 40 : 20),
               ]),
-              // 시계 고리 아래 끝에 살짝 걸쳐 첫 화면에 보이게 한다. 자정 무렵엔 펫이 고리 맨 아래라 고리 밖으로.
-              if (quick case final next?)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: _petAtBottom(c) ? 4 : 10,
-                  child: Center(
-                    child: ConstrainedBox(
-                    // 할 일 이름이 길어도 카드 밖으로 넘치지 않게 줄임표로.
-                    constraints: BoxConstraints(maxWidth: box.maxWidth - 12),
-                    child: FilledButton.icon(
-                      key: const Key('quickStart'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: categoryColors[next.category],
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: inkColor, width: 2),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      ),
-                      onPressed: () {
-                        SfxPlayer.play(Sfx.bellStart);
-                        c.start(next.id);
-                      },
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      // 이름이 길면 이름만 줄이고 남은 시간은 늘 보이게.
-                      label: DefaultTextStyle.merge(
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                        // 이름은 길면 줄임표, 그래도 넘치면(큰 글씨) 통째로 조금 줄인다.
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            // 영어는 '시작'이 이름 앞에 온다(Start Study · 1h left).
-                            if (appLang != AppLang.ko) Text(tr('quick::시작')),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 150),
-                              child: Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            ),
-                            Text(tr(' 시작 · {p0} 남음', {'p0': hmL(math.max(0, next.targetMinutes - c.taskCreditedToday(next.id)))}), maxLines: 1),
-                          ]),
-                        ),
-                      ),
-                        ),
-                    ),
-                  ),
-                ),
               Positioned(left: 0, right: 0, top: 0, child: Row(children: [
                   // 제목을 눌러도 오늘 기록 목록(고치기·추가)이 열린다. 연필로 고칠 수 있다는 걸 보여 준다.
                   InkWell(
@@ -330,10 +281,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
+              Flexible(
+                flex: 2,
                 child: Text(
                   tr('오늘 할 일'),
                   maxLines: 1,
@@ -341,22 +294,33 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: TextStyle(fontSize: 15, color: inkColor),
                 ),
               ),
-              TextButton(onPressed: onGoTasks, child: Text(tr('편집'))),
-              if (c.canStampToday &&
-                  (c.clock().hour >= 18 || c.clock().hour < 4 || c.goalMetOn(c.todayKey)))
-                FilledButton.icon(
-                  key: TutorialKeys.close,
-                  style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-                  onPressed: () => showDayCloseSheet(context, c),
-                  icon: const Icon(Icons.approval, size: 16),
-                  label: Text(tr('하루 마감')),
-                )
-              else
-                TextButton(
-                  key: TutorialKeys.close,
-                  onPressed: () => showDayCloseSheet(context, c),
-                  child: Text(c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
+              // 좁은 폰·영어에선 단추 글자를 줄여 한 줄에 맞춘다.
+              Flexible(
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton(style: TextButton.styleFrom(visualDensity: VisualDensity.compact), onPressed: onGoTasks, child: Text(tr('편집'))),
+                  if (c.canStampToday &&
+                      (c.clock().hour >= 18 || c.clock().hour < 4 || c.goalMetOn(c.todayKey)))
+                    FilledButton.icon(
+                      key: TutorialKeys.close,
+                      style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                      onPressed: () => showDayCloseSheet(context, c),
+                      icon: const Icon(Icons.approval, size: 16),
+                      label: Text(tr('하루 마감')),
+                    )
+                  else
+                    TextButton(
+                      key: TutorialKeys.close,
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                      onPressed: () => showDayCloseSheet(context, c),
+                      child: Text(c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
+                    ),
+                  ]),
                 ),
+              ),
             ],
           ),
         ),
@@ -403,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
             HouseStage(
               key: TutorialKeys.room,
               // 키 작은 폰(SE 667)은 집을 낮게 해 시계·시작 단추가 첫 화면에 들어오게(12-22 점검).
-              heightFactor: MediaQuery.sizeOf(context).height < 740 ? 0.74 : 1.0,
+              heightFactor: MediaQuery.sizeOf(context).height < 740 ? 0.56 : 1.0,
               species: species,
               stage: stage,
               placements: st.house,
@@ -783,10 +747,4 @@ class _PageSwitch extends StatelessWidget {
       ]),
     );
   }
-}
-
-/// 시계 고리의 펫이 맨 아래(자정 앞뒤)에 있나: 고리 아래에 걸친 '시작' 단추와 겹치는 때.
-bool _petAtBottom(AppController c) {
-  // 펫이 고리 아래로 내려와 있을 때(밤 반쪽)는 시작 단추를 펫 아래로.
-  return petDropAt(hourNowOf(c.clock())) > 0.8;
 }

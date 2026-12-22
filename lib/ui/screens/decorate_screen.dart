@@ -216,19 +216,29 @@ class _DecorateScreenState extends State<DecorateScreen> {
     // 키 큰 그림(트리·병풍 등)은 위로 솟은 만큼도 다른 가구와 겹치지 않게 본다(12-22 점검: 트리가 책상을 가림).
     final (aw, ah) = houseFurnitureSizes[id] ?? (24, 24);
     final up = ((ah * (houseArtTweak[id] ?? 1.0)) / houseTile).ceil();
-    bool roomy(HousePlacement p) => !p.tiles.any((t) => [
-          for (var dx = -1; dx <= 1; dx++)
-            for (var dy = -math.max(1, up); dy <= 1; dy++) (t.$1 + dx, t.$2 + dy),
-        ].any(solid.contains));
-    for (final loose in [false, true]) {
-      for (final (x, y) in tiles) {
-        final p = HousePlacement(itemId: id, x: x, y: y);
-        if (map.canPlace(p) && (loose || roomy(p))) {
-          await c.place(id, x, y);
-          SfxPlayer.play(Sfx.drop);
-          return;
-        }
+    int crowd(HousePlacement p) => {
+          for (final t in p.tiles)
+            for (var dx = -1; dx <= 1; dx++)
+              for (var dy = -math.max(1, up); dy <= 1; dy++) (t.$1 + dx, t.$2 + dy),
+        }.where(solid.contains).length;
+    // 띄울 자리가 없으면 다른 가구와 가장 덜 붙는 자리(가까운 순으로 같은 점수면 앞의 것).
+    // 12-22 점검: 꽉 찬 방에서 새 책상이 원래 책상 바로 앞에 겹쳐 놓였음.
+    (int, int)? best;
+    var bestScore = 1 << 30;
+    for (final (x, y) in tiles) {
+      final p = HousePlacement(itemId: id, x: x, y: y);
+      if (!map.canPlace(p)) continue;
+      final sc = crowd(p);
+      if (sc < bestScore) {
+        bestScore = sc;
+        best = (x, y);
+        if (sc == 0) break;
       }
+    }
+    if (best != null) {
+      await c.place(id, best.$1, best.$2);
+      SfxPlayer.play(Sfx.drop);
+      return;
     }
     _snack(tr('놓을 빈자리가 없어요. 다른 가구를 넣고 다시 해 보세요.'));
   }
@@ -825,7 +835,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 child: Row(children: [
                   Text(tr('어울리는 가구'), style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
                   const SizedBox(width: 4),
-                  for (final f in match) Padding(padding: const EdgeInsets.only(right: 2), child: PixelImage(houseFurnitureAsset(f.id), size: 20)),
+                  // 누르면 그 가구 칸으로 가서 사기(가졌으면 고르기).
+                  for (final f in match)
+                    GestureDetector(
+                      key: Key('match-${f.id}'),
+                      onTap: () => _openMatch(f),
+                      child: Padding(padding: const EdgeInsets.only(right: 3), child: PixelImage(houseFurnitureAsset(f.id), size: 24)),
+                    ),
                 ]),
               ),
             const SizedBox(height: 6),
@@ -1030,6 +1046,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
             }),
         ],
       );
+
+  Future<void> _openMatch(FurnitureItem f) async {
+    _goTab(f.tab);
+    if (!c.owns(f.id)) return _buy(f);
+    setState(() => _selected = f.id);
+    await _autoPlace(f.id);
+  }
 
   Widget _card(FurnitureItem f) {
     final owned = c.owns(f.id);

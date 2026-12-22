@@ -240,7 +240,6 @@
 "{p0}부터 · 함께하는 친구 {p1}": "Since {p0} · With {p1}",
 "지금까지 기록 {p0}": "Recorded so far: {p0}",
 "이뤘어요?": "Achieved it?",
-"아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드나 거실 다짐 액자를 눌러\n'이뤘어요!'를 골라 주세요. 여기에 금색 카드로 남아요.": "No pledges achieved yet.\nWhen you reach one, tap the card above or the pledge frame in the living room\nand choose 'Achieved!'. It'll be kept here as a gold card.",
 "기록 {p0}": "Recorded {p0}",
 "출석 {p0}일": "{p0} day{p0|s} checked in",
 "많이 한 활동 {p0}": "Top activity: {p0}",
@@ -1160,5 +1159,6 @@
 "기록 화면 왼쪽 아래에서 빗소리 등으로 바꿔요": "Switch to rain and more at the bottom left of the record screen",
 "누르면 고치기 · 꾹 눌러 끌면 순서 바꾸기 · 왼쪽으로 밀면 지우기": "Tap to edit · Hold and drag to reorder · Swipe left to delete",
 "도감에 졸업 사진이 남았어요.\n상점 \"알\"에서 새 친구를 데려와요.": "Their graduation photo is in your album.\nBring home a new friend from \"Eggs\" in the shop.",
-"장식을 고르고 초록 칸을 눌러 걸어요": "Pick one, then tap a green spot to hang it"
+"장식을 고르고 초록 칸을 눌러 걸어요": "Pick one, then tap a green spot to hang it",
+"아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드를 눌러 '이뤘어요!'를 골라요.": "No pledges achieved yet.\nWhen you reach one, tap the card above and choose 'Achieved!'."
 }

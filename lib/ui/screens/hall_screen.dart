@@ -172,7 +172,7 @@ class HallScreen extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Text(
-                  tr('아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드나 거실 다짐 액자를 눌러\n\'이뤘어요!\'를 골라 주세요. 여기에 금색 카드로 남아요.'),
+                  tr('아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드를 눌러 \'이뤘어요!\'를 골라요.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, height: 1.5, color: _sub),
                 ),

@@ -645,7 +645,7 @@ const Map<String, String> enDict = {
   '아직 안 연 방이에요.': 'This room isn\'t open yet.',
   '아직 없음': 'None yet',
   '아직 오지 않은 시각이에요.': 'That time hasn\'t come yet.',
-  '아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드나 거실 다짐 액자를 눌러\n\'이뤘어요!\'를 골라 주세요. 여기에 금색 카드로 남아요.': 'No pledges achieved yet.\nWhen you reach one, tap the card above or the pledge frame in the living room\nand choose \'Achieved!\'. It\'ll be kept here as a gold card.',
+  '아직 이룬 다짐이 없어요.\n다짐을 이루면 위 카드를 눌러 \'이뤘어요!\'를 골라요.': 'No pledges achieved yet.\nWhen you reach one, tap the card above and choose \'Achieved!\'.',
   '아직 친구가 없어요. 내 코드를 보내거나 친구 코드를 넣어 보세요. 친구가 되면 서로의 집에 놀러 가고, 지금 무엇을 하는지 볼 수 있어요.': 'No friends yet. Share your code or enter a friend\'s. Friends can visit each other\'s houses and see what each other is doing.',
   '아직 하고 있나요?': 'Still going?',
   '아직 할 일이 없어요.\n아래 버튼으로 첫 할 일을 만들어 보세요.': 'No tasks yet.\nUse the button below to make your first one.',

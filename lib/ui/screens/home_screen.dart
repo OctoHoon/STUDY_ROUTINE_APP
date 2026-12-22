@@ -213,7 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // 펫이 고리 위(낮)나 아래(밤)로 삐져나오는 만큼 시계를 줄여, 카드 높이가 하루 내내 비슷하게
               // (할 일 칸이 첫 화면에 남게).
               final short = MediaQuery.sizeOf(context).height < 740;
-              final clockSize = (1 - (short ? 0.22 : 0.15) * petOverhangAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height < 740 ? MediaQuery.sizeOf(context).height * 0.25 : 340.0); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
+              final clockSize = (1 - (short ? 0.22 : 0.15) * petOverhangAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height * (short ? 0.25 : 0.30)); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
               // 제목 줄 → 시계(펫이 고리 위에 올라서면 시계 칸이 그만큼 위로 늘어나 제목을 가리지 않는다).
@@ -359,7 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
             HouseStage(
               key: TutorialKeys.room,
               // 키 작은 폰(SE 667)은 집을 낮게 해 시계·시작 단추가 첫 화면에 들어오게(12-22 점검).
-              heightFactor: MediaQuery.sizeOf(context).height < 740 ? 0.56 : 1.0,
+              heightFactor: _houseFactor(MediaQuery.sizeOf(context).height),
               species: species,
               stage: stage,
               placements: st.house,
@@ -740,3 +740,6 @@ class _PageSwitch extends StatelessWidget {
     );
   }
 }
+
+/// 홈 집 높이 비율: 시계 아래 할 일 칸(▶로 시작)이 첫 화면에 들어오게 화면 키에 맞춘다(12-22, 시작 단추 뺀 뒤).
+double _houseFactor(double h) => h < 740 ? 0.56 : (h < 900 ? 0.78 : 0.9);

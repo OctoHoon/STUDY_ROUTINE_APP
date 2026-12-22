@@ -183,10 +183,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   // 햇살 모은 총량은 보이지 않고, 아래 막대에 이번 단계 진행만 보인다.
                 ],
               ),
-              const SizedBox(height: 8),
+              // 다 자란 뒤엔 막대도 안내 칸도 없다(12-22 사용자: 불필요, 그 자리만큼 집을 크게).
               if (next == null)
-                _GrownCard(key: TutorialKeys.evolve, name: st.petName ?? species.defaultPetName, eggOpen: c.eggShopOpen)
-              else
+                SizedBox.shrink(key: TutorialKeys.evolve)
+              else ...[
+              const SizedBox(height: 8),
               EvolveBar(
                 key: TutorialKeys.evolve,
                 progress: species.progressFor(st.sunshine),
@@ -194,6 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     tr(' ({p0} 남음)', {'p0': Species.timeForSunshine(next - st.sunshine)}) +
                     (species.hasLongSteps ? tr(' · 작은 변화 {p0}/{p1}', {'p0': c.longStep, 'p1': Species.longSteps}) : ''),
               ),
+              ],
             ],
           ),
         ),
@@ -359,7 +361,7 @@ class _HomeScreenState extends State<HomeScreen> {
             HouseStage(
               key: TutorialKeys.room,
               // 키 작은 폰(SE 667)은 집을 낮게 해 시계·시작 단추가 첫 화면에 들어오게(12-22 점검).
-              heightFactor: _houseFactor(MediaQuery.sizeOf(context).height),
+              heightFactor: _houseFactor(MediaQuery.sizeOf(context).height) + (species.stageFor(st.sunshine) >= species.lastStage ? 0.13 : 0),
               species: species,
               stage: stage,
               placements: st.house,
@@ -609,36 +611,6 @@ class _TaskChip extends StatelessWidget {
   }
 }
 
-/// 다 자란 뒤 진화 막대 자리: 햇살 대신 다 자랐다는 표시와 다음에 할 수 있는 일.
-class _GrownCard extends StatelessWidget {
-  const _GrownCard({super.key, required this.name, required this.eggOpen});
-  final String name;
-  final bool eggOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('grownCard'),
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3C4),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE0A800), width: 1.5),
-      ),
-      child: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: tr('🎓 {p0}, 다 자랐어요!  ', {'p0': name}), style: const TextStyle(fontWeight: FontWeight.bold, color: inkColor)),
-          TextSpan(
-            text: eggOpen ? tr('상점 \'알\'에서 새 친구를 데려올 수 있어요. {p0|은} 앨범 도감에 남아요.', {'p0': name}) : tr('이제 기록은 씨앗으로 모여요.'),
-            style: const TextStyle(color: Color(0xFF8A7A6A)),
-          ),
-        ]),
-        style: const TextStyle(fontSize: 12, height: 1.35),
-      ),
-    );
-  }
-}
 
 /// 다음 진화까지 햇살 진행 막대.
 class EvolveBar extends StatelessWidget {
@@ -742,4 +714,4 @@ class _PageSwitch extends StatelessWidget {
 }
 
 /// 홈 집 높이 비율: 시계 아래 할 일 칸(▶로 시작)이 첫 화면에 들어오게 화면 키에 맞춘다(12-22, 시작 단추 뺀 뒤).
-double _houseFactor(double h) => h < 740 ? 0.56 : (h < 900 ? 0.78 : 0.9);
+double _houseFactor(double h) => h < 740 ? 0.56 : (h < 820 ? 0.78 : (h < 900 ? 0.9 : 0.98));

@@ -56,6 +56,7 @@ class SessionRecord {
     required this.end,
     required this.creditedMinutes,
     required this.seeds,
+    this.restMinutes = 0,
   });
 
   final String taskId;
@@ -63,6 +64,9 @@ class SessionRecord {
   final DateTime end;
   final int creditedMinutes;
   final int seeds;
+
+  /// 기록 중 '쉬기'로 쉰 시간(분). 기록 시간에서 빠진다.
+  final int restMinutes;
 
   int get rawMinutes => end.difference(start).inMinutes;
 
@@ -72,6 +76,7 @@ class SessionRecord {
         'end': end.toIso8601String(),
         'creditedMinutes': creditedMinutes,
         'seeds': seeds,
+        if (restMinutes > 0) 'rest': restMinutes,
       };
 
   factory SessionRecord.fromJson(Map<String, dynamic> j) => SessionRecord(
@@ -80,6 +85,7 @@ class SessionRecord {
         end: DateTime.parse(j['end'] as String),
         creditedMinutes: j['creditedMinutes'] as int,
         seeds: j['seeds'] as int,
+        restMinutes: (j['rest'] as int?) ?? 0,
       );
 }
 

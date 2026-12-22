@@ -690,6 +690,7 @@ class AppController extends ChangeNotifier {
       end: end,
       creditedMinutes: reward.creditedMinutes,
       seeds: reward.seeds,
+      restMinutes: ((end.difference(a.start) - _focusTime(a, end)).inSeconds / 60).round(),
     ));
     final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
     state.seeds += reward.seeds + attendance + streakBonus + welcome;

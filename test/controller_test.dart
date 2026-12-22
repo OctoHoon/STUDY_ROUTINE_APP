@@ -598,6 +598,11 @@ void main() {
     now = now.add(const Duration(minutes: 5));
     expect(c.onBreak, isFalse);
     expect(c.activeElapsed.inMinutes, 15);
+    await c.stop();
+    final s = c.state.sessions.last;
+    expect(s.creditedMinutes, 15);
+    expect(s.restMinutes, 20);
+    expect(SessionRecord.fromJson(s.toJson()).restMinutes, 20);
   });
 
   test('일찍 끝나면 다 했어요: 달성으로 치고, 보너스는 늘 주되 되돌려도 두 번 안 준다', () async {

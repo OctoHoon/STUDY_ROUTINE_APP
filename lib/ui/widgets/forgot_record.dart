@@ -118,7 +118,12 @@ class _RecordRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(child: Text(task?.title ?? '지운 할 일', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
-          Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+            Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+            // 중간에 쉰 시간은 기록에서 빠지니, 시간대와 분이 달라 보이는 까닭을 알려 준다.
+            if (s.restMinutes > 0)
+              Text('휴식 ${_hmLabel(s.restMinutes)}', key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF3E8E46))),
+          ]),
           const SizedBox(width: 10),
           // 시간은 늘 한 줄로(폭을 고정하면 '2시간 30분'이 두 줄로 갈렸다). 모자라면 이름이 줄어든다.
           ConstrainedBox(

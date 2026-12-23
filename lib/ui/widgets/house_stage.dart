@@ -1020,7 +1020,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           maxHeight: hh,
           child: Transform.translate(
             offset: Offset(-src.dx, -src.dy),
-            child: Image.asset(asset, width: hw, height: hh, fit: BoxFit.fill, filterQuality: FilterQuality.none),
+            // 그림을 바꿀 때 새 그림이 읽힐 때까지 옛 그림을 둔다(12-23 사용자: 벽지 미리보기 바꾸면 원래 벽지로 깜빡).
+            child: Image.asset(asset, width: hw, height: hh, fit: BoxFit.fill, filterQuality: FilterQuality.none, gaplessPlayback: true),
           ),
         ),
       ),
@@ -1550,11 +1551,11 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
             if (r.themeable) ...[
               if (widget.roomThemes[r.id] case final th? when th != 'basic')
                 _sample(Rect.fromLTWH(r.rect.left, r.rect.top, r.rect.width, houseWallRows * houseTile), r.rect.topLeft, houseThemeAsset(th),
-                    key: Key('roomTheme-${r.id}-$th')),
+                    key: Key('roomTheme-${r.id}')),
               if (widget.roomFloors[r.id] case final fl? when fl != 'basic')
                 _sample(Rect.fromLTRB(r.rect.left, r.rect.top + houseWallRows * houseTile, r.rect.right, r.rect.bottom),
                     Offset(r.rect.left, r.rect.top + houseWallRows * houseTile), houseThemeAsset(fl),
-                    key: Key('roomFloor-${r.id}-$fl')),
+                    key: Key('roomFloor-${r.id}')),
             ],
           Positioned.fill(
             child: IgnorePointer(child: Image.asset(houseShadeFor(widget.rooms), fit: BoxFit.fill, filterQuality: FilterQuality.none)),

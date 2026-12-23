@@ -71,6 +71,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
       _tab = t;
       _endTry();
     });
+    // 벽지·바닥 그림은 미리 읽어 둔다(미리보기를 바꿀 때 깜빡이지 않게).
+    if (t == ShopTab.theme && !_skinsCached) {
+      _skinsCached = true;
+      for (final sk in [...houseWallpapers, ...houseFloors]) {
+        if (sk.id != 'basic') precacheImage(AssetImage(houseThemeAsset(sk.id)), context);
+      }
+    }
     if (animate && _pages.hasClients) {
       _chipJump = true;
       _pages
@@ -115,6 +122,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
 
   /// 사기 전에 집에 놓아 보는 가구(12-23 사용자: 사기 전에 미리 보기). 집엔 반투명으로 보이고 끌어서 옮길 수 있다.
   String? _trying;
+  bool _skinsCached = false;
   HousePlacement? _tryAt;
 
   /// 사기 전에 방에 발라 보는 벽지·바닥.
@@ -469,6 +477,24 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (!await _placeAt(id, (at.x, at.y), under)) _snack(tr('{p0|을} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.', {'p0': f.name}));
   }
 
+  /// 놓아 보는 가구 돌리기(12-23 사용자: 미리보기에서도 돌리기). 아래 가운데를 기준으로, 맞는 방향을 찾는다.
+  void _rotateTry() {
+    final p = _tryAt;
+    if (p == null) return;
+    final n = houseTurnCount(p.itemId);
+    final steps = houseFrontBackOnly(p.itemId) ? const [2] : [for (var k = 1; k < n; k++) k];
+    HousePlacement? first;
+    for (final k in steps) {
+      final t = p.copyWith(rot: (p.rot + k) % n);
+      final cand = t.copyWith(x: (p.x + p.w / 2 - t.w / 2).round(), y: p.y + p.h - t.h);
+      first ??= cand;
+      final ok = cand.item.flat ? cand.tiles.every((q) => c.houseMap.isOpenFloor(q.$1, q.$2)) : c.houseMap.canPlace(cand);
+      if (ok) return setState(() => _tryAt = cand);
+    }
+    // 맞는 방향이 없어도 돌린 모습은 보여 준다(빨간 칸으로).
+    if (first != null) setState(() => _tryAt = first);
+  }
+
   Widget _tryBar() {
     final f = furnitureById(_trying!)!;
     final enough = c.state.seeds >= f.price;
@@ -482,6 +508,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
           ]),
         ),
+        if (houseTurnCount(f.id) > 1)
+          IconButton(
+            key: const Key('tryRotate'),
+            tooltip: tr('돌리기'),
+            onPressed: _rotateTry,
+            icon: const Icon(Icons.rotate_90_degrees_ccw, size: 20),
+          ),
         TextButton(key: const Key('tryCancel'), onPressed: () => setState(_endTry), child: Text(tr('그만두기'))),
         FilledButton.icon(
           key: const Key('tryBuy'),
@@ -966,8 +999,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
+        // 미리 발라 보는 카드는 노란 테두리.
         color: using ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
-        border: Border.all(color: using ? inkColor : const Color(0xFFEADFCB), width: using ? 2 : 1),
+        border: Border.all(
+            color: _trySkin?.ownKey == sk.ownKey ? const Color(0xFFFFB000) : (using ? inkColor : const Color(0xFFEADFCB)),
+            width: using || _trySkin?.ownKey == sk.ownKey ? 2.5 : 1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [

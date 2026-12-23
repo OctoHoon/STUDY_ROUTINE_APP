@@ -1230,5 +1230,10 @@
 "꼬마 협탁": "Tiny side table",
 "동그란 펫 방석": "Round pet cushion",
 "긴 세 사람 소파": "Long three-seat sofa",
-"큰 두 칸 책장": "Big double bookcase"
+"큰 두 칸 책장": "Big double bookcase",
+"빨간 칸과 겹쳐요. 다른 자리로 옮긴 뒤 사세요.": "It overlaps the red tiles. Move it first, then buy.",
+"미리 놓아 봤어요 · 끌어서 옮겨 봐요": "Preview · drag to move it",
+"씨앗이 {p0}개 모자라요": "{p0} more seeds needed",
+"{p0} 사기": "Buy {p0}",
+"{p0}에 미리 발라 봤어요": "Previewing in {p0}"
 }

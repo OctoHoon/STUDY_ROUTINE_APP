@@ -649,14 +649,14 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final k = _picked;
     if (k != null && k.$1 == a) {
       for (final p in map.placements) {
-        if (p.itemId == k.$2 && p.x == k.$3 && p.y == k.$4) return p;
+        if (p.key == k.$2 && p.x == k.$3 && p.y == k.$4) return p;
       }
     }
     final p = map.pick(roleFor(a),
         title: a == widget.activity ? widget.activityTitle : null,
         from: _myTile,
         seed: a == widget.activity ? widget.activitySeed : null);
-    _picked = p == null ? null : (a, p.itemId, p.x, p.y);
+    _picked = p == null ? null : (a, p.key, p.x, p.y);
     return p;
   }
 
@@ -1356,14 +1356,14 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     if (p.quarterTurns != 0) img = RotatedBox(quarterTurns: p.quarterTurns, child: img);
     if (p.flipped) img = Transform.flip(flipX: true, child: img);
     if (opacity < 1) img = Opacity(opacity: opacity, child: img);
-    if (widget.selected == p.itemId && !cover) {
+    if (widget.selected == p.key && !cover) {
       img = DecoratedBox(
         decoration: BoxDecoration(boxShadow: [BoxShadow(color: Colors.yellow.withValues(alpha: 0.5), blurRadius: 6)]),
         child: img,
       );
     }
     return Positioned(
-      key: ValueKey('hf-${p.itemId}${cover ? '-c' : ''}${opacity < 1 ? '-p' : ''}'),
+      key: ValueKey('hf-${p.key}${cover ? '-c' : ''}${opacity < 1 ? '-p' : ''}'),
       left: b.dx - iw / 2,
       top: b.dy - ih,
       child: IgnorePointer(child: img),
@@ -1443,7 +1443,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final pv = widget.preview;
       final items = [
         for (final p in widget.placements)
-          if (pv == null || pv.placement.itemId != p.itemId) p,
+          if (pv == null || pv.placement.key != p.key) p,
       ];
       final petDepth = _drag != null
           ? 1e9
@@ -1462,7 +1462,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
         if (widget.showPet && cover == null && _drag == null && (arrivedSpot?.spin ?? 0) == 0) (-1e7, _floorShadow(_me.pos, 48)),
         for (final p in items)
-          if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.itemId)),
+          if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.key)),
         // 가구는 늘 불투명. 펫이 뒤로 지나가면 그냥 가려진다(그 칸에 오래 멈춰 서지는 않음).
         // 벽 장식을 거는 동안은 가구를 옅게 해서 뒤에 가린 벽이 보이게 한다.
         for (final p in items) (p.depth, _furniture(p, opacity: widget.wallPick ? 0.4 : 1)),
@@ -1645,7 +1645,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                     open: widget.rooms,
                     // 끄는 중이면 그 자리, 아니면 고른 가구가 차지한 칸.
                     mark: pv?.placement.tiles.toList() ??
-                        [for (final p in widget.placements) if (p.itemId == widget.selected) ...p.tiles],
+                        [for (final p in widget.placements) if (p.key == widget.selected) ...p.tiles],
                     blocked: widget.blockedTiles ?? const {},
                   ),
                 ),

@@ -1103,6 +1103,35 @@ class AppController extends ChangeNotifier {
   // ---------- 상점·방 꾸미기 ----------
   bool owns(String itemId) => state.owned.contains(itemId);
 
+  /// 이 가구를 몇 개 가졌나(여러 개 살 수 있는 가구는 'id', 'id#2' … 로 가짐).
+  int furnitureCount(String id) => [for (var n = 0; n < furnitureMaxCopies; n++) furnitureKey(id, n == 0 ? 0 : n + 1)].where(owns).length;
+
+  /// 가진 것 중 집에 놓이지 않은 첫 개의 이름. 다 놓였으면 null.
+  String? spareFurnitureKey(String id) {
+    for (var n = 0; n < furnitureMaxCopies; n++) {
+      final k = furnitureKey(id, n == 0 ? 0 : n + 1);
+      if (owns(k) && placementOf(k) == null) return k;
+    }
+    return null;
+  }
+
+  /// 같은 가구를 하나 더 산다(여러 개 살 수 있는 가구만). 새로 생긴 이름을 돌려준다.
+  Future<String?> buyAnother(String id) async {
+    final f = furnitureById(id);
+    final price = f == null ? 0 : furnitureCopyPrice(f);
+    if (f == null || !furnitureMulti(id) || !owns(id) || state.seeds < price) return null;
+    for (var n = 2; n <= furnitureMaxCopies; n++) {
+      final k = furnitureKey(id, n);
+      if (owns(k)) continue;
+      state.seeds -= price;
+      state.owned.add(k);
+      Analytics.log('purchase', {'kind': 'furniture', 'id': id, 'price': price, 'copy': n});
+      await _commit();
+      return k;
+    }
+    return null;
+  }
+
   /// 씨앗으로 가구를 산다. 이미 있거나 씨앗이 모자라면 false.
   Future<bool> buy(String itemId) async {
     final f = furnitureById(itemId);
@@ -1350,8 +1379,8 @@ class AppController extends ChangeNotifier {
       if (best != null) kept.add(best);
     }
     // 놓은 순서는 그대로(나중에 놓은 가구를 먼저 고르는 규칙이 있다).
-    final idx = {for (var i = 0; i < state.house.length; i++) state.house[i].itemId: i};
-    kept.sort((a, b) => idx[a.itemId]!.compareTo(idx[b.itemId]!));
+    final idx = {for (var i = 0; i < state.house.length; i++) state.house[i].key: i};
+    kept.sort((a, b) => idx[a.key]!.compareTo(idx[b.key]!));
     state.house
       ..clear()
       ..addAll(kept);
@@ -1822,18 +1851,20 @@ class AppController extends ChangeNotifier {
 
   bool _windowSlotUsed(String slot) => state.owned.contains('winGiven:$slot');
 
-  HousePlacement? placementOf(String itemId) {
+  /// [key]는 놓인 가구 이름('plant', 'plant#2' …).
+  HousePlacement? placementOf(String key) {
     for (final p in state.house) {
-      if (p.itemId == itemId) return p;
+      if (p.key == key) return p;
     }
     return null;
   }
 
   /// 가진 가구를 집 칸 (x, y)에 놓거나 옮긴다. 놓을 수 없으면 false.
-  Future<bool> place(String itemId, int x, int y, {int? rot}) async {
-    if (!owns(itemId) || !hasHouseArt(itemId)) return false;
-    final existing = placementOf(itemId);
-    final p = HousePlacement(itemId: itemId, x: x, y: y, rot: rot ?? existing?.rot ?? 0);
+  Future<bool> place(String key, int x, int y, {int? rot}) async {
+    final itemId = furnitureKeyParts(key).$1;
+    if (!owns(key) || !hasHouseArt(itemId)) return false;
+    final existing = placementOf(key);
+    final p = HousePlacement.ofKey(key, x: x, y: y, rot: rot ?? existing?.rot ?? 0);
     if (!houseMap.canPlace(p, ignore: existing)) return false;
     if (existing != null) state.house.remove(existing);
     state.house.add(p);
@@ -1843,9 +1874,10 @@ class AppController extends ChangeNotifier {
 
   /// 놓인 가구를 다음 방향으로 돌린다. 차지하는 칸이 바뀌면 아래 가운데를 기준으로 맞추고,
   /// 그 자리에 안 맞으면 다음 방향을 시도한다. 하나도 안 되면 false.
-  Future<bool> rotate(String itemId) async {
-    final p = placementOf(itemId);
+  Future<bool> rotate(String key) async {
+    final p = placementOf(key);
     if (p == null) return false;
+    final itemId = p.itemId;
     final n = houseTurnCount(itemId);
     for (final k in houseFrontBackOnly(itemId) ? const [2] : [for (var k = 1; k < n; k++) k]) {
       final r = (p.rot + k) % n;
@@ -1867,8 +1899,8 @@ class AppController extends ChangeNotifier {
     return false;
   }
 
-  Future<void> putAway(String itemId) async {
-    state.house.removeWhere((p) => p.itemId == itemId);
+  Future<void> putAway(String key) async {
+    state.house.removeWhere((p) => p.key == key);
     await _commit();
   }
 

@@ -262,6 +262,13 @@ const houseFootprints = <String, (int, int)>{
   'rug_moss': (5, 2),
   'rug_rainbow': (5, 2),
   'rug_round_big': (8, 4),
+  'big_tree': (3, 1),
+  'arc_lamp': (2, 1),
+  'stool': (1, 1),
+  'side_table': (1, 1),
+  'pet_cushion': (2, 1),
+  'long_sofa': (6, 1),
+  'big_bookcase': (4, 1),
   'rug_persian_big': (8, 4),
   'rug_check_big': (7, 4),
   'rug_runner': (8, 1),
@@ -326,7 +333,7 @@ const houseFootprints = <String, (int, int)>{
 };
 
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'byeongpung': 1.4, 'jagae': 1.25, 'red_lantern': 1.2, 'telescope': 1.3, 'planet_lamp': 1.2, 'star_beanbag': 1.15, 'lily_chair': 1.15, 'cattail_pot': 1.1, 'pond_basin': 1.4, 'jelly_lamp': 1.3, 'shell_chair': 1.3, 'coral_jar': 1.2, 'xmas_tree': 1.3, 'gift_pile': 1.3, 'igloo_lamp': 1.2, 'snowman_deco': 1.15, 'koi_bowl': 1.2, 'bamboo_pot': 1.2,
+const houseArtTweak = <String, double>{'big_tree': 1.5, 'arc_lamp': 1.5, 'stool': 0.9, 'pet_cushion': 1.3, 'long_sofa': 1.3, 'big_bookcase': 1.3, 'byeongpung': 1.4, 'jagae': 1.25, 'red_lantern': 1.2, 'telescope': 1.3, 'planet_lamp': 1.2, 'star_beanbag': 1.15, 'lily_chair': 1.15, 'cattail_pot': 1.1, 'pond_basin': 1.4, 'jelly_lamp': 1.3, 'shell_chair': 1.3, 'coral_jar': 1.2, 'xmas_tree': 1.3, 'gift_pile': 1.3, 'igloo_lamp': 1.2, 'snowman_deco': 1.15, 'koi_bowl': 1.2, 'bamboo_pot': 1.2,
     'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.6, 'vanity': 1.45, 'wardrobe': 1.5, 'beach_umbrella': 1.6, 'bookcart': 1.5,
     // 정면 그림(_front)은 비스듬한 원래 그림과 크기를 맞춘다.
     'toilet_side': 1.75, 'toilet_back': 1.8, 'bookshelf_side': 0.88, 'easel_side': 1.2,
@@ -424,9 +431,19 @@ int houseTurnCount(String id) => switch (houseTurnOf(id)) {
 
 /// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위). [rot]은 방향 번호(종류마다 뜻이 다름).
 class HousePlacement {
-  HousePlacement({required this.itemId, required this.x, required this.y, int rot = 0, bool flipped = false})
+  HousePlacement({required this.itemId, required this.x, required this.y, int rot = 0, bool flipped = false, this.copy = 0})
       : rot = flipped && rot == 0 ? _mirrorRot(itemId) : rot;
+
+  /// 같은 가구 여러 개 중 몇 번째인가(12-23 사용자: 여러 개 사기). 0이 첫 개.
+  /// 놓인 가구를 가리키는 이름은 [key]('plant', 'plant#2' …). 그림·크기는 늘 [itemId]로 찾는다.
+  factory HousePlacement.ofKey(String key, {required int x, required int y, int rot = 0}) {
+    final (id, n) = furnitureKeyParts(key);
+    return HousePlacement(itemId: id, x: x, y: y, rot: rot, copy: n);
+  }
+
   final String itemId;
+  final int copy;
+  String get key => furnitureKey(itemId, copy);
   int x, y;
   int rot;
 
@@ -489,15 +506,15 @@ class HousePlacement {
   double get depth => base.dy + (item.flat ? -1000 : 0);
 
   HousePlacement copyWith({int? x, int? y, int? rot}) =>
-      HousePlacement(itemId: itemId, x: x ?? this.x, y: y ?? this.y, rot: rot ?? this.rot);
+      HousePlacement(itemId: itemId, x: x ?? this.x, y: y ?? this.y, rot: rot ?? this.rot, copy: copy);
 
-  Map<String, dynamic> toJson() => {'id': itemId, 'x': x, 'y': y, if (rot != 0) 'r': rot};
+  Map<String, dynamic> toJson() => {'id': itemId, 'x': x, 'y': y, if (rot != 0) 'r': rot, if (copy != 0) 'n': copy};
   static HousePlacement? fromJson(Map<String, dynamic> j) {
     final id = j['id'] as String;
     if (furnitureById(id) == null || !hasHouseArt(id)) return null;
     var r = ((j['r'] as int?) ?? 0) % houseTurnCount(id);
     if (houseFrontBackOnly(id) && r.isOdd) r = 0;
-    return HousePlacement(itemId: id, x: j['x'] as int, y: j['y'] as int, rot: r, flipped: (j['f'] as bool?) ?? false);
+    return HousePlacement(itemId: id, x: j['x'] as int, y: j['y'] as int, rot: r, flipped: (j['f'] as bool?) ?? false, copy: (j['n'] as int?) ?? 0);
   }
 }
 
@@ -557,7 +574,7 @@ class HouseMap {
     }
     final mine = p.tiles.toSet();
     for (final o in placements) {
-      if (identical(o, ignore) || identical(o, p) || o.itemId == p.itemId) continue;
+      if (identical(o, ignore) || identical(o, p) || o.key == p.key) continue;
       if (o.item.flat != p.item.flat) continue;
       if (o.tiles.any(mine.contains)) return false;
     }
@@ -694,6 +711,7 @@ const houseTitleWords = <String, List<String>>{
   'record': ['음악', '감상', '듣기', '플레이리스트', 'music', 'listen', 'playlist', 'podcast'],
   'piano': ['피아노', '건반', '연주', '반주', 'piano', 'keyboard'],
   'bookshelf': ['독서', '책', '읽기', '소설', '필사', '신문', 'read', 'book', 'novel', 'newspaper'],
+  'big_bookcase': ['독서', '책', '읽기', '소설', '필사', '신문', 'read', 'book', 'novel', 'newspaper'],
 };
 
 /// 칸 가운데 발 위치(집 그림 좌표).

@@ -96,6 +96,7 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'bed_canopy', name: '분홍 캐노피 침대', role: FurnitureRole.bed, price: 820, w: 2, h: 2),
   // 취미
   FurnitureItem(id: 'bookshelf', name: '책장', role: FurnitureRole.hobby, price: 0, w: 1, h: 1),
+  FurnitureItem(id: 'big_bookcase', name: '큰 두 칸 책장', role: FurnitureRole.hobby, price: 1100, w: 1, h: 1),
   FurnitureItem(id: 'easel', name: '이젤', role: FurnitureRole.hobby, price: 360, w: 1, h: 1),
   FurnitureItem(id: 'guitar', name: '통기타', role: FurnitureRole.hobby, price: 300, w: 1, h: 1),
   FurnitureItem(id: 'record', name: '레코드 플레이어', role: FurnitureRole.hobby, price: 400, w: 1, h: 1),
@@ -111,6 +112,13 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'rug_runner', name: '긴 러너', role: FurnitureRole.rug, price: 350, w: 2, h: 2),
   FurnitureItem(id: 'rug_mat_small', name: '작은 발매트', role: FurnitureRole.rug, price: 120, w: 2, h: 2),
   FurnitureItem(id: 'lamp', name: '스탠드 조명', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
+  // 크기가 다른 가구(12-23 사용자: 가구 크기 다양하게). 큰 것·작은 것.
+  FurnitureItem(id: 'big_tree', name: '큰 고무나무 화분', role: FurnitureRole.decor, price: 600, w: 1, h: 1),
+  FurnitureItem(id: 'arc_lamp', name: '키다리 놋쇠 조명', role: FurnitureRole.decor, price: 400, w: 1, h: 1),
+  FurnitureItem(id: 'stool', name: '작은 나무 의자', role: FurnitureRole.decor, price: 120, w: 1, h: 1),
+  FurnitureItem(id: 'side_table', name: '꼬마 협탁', role: FurnitureRole.decor, price: 150, w: 1, h: 1),
+  FurnitureItem(id: 'pet_cushion', name: '동그란 펫 방석', role: FurnitureRole.decor, price: 200, w: 1, h: 1),
+  FurnitureItem(id: 'long_sofa', name: '긴 세 사람 소파', role: FurnitureRole.decor, price: 900, w: 1, h: 1, living: true),
   FurnitureItem(id: 'aquarium', name: '금붕어 어항', role: FurnitureRole.decor, price: 700, w: 1, h: 1),
   FurnitureItem(id: 'grandfather_clock', name: '똑딱 괘종시계', role: FurnitureRole.decor, price: 1000, w: 1, h: 1),
   FurnitureItem(id: 'globe', name: '지구본', role: FurnitureRole.decor, price: 350, w: 1, h: 1),
@@ -296,7 +304,38 @@ HouseSkin? houseSkinById(String id, {required bool floor}) {
   return null;
 }
 
-FurnitureItem? furnitureById(String id) {
+/// 여러 개 살 수 있는 가구의 n번째 이름: 첫 개는 id 그대로, 둘째부터 'id#2'(가진 목록·놓인 가구에 같은 이름).
+String furnitureKey(String id, int copy) => copy == 0 ? id : '$id#$copy';
+(String, int) furnitureKeyParts(String key) {
+  final i = key.indexOf('#');
+  return i < 0 ? (key, 0) : (key.substring(0, i), int.tryParse(key.substring(i + 1)) ?? 0);
+}
+
+/// 여러 개 사기 좋은 가구(12-23 사용자 "여러 개 사는 게 적절한 건 여러 개"): 러그 전부와 화분·조명·의자·소품.
+/// 책상·침대·운동 기구·욕실·부엌처럼 한 집에 하나면 되는 건 하나씩.
+bool furnitureMulti(String id) {
+  final f = furnitureById(id);
+  if (f == null) return false;
+  return f.role == FurnitureRole.rug || _multiItems.contains(f.id);
+}
+
+const _multiItems = {
+  'plant', 'monstera', 'lamp', 'globe', 'flower_shelf', 'sunflower', 'tomato', 'watering', 'garden_bench', 'sofa',
+  'coffee_table', 'beanbag', 'rocking_chair', 'laundry', 'lava_lamp', 'moon_lamp', 'balloons', 'cactus',
+  'red_lantern', 'planet_lamp', 'star_beanbag', 'lily_chair', 'cattail_pot', 'jelly_lamp', 'shell_chair', 'coral_jar',
+  'gift_pile', 'igloo_lamp', 'snowman_deco', 'bamboo_pot', 'hay', 'veg_basket', 'palm', 'mushrooms', 'towel_shelf',
+  'big_tree', 'arc_lamp', 'stool', 'side_table', 'pet_cushion', 'long_sofa', 'big_bookcase',
+};
+
+/// 하나 더 살 때 값. 처음부터 주는 공짜 가구도 둘째부터는 값을 받는다.
+int furnitureCopyPrice(FurnitureItem f) => f.price > 0 ? f.price : (_freeCopyPrice[f.id] ?? 150);
+const _freeCopyPrice = {'plant': 120, 'rug_round': 250};
+
+/// 한 번에 가질 수 있는 수.
+const furnitureMaxCopies = 9;
+
+FurnitureItem? furnitureById(String key) {
+  final id = furnitureKeyParts(key).$1;
   for (final f in furnitureCatalog) {
     if (f.id == id) return f;
   }

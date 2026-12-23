@@ -1219,5 +1219,16 @@
 "긴 러너": "Long runner",
 "작은 발매트": "Little bath mat",
 "떼기": "Take down",
-"{p0|은} 넣어 두고 깔았어요. 꾸미기 칸에서 언제든 다시 놓을 수 있어요.": "Put away {p0} to make room. You can place it again anytime."
+"{p0|은} 넣어 두고 깔았어요. 꾸미기 칸에서 언제든 다시 놓을 수 있어요.": "Put away {p0} to make room. You can place it again anytime.",
+"지금 {p0}개 가지고 있어요.": "You have {p0} now.",
+"{p0|을} 하나 더 샀어요! 끌어서 원하는 자리로 옮겨 보세요.": "Bought one more {p0}! Drag it where you like.",
+"{p0}개 · 집에 {p1}": "{p0} owned · {p1} out",
+"더 사기": "More",
+"큰 고무나무 화분": "Big fig tree",
+"키다리 놋쇠 조명": "Tall brass lamp",
+"작은 나무 의자": "Little stool",
+"꼬마 협탁": "Tiny side table",
+"동그란 펫 방석": "Round pet cushion",
+"긴 세 사람 소파": "Long three-seat sofa",
+"큰 두 칸 책장": "Big double bookcase"
 }

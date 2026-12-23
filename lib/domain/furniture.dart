@@ -104,6 +104,12 @@ const furnitureCatalog = <FurnitureItem>[
   FurnitureItem(id: 'plant', name: '작은 화분', role: FurnitureRole.decor, price: 0, w: 1, h: 1),
   FurnitureItem(id: 'monstera', name: '몬스테라', role: FurnitureRole.decor, price: 220, w: 1, h: 1),
   FurnitureItem(id: 'rug_round', name: '동그란 러그', role: FurnitureRole.rug, price: 0, w: 2, h: 2),
+  // 크기가 다른 러그(12-23 사용자: 가구 크기 다양하게, 카펫 큰 것). 그림은 tools/house/draw_rugs.py.
+  FurnitureItem(id: 'rug_round_big', name: '큰 동그란 러그', role: FurnitureRole.rug, price: 700, w: 2, h: 2),
+  FurnitureItem(id: 'rug_persian_big', name: '큰 무늬 카펫', role: FurnitureRole.rug, price: 900, w: 2, h: 2),
+  FurnitureItem(id: 'rug_check_big', name: '큰 체크 러그', role: FurnitureRole.rug, price: 650, w: 2, h: 2),
+  FurnitureItem(id: 'rug_runner', name: '긴 러너', role: FurnitureRole.rug, price: 350, w: 2, h: 2),
+  FurnitureItem(id: 'rug_mat_small', name: '작은 발매트', role: FurnitureRole.rug, price: 120, w: 2, h: 2),
   FurnitureItem(id: 'lamp', name: '스탠드 조명', role: FurnitureRole.decor, price: 180, w: 1, h: 1),
   FurnitureItem(id: 'aquarium', name: '금붕어 어항', role: FurnitureRole.decor, price: 700, w: 1, h: 1),
   FurnitureItem(id: 'grandfather_clock', name: '똑딱 괘종시계', role: FurnitureRole.decor, price: 1000, w: 1, h: 1),

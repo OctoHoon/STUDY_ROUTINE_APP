@@ -261,6 +261,11 @@ const houseFootprints = <String, (int, int)>{
   'rug_sea': (5, 2),
   'rug_moss': (5, 2),
   'rug_rainbow': (5, 2),
+  'rug_round_big': (8, 4),
+  'rug_persian_big': (8, 4),
+  'rug_check_big': (7, 4),
+  'rug_runner': (8, 1),
+  'rug_mat_small': (2, 1),
   'bathtub': (5, 3),
   'sink': (3, 1),
   'towel_shelf': (3, 1),
@@ -723,10 +728,10 @@ const houseWallWide = <String, double>{};
 const _hookPitch = 72.0;
 
 /// 방 벽 띠에서 문 칸으로 나뉜 구간(칸 번호 처음, 끝).
-List<(int, int)> _wallSegments(HouseRoom r) {
+List<(int, int)> _wallSegments(HouseRoom r, {Set<int>? open}) {
   final doorCols = {
     for (final d in houseDoors)
-      if (d.a != d.b)
+      if (d.a != d.b && (open == null || (open.contains(d.a) && open.contains(d.b))))
         for (final t in d.tiles)
           if (t.$2 >= r.y && t.$2 < r.floorTop && t.$1 >= r.left && t.$1 <= r.right) t.$1,
   };
@@ -779,6 +784,21 @@ double houseWallWidth(String id) {
   return houseWallArt;
 }
 
+/// 줄 장식 자리를 지금 집 모양에 맞춘 것. 아직 안 지은 방으로 갈 문 자리는 벽이라 옆 구간과 이어 벽 끝까지 채운다
+/// (12-23 사용자: 깃발 줄이 벽보다 짧아 어색). 이어진 구간의 첫 자리만 쓰고 나머지는 null.
+HouseWallSlot? houseGarlandSlot(HouseWallSlot s, Set<int> open) {
+  if (!s.garland) return s;
+  final r = houseRoomById(s.room);
+  final a = int.parse(s.id.substring(s.id.lastIndexOf('-') + 1));
+  for (final (x, y) in _wallSegments(r, open: open)) {
+    if (a < x || a > y) continue;
+    if (a != x) return null;
+    final x0 = x == r.left + 1 ? r.left : x, x1 = y == r.right - 1 ? r.right : y;
+    return HouseWallSlot(s.id, s.room, (x0 + x1 + 1) / 2 * houseTile, s.top, span: (x1 - x0 + 1) * houseTile - 8);
+  }
+  return null;
+}
+
 /// [slot]에 [id]를 걸 수 있나: 방 벽 안에 들어가고, 문 통로를 가리지 않고, 다른 장식과 겹치지 않아야 한다.
 bool houseCanHang(Map<String, String> wall, Set<int> open, String id, String slot) {
   final s = houseWallSlotById(slot);
@@ -787,7 +807,7 @@ bool houseCanHang(Map<String, String> wall, Set<int> open, String id, String slo
   if (wall[slot] case final other? when other != id) return false;
   // 줄 장식은 줄 자리에만, 나머지는 고리에만.
   if (s.garland != houseGarlandItems.contains(id)) return false;
-  if (s.garland) return true;
+  if (s.garland) return houseGarlandSlot(s, open) != null;
   final r = houseRoomById(s.room);
   final half = houseWallWidth(id) / 2;
   final a = s.cx - half, b = s.cx + half;

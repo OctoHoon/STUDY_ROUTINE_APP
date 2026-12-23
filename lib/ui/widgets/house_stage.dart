@@ -610,6 +610,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   HousePlacement? _find(FurnitureRole role) => _map.find(role);
 
+  /// 벽 자리(줄 장식 자리는 지금 지은 방에 맞춰 늘이고, 이어져 안 쓰는 자리는 뺀다).
+  Iterable<HouseWallSlot> get _slots => houseWallSlots.map((s) => houseGarlandSlot(s, widget.rooms)).whereType<HouseWallSlot>();
+  HouseWallSlot? _slotById(String id) => switch (houseWallSlotById(id)) { final s? => houseGarlandSlot(s, widget.rooms), _ => null };
+
   double get _pickW => widget.wallPickId == null ? houseWallArt : houseWallWidth(widget.wallPickId!);
 
   /// 고른 장식이 이 자리에 들어가나(이미 걸린 자리는 떼려고 누를 수 있게 보여 준다).
@@ -620,7 +624,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final garland = houseGarlandItems.contains(id);
     final width = id == null ? houseWallArt : houseWallWidth(id);
     final out = <HouseWallSlot>[];
-    for (final slot in houseWallSlots) {
+    for (final slot in _slots) {
       if (!widget.rooms.contains(slot.room) || slot.id == mottoSlotId || slot.garland != garland) continue;
       if (!_wallSlotFits(slot.id)) continue;
       if (!garland && out.isNotEmpty && out.last.room == slot.room && slot.cx - out.last.cx < width + 4) continue;
@@ -891,7 +895,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   /// 세상 좌표 w에 걸린 벽 장식 id(다짐 액자 포함).
   String? _wallItemAt(Offset w) {
     for (final e in widget.wall.entries) {
-      final s = houseWallSlotById(e.key);
+      final s = _slotById(e.key);
       final item = wallItemById(e.value);
       if (s == null || item == null || !widget.rooms.contains(s.room)) continue;
       final hw = (s.garland ? s.span : houseWallWidth(e.value)) / 2;
@@ -1562,7 +1566,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           // 창문 햇빛은 낮(6~18시)에만, 바깥으로 난 벽에 걸린 창문마다(창문을 옮기면 따라간다).
           if (_daylight)
             for (final e in widget.wall.entries)
-              if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
+              if ((_slotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                   when (item.window || item.id == houseWindowId) && houseSunnyRooms(widget.rooms).contains(slot.room))
                 Positioned(
                   left: slot.cx - houseSunbeamOrigin.dx,
@@ -1572,7 +1576,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   child: IgnorePointer(child: Image.asset(houseSunbeamAsset, fit: BoxFit.fill, filterQuality: FilterQuality.none)),
                 ),
           for (final e in widget.wall.entries)
-            if ((houseWallSlotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
+            if ((_slotById(e.key), wallItemById(e.value)) case (final slot?, final item?)
                 when widget.rooms.contains(slot.room))
               if (slot.garland)
                 // 줄 장식: 그림을 여러 번 이어 벽 폭을 꽉 채운다.
@@ -1666,7 +1670,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                 ),
           // 벽 장식을 끄는 중: 놓일 자리에 미리 보기(걸 수 있으면 초록, 없으면 빨강 테두리).
           if ((_wallDragFrom, _wallDragTo) case (final from?, final to?))
-            if ((houseWallSlotById(to), widget.wall[from]) case (final s?, final id?))
+            if ((_slotById(to), widget.wall[from]) case (final s?, final id?))
               if (s.garland ? s.span : houseWallWidth(id) case final ww)
                 Positioned(
                   key: const Key('wallDragGhost'),
@@ -1732,7 +1736,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               final w = _toWorld(d.localFocalPoint);
               for (final e in widget.wall.entries) {
                 if (e.value != widget.wallPickId) continue;
-                final s = houseWallSlotById(e.key);
+                final s = _slotById(e.key);
                 if (s == null) continue;
                 final hw = (s.garland ? s.span : houseWallWidth(e.value)) / 2;
                 if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + (s.garland ? houseGarlandH + 4 : houseMottoSize.height)).contains(w)) {
@@ -1772,7 +1776,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               HouseWallSlot? best;
               var bd = double.infinity;
               final dragId = widget.wall[_wallDragFrom];
-              for (final s in houseWallSlots) {
+              for (final s in _slots) {
                 if (!widget.rooms.contains(s.room) || s.id == mottoSlotId) continue;
                 if (s.garland != houseGarlandItems.contains(dragId)) continue;
                 final r = houseRoomById(s.room);

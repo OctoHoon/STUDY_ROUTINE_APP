@@ -196,8 +196,9 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   /// 아직 안 놓은 가구를 고르면 지금 보고 있는 곳에서 가장 가까운 빈자리에 먼저 놓는다(그다음 끌어서 옮긴다).
-  Future<void> _autoPlace(String id) async {
-    if (c.placementOf(id) != null || !hasHouseArt(id)) return;
+  /// 안내를 따로 띄웠으면 true.
+  Future<bool> _autoPlace(String id) async {
+    if (c.placementOf(id) != null || !hasHouseArt(id)) return false;
     final center = _stageKey.currentState?.viewCenterTile ?? houseRoomById(startRoomId).middle;
     final map = c.houseMap;
     final tiles = [
@@ -238,9 +239,39 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (best != null) {
       await c.place(id, best.$1, best.$2);
       SfxPlayer.play(Sfx.drop);
-      return;
+      return false;
+    }
+    // 러그는 다른 러그와만 겹칠 수 없다. 자리가 없으면 가장 적게 겹치는 자리의 러그를 넣어 두고 깐다
+    // (12-23: 큰 카펫을 사면 방 가운데 동그란 러그 때문에 놓을 데가 없었음. 방엔 보통 러그 하나).
+    if (HousePlacement(itemId: id, x: 0, y: 0).item.flat) {
+      List<HousePlacement>? under;
+      (int, int)? at;
+      for (final (x, y) in tiles) {
+        final p = HousePlacement(itemId: id, x: x, y: y);
+        if (!p.tiles.every((t) => map.isOpenFloor(t.$1, t.$2))) continue;
+        final mine = p.tiles.toSet();
+        final hit = [for (final o in c.state.house) if (o.item.flat && o.itemId != id && o.tiles.any(mine.contains)) o];
+        if (under == null || hit.length < under.length) {
+          under = hit;
+          at = (x, y);
+          if (hit.length <= 1) break;
+        }
+      }
+      if (at != null && under != null) {
+        for (final o in under) {
+          await c.putAway(o.itemId);
+        }
+        await c.place(id, at.$1, at.$2);
+        SfxPlayer.play(Sfx.drop);
+        if (under.isNotEmpty) {
+          _snack(tr('{p0|은} 넣어 두고 깔았어요. 꾸미기 칸에서 언제든 다시 놓을 수 있어요.', {'p0': under.map((o) => o.item.name).join(', ')}));
+          return true;
+        }
+        return false;
+      }
     }
     _snack(tr('놓을 빈자리가 없어요. 다른 가구를 넣고 다시 해 보세요.'));
+    return true;
   }
 
   Future<void> _tapCell(int tx, int ty) async {
@@ -377,8 +408,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (await c.buy(f.id)) {
       SfxPlayer.play(Sfx.buy);
       setState(() => _selected = f.id);
-      await _autoPlace(f.id);
-      _snack(tr('{p0|을} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.', {'p0': f.name}));
+      // _autoPlace가 안내를 띄웠으면(러그 넣어 둠·빈자리 없음) 덮지 않는다.
+      if (!await _autoPlace(f.id)) _snack(tr('{p0|을} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.', {'p0': f.name}));
     }
   }
 
@@ -937,23 +968,31 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 key: const Key('wallCount'), maxLines: 1, style: const TextStyle(fontSize: 11, color: Colors.black54)),
           ]),
         ),
-        TextButton(
+        // 눈에 잘 띄게 테두리 단추 + 씨앗 그림(12-23 사용자: 더 사기가 잘 안 보임).
+        OutlinedButton.icon(
           key: const Key('wallBuyMore'),
+          style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              side: const BorderSide(color: inkColor, width: 1.5),
+              foregroundColor: inkColor),
+          icon: const Icon(Icons.add, size: 16),
           onPressed: c.state.seeds >= w.price
               ? () async {
+                  if (!await _confirmWallBuy(w, more: true)) return;
                   if (await c.buyWall(w.id)) {
                     SfxPlayer.play(Sfx.buy);
                     _snack(tr('{p0} 하나 더! 다른 벽에도 걸어 보세요.', {'p0': w.name}));
                   }
                 }
               : null,
-          child: Text(tr('더 사기 {p0}', {'p0': commas(w.price)})),
+          label: Text(tr('더 사기 {p0}', {'p0': commas(w.price)})),
         ),
         if (hung > 0)
           TextButton(
             key: const Key('wallTakeDown'),
             onPressed: () => c.takeDownWall(w.id),
-            child: Text(tr('모두 떼기')),
+            child: Text(tr('떼기')),
           ),
         FilledButton.icon(
           key: const Key('wallDone'),
@@ -964,6 +1003,31 @@ class _DecorateScreenState extends State<DecorateScreen> {
         ),
       ]),
     );
+  }
+
+  /// 벽 장식 사기 확인(처음 살 때와 '더 사기' 모두. 12-23 사용자: 더 사기가 묻지 않고 바로 사져서 별로).
+  Future<bool> _confirmWallBuy(WallItem w, {bool more = false}) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(more ? tr('{p0} 하나 더', {'p0': w.name}) : w.name),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          PixelImage(w.asset, size: 120),
+          const SizedBox(height: 8),
+          Text(_priceLine(w.price, c.state.seeds) +
+              (w.window ? tr('\n창문으로는 시간 따라 바뀌는 하늘이 보여요.') : '')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
+          FilledButton(
+            key: const Key('confirmBuy'),
+            onPressed: c.state.seeds >= w.price ? () => Navigator.pop(ctx, true) : null,
+            child: Text(tr('사기')),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   Widget _wallGrid() => GridView.count(
@@ -982,27 +1046,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 key: Key('wallItem-${w.id}'),
                 onTap: () async {
                   if (!owned) {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(w.name),
-                        content: Column(mainAxisSize: MainAxisSize.min, children: [
-                          PixelImage(w.asset, size: 120),
-                          const SizedBox(height: 8),
-                          Text(_priceLine(w.price, c.state.seeds) +
-                              (w.window ? tr('\n창문으로는 시간 따라 바뀌는 하늘이 보여요.') : '')),
-                        ]),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
-                          FilledButton(
-                            key: const Key('confirmBuy'),
-                            onPressed: c.state.seeds >= w.price ? () => Navigator.pop(ctx, true) : null,
-                            child: Text(tr('사기')),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (ok != true) return;
+                    if (!await _confirmWallBuy(w)) return;
                     if (!await c.buyWall(w.id)) return;
                     SfxPlayer.play(Sfx.buy);
                     _snack(tr('{p0|을} 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.', {'p0': w.name}));

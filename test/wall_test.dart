@@ -114,4 +114,12 @@ void main() {
     now = DateTime(2026, 12, 8, 10);
     expect(c.petSleepingNow, isFalse);
   });
+
+  test('줄 장식은 안 지은 방 문 자리를 넘어 벽 끝까지 이어진다(12-23)', () {
+    final open = {startRoomId};
+    final live = [for (final s in houseWallSlots) if (s.room == startRoomId && s.garland) houseGarlandSlot(s, open)].whereType<HouseWallSlot>().toList();
+    expect(live.length, 1);
+    final r = houseRoomById(startRoomId);
+    expect(live.single.span, (r.right - r.left + 1) * houseTile - 8);
+  });
 }

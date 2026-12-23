@@ -146,6 +146,7 @@ class AppController extends ChangeNotifier {
     _turnFourMigrate();
     _hooksMigrate();
     _fitHouseWindows();
+    _mergeGarlands();
     _fillHallStart();
     notifyListeners();
   }
@@ -1780,6 +1781,22 @@ class AppController extends ChangeNotifier {
   /// 기본 창문은 벽 장식으로 다룬다. 새로 생긴 바깥 벽 창문 자리에 하나씩 달아 주고(가진 개수도 늘림),
   /// 위에 방이 붙어 안쪽 벽이 된 자리의 기본 창문은 뗀다(가진 개수는 그대로라 다시 걸 수 있다).
   /// 한 번 준 자리는 기억해 두어, 사용자가 뗀 창문을 다시 달지 않는다.
+  /// 예전 저장본에서 문 자리로 나뉜 줄 장식 자리에 걸린 줄 장식은, 문이 아직 벽이면 이어진 첫 자리로 옮긴다.
+  void _mergeGarlands() {
+    for (final e in state.wall.entries.toList()) {
+      final s = houseWallSlotById(e.key);
+      if (s == null || !s.garland || houseGarlandSlot(s, state.rooms) != null) continue;
+      state.wall.remove(e.key);
+      for (final t in houseWallSlots) {
+        if (t.room != s.room || !t.garland || state.wall.containsKey(t.id)) continue;
+        if (houseCanHang(state.wall, state.rooms, e.value, t.id)) {
+          state.wall[t.id] = e.value;
+          break;
+        }
+      }
+    }
+  }
+
   void _fitHouseWindows() {
     final outward = {for (final (slot, _) in houseWindowsFor(state.rooms)) slot};
     for (final e in state.wall.entries.toList()) {

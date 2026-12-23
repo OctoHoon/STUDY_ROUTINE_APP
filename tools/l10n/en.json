@@ -785,12 +785,6 @@
 "운동왕": "Athlete",
 "예술가": "Artist",
 "살림꾼": "Homemaker",
-"거실": "Living room",
-"침실": "Bedroom",
-"부엌": "Kitchen",
-"공부방": "Study room",
-"운동방": "Gym room",
-"욕실": "Bathroom",
 "{p0} 중 · {p1}째": "{p0} · {p1} so far",
 "쉬는 중 · 오늘 {p0}": "Resting · {p0} today",
 "쉬는 중": "Resting",
@@ -1235,5 +1229,12 @@
 "미리 놓아 봤어요 · 끌어서 옮겨 봐요": "Preview · drag to move it",
 "씨앗이 {p0}개 모자라요": "{p0} more seeds needed",
 "{p0} 사기": "Buy {p0}",
-"{p0}에 미리 발라 봤어요": "Previewing in {p0}"
+"{p0}에 미리 발라 봤어요": "Previewing in {p0}",
+"큰 방": "Main room",
+"오른쪽 방": "Right room",
+"왼쪽 방": "Left room",
+"위층 큰 방": "Upstairs main room",
+"위층 왼쪽 방": "Upstairs left room",
+"위층 오른쪽 방": "Upstairs right room",
+"+ 방 붙이기": "+ Add a room"
 }

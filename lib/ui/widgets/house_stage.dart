@@ -1979,7 +1979,7 @@ class _LockedRoom extends StatelessWidget {
             border: Border.all(color: const Color(0xFF2A1712), width: 3),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(tr('+ {p0} 붙이기', {'p0': room.name}), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF2A1712), height: 1.2)),
+            Text(tr('+ 방 붙이기'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF2A1712), height: 1.2)),
             if (price != null)
               Text(tr('씨앗 {p0}', {'p0': price}), style: const TextStyle(fontSize: 20, color: Color(0xFF7A4A2E), height: 1.3)),
           ]),

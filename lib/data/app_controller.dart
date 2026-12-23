@@ -1840,6 +1840,8 @@ class AppController extends ChangeNotifier {
     }
     var count = wallCount(houseWindowId);
     for (final slot in outward) {
+      // 공짜 창문은 처음 방에만(12-23 사용자: 방 넓힐 때 공짜 창문 달지 마).
+      if (houseWallSlotById(slot)?.room != startRoomId) continue;
       final key = 'winGiven:$slot';
       if (state.owned.contains(key)) continue;
       state.owned.add(key);

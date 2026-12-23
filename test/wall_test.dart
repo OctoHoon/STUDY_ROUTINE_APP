@@ -122,4 +122,24 @@ void main() {
     final r = houseRoomById(startRoomId);
     expect(live.single.span, (r.right - r.left + 1) * houseTile - 8);
   });
+
+  test('오른쪽 방도 위층을 짓기 전에 줄 장식을 걸 수 있다(12-23)', () {
+    for (final r in houseRooms.where((r) => r.themeable)) {
+      final open = {startRoomId, r.id};
+      final live = [for (final s in houseWallSlots) if (s.room == r.id && s.garland) houseGarlandSlot(s, open)].whereType<HouseWallSlot>();
+      expect(live, isNotEmpty, reason: '방 ${r.id}');
+    }
+  });
+
+  test('방을 넓혀도 공짜 창문은 처음 방에만(12-23)', () async {
+    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 7, 9));
+    await c.load();
+    await c.onboard(goal: 'x', species: Species.cat, petName: '');
+    final before = c.wallCount(houseWindowId);
+    c.state.seeds = 100000;
+    final next = houseNextRoom(c.state.rooms)!;
+    expect(await c.buyRoom(next.id), isTrue);
+    expect(c.wallCount(houseWindowId), lessThanOrEqualTo(before));
+    expect(c.state.wall.entries.where((e) => e.value == houseWindowId && houseWallSlotById(e.key)!.room == next.id), isEmpty);
+  });
 }

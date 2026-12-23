@@ -166,12 +166,13 @@ class HouseRoom {
 
 /// 거실은 그대로, 오른쪽 침실 → 왼쪽 부엌 → 위 공부방 순으로 붙는다(운동방·욕실은 준비 중).
 const houseRooms = <HouseRoom>[
-  HouseRoom(id: startRoomId, name: '거실', price: 0, x: 13, y: 13, w: 16, h: 12),
-  HouseRoom(id: 4, name: '침실', price: 1000, x: 30, y: 13, w: 9, h: 12),
-  HouseRoom(id: 2, name: '부엌', price: 2000, x: 3, y: 13, w: 9, h: 12),
-  HouseRoom(id: 1, name: '공부방', price: 3000, x: 13, y: 1, w: 16, h: 11),
-  HouseRoom(id: 5, name: '운동방', price: 4000, x: 3, y: 1, w: 9, h: 11),
-  HouseRoom(id: 0, name: '욕실', price: 5000, x: 30, y: 1, w: 9, h: 11),
+  // 방 이름은 쓰임 없이 자리로만(12-23 사용자: 방을 어떻게 쓸지는 자유, 욕실·침실 같은 이름 필요 없음).
+  HouseRoom(id: startRoomId, name: '큰 방', price: 0, x: 13, y: 13, w: 16, h: 12),
+  HouseRoom(id: 4, name: '오른쪽 방', price: 1000, x: 30, y: 13, w: 9, h: 12),
+  HouseRoom(id: 2, name: '왼쪽 방', price: 2000, x: 3, y: 13, w: 9, h: 12),
+  HouseRoom(id: 1, name: '위층 큰 방', price: 3000, x: 13, y: 1, w: 16, h: 11),
+  HouseRoom(id: 5, name: '위층 왼쪽 방', price: 4000, x: 3, y: 1, w: 9, h: 11),
+  HouseRoom(id: 0, name: '위층 오른쪽 방', price: 5000, x: 30, y: 1, w: 9, h: 11),
 ];
 
 HouseRoom houseRoomById(int id) => houseRooms.firstWhere((r) => r.id == id);
@@ -810,7 +811,13 @@ HouseWallSlot? houseGarlandSlot(HouseWallSlot s, Set<int> open) {
   final a = int.parse(s.id.substring(s.id.lastIndexOf('-') + 1));
   for (final (x, y) in _wallSegments(r, open: open)) {
     if (a < x || a > y) continue;
-    if (a != x) return null;
+    // 이어진 구간 안 첫 줄 자리만 쓴다(짧은 구간엔 줄 자리가 없어 첫 자리가 구간 시작이 아닐 수 있다.
+    // 12-23 사용자: 오른쪽 방은 위층 짓기 전엔 깃발 줄이 안 걸림).
+    final firstA = [
+      for (final o in houseWallSlots)
+        if (o.room == s.room && o.garland) int.parse(o.id.substring(o.id.lastIndexOf('-') + 1)),
+    ].where((v) => v >= x && v <= y).reduce(math.min);
+    if (a != firstA) return null;
     final x0 = x == r.left + 1 ? r.left : x, x1 = y == r.right - 1 ? r.right : y;
     return HouseWallSlot(s.id, s.room, (x0 + x1 + 1) / 2 * houseTile, s.top, span: (x1 - x0 + 1) * houseTile - 8);
   }

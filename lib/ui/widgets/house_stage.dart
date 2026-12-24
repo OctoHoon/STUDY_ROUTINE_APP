@@ -1981,7 +1981,7 @@ class _LockedRoom extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(tr('+ 방 붙이기'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF2A1712), height: 1.2)),
             if (price != null)
-              Text(tr('씨앗 {p0}', {'p0': price}), style: const TextStyle(fontSize: 20, color: Color(0xFF7A4A2E), height: 1.3)),
+              Text(tr('씨앗 {p0}', {'p0': commas(price!)}), style: const TextStyle(fontSize: 20, color: Color(0xFF7A4A2E), height: 1.3)),
           ]),
         ),
       ),
@@ -2106,11 +2106,12 @@ class _MottoFrame extends StatelessWidget {
           child: Text(
             // 한국어 낱말이 중간에서 끊기지 않게 글자 사이를 붙인다.
             text.isEmpty ? tr('다짐') : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
-            maxLines: 2,
+            // 낱말을 안 끊으니 20자 다짐은 두 줄에 안 들어갈 때가 많다 → 세 줄까지(12-24 점검).
+            maxLines: _w <= 10 ? 2 : 3,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            // 짧으면 크게, 길면(최대 20자) 두 줄에 들어가게 조금 작게.
-            style: TextStyle(fontSize: _w <= 10 ? 12.5 : (_w <= 14 ? 11 : 9), height: 1.2, color: light ? const Color(0xFFF6F2E4) : const Color(0xFF4A2A10), fontWeight: FontWeight.w700),
+            // 짧으면 크게, 길면 세 줄에 들어가게 조금 작게.
+            style: TextStyle(fontSize: _w <= 10 ? 12.5 : (_w <= 14 ? 11 : (_w <= 20 ? 9.5 : 8.5)), height: 1.15, color: light ? const Color(0xFFF6F2E4) : const Color(0xFF4A2A10), fontWeight: FontWeight.w700),
           ),
         ),
       ),

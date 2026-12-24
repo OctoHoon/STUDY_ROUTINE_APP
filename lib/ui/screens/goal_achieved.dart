@@ -161,7 +161,7 @@ Future<void> showEventGift(BuildContext context, DayEvent e, int seeds, String p
               Text(e.line, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5, color: inkColor)),
               if (seeds > 0) ...[
                 const SizedBox(height: 8),
-                Text(tr('선물 씨앗 +{p0}', {'p0': seeds}), style: const TextStyle(fontSize: 15, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold)),
+                Text(tr('선물 씨앗 +{p0}', {'p0': commas(seeds)}), style: const TextStyle(fontSize: 15, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold)),
               ],
             ]),
           ),

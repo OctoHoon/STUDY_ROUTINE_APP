@@ -62,7 +62,8 @@ class _TimerScreenState extends State<TimerScreen> {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: Text(tr('아직 하고 있나요?')),
-        content: Text(keepWords(tr('3시간째 기록 중이에요. 계속하고 있다면 알려 주세요.'))),
+        // 앱을 오래 꺼 두었다 열면 5시간이 넘었어도 '3시간째'라고 하던 것(12-24 점검).
+        content: Text(keepWords(tr('{p0}시간째 기록 중이에요. 계속하고 있다면 알려 주세요.', {'p0': c.activeElapsed.inHours}))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('아까 끝났어요'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('계속 하는 중'))),

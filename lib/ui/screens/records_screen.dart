@@ -289,11 +289,14 @@ class WeekSummaryCard extends StatelessWidget {
         .map((m) => m.values.fold(0, (a, b) => a + b))
         .fold<int>(goal > 0 ? goal : 60, (a, b) => b > a ? b : a);
     final diff = total - lastWeek;
+    // 앱을 쓴 지 7일이 안 됐으면 '그 전 7일'이 없다(12-24 점검: 첫날부터 '그 전보다 +40분').
+    final weekAgo = today.subtract(const Duration(days: 6));
+    final hasPrev = c.state.sessions.any((x) => x.start.isBefore(DateTime(weekAgo.year, weekAgo.month, weekAgo.day)));
     final name = c.state.petName ?? '';
     final line = total == 0
         ? tr('이번 주는 아직 조용하네. 오늘 5분만 같이 해 볼까?')
         : top != null
-            ? tr('요즘 일주일은 {p0}{p1} 제일 많이 했네! {p2}', {'p0': top.label, 'p1': _eulReul(top.label), 'p2': diff >= 0 ? tr('그 전 일주일보다 더 해냈어.') : tr('천천히 가도 괜찮아.')})
+            ? tr('요즘 일주일은 {p0}{p1} 제일 많이 했네! {p2}', {'p0': top.label, 'p1': _eulReul(top.label), 'p2': !hasPrev ? tr('이대로 쭉 가 보자!') : diff >= 0 ? tr('그 전 일주일보다 더 해냈어.') : tr('천천히 가도 괜찮아.')})
             : '';
     const sub = Color(0xFF8A7A6A);
     return Container(
@@ -315,7 +318,7 @@ class WeekSummaryCard extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(_hm(total), key: const Key('weekTotal'), style: const TextStyle(fontSize: 26, color: inkColor, fontWeight: FontWeight.bold)),
           const SizedBox(width: 8),
-          if (lastWeek > 0 || total > 0)
+          if (hasPrev && (lastWeek > 0 || total > 0))
             Padding(
               padding: const EdgeInsets.only(bottom: 5),
               child: Text(
@@ -558,7 +561,8 @@ class _DaySheetState extends State<_DaySheet> {
           ),
           Row(children: [
             // 기록·도장이 있는 날은 휴가로 바꿀 일이 없다.
-            if (vacation || (!stamped && sessions.isEmpty))
+            // 앱을 쓰기 전 날도 휴가로 칠 일이 없다(12-24 점검).
+            if (vacation || (!stamped && sessions.isEmpty && _key.compareTo(c.firstUseDay) >= 0))
             TextButton(
               onPressed: () async {
                 final ok = await c.toggleVacation(widget.day);

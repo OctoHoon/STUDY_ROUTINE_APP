@@ -618,11 +618,14 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   _snack(tr('그 칸엔 걸 수 없어요(다른 장식·문과 겹쳐요).'));
                 }
               },
-              onWallItemTap: (id) => setState(() {
-                _tab = ShopTab.wall;
-                _wallSel = id;
-                _selected = null;
-              }),
+              // 탭 이름만 바뀌고 아래 목록은 그대로이던 것(12-24 점검) → 목록 장도 넘긴다.
+              onWallItemTap: (id) {
+                if (_tab != ShopTab.wall) _goTab(ShopTab.wall);
+                setState(() {
+                  _wallSel = id;
+                  _selected = null;
+                });
+              },
               onWallSlotTap: (slot) async {
                 final id = _wallSel;
                 if (id == null) return;

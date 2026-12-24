@@ -8,6 +8,7 @@ import 'dart:convert';
 import '../../data/app_controller.dart';
 import '../reminder.dart';
 import '../sfx.dart';
+import '../widgets/currency.dart';
 
 /// 설정: 효과음, 저녁 마감 알림, 기록 내보내기, 백업 안내.
 Future<void> showSettingsSheet(BuildContext context, AppController c) {
@@ -207,7 +208,7 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
         if (info.at != null) tr('만든 때: {p0}', {'p0': d(info.at!)}),
         if (info.pet != null) tr('펫: {p0}', {'p0': info.pet}),
         tr('도장 {p0}개 · 기록 {p1}시간 {p2}분', {'p0': info.days, 'p1': info.minutes ~/ 60, 'p2': info.minutes % 60}),
-        tr('씨앗 {p0}', {'p0': info.seeds}),
+        tr('씨앗 {p0}', {'p0': commas(info.seeds)}),
         '',
         tr('지금 앱의 기록은 이 백업 내용으로 바뀌어요.'),
       ].join('\n'))),

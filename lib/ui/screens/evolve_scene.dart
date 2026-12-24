@@ -158,7 +158,14 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
     }
 
     final title = revealed
-        ? (_hatch ? (_seed ? tr('{p0|이} 싹을 틔웠어요!', {'p0': widget.name}) : tr('알에서 {p0|이} 깨어났어요!', {'p0': widget.name})) : tr('{p0|이} {p1}단계로 자랐어요!', {'p0': widget.name, 'p1': widget.to + 1}))
+        // 한 번에 여러 단계를 건너뛰면(예: 새싹이 5시간 기록) 그림은 꽃인데 '싹을 틔웠어요'라 하던 것(12-24 점검).
+        ? (_seed && widget.to == widget.species.lastStage
+            ? tr('{p0|이} 꽃을 피웠어요!', {'p0': widget.name})
+            : _hatch && widget.to > 1
+                ? tr('{p0|이} 단숨에 {p1}단계까지 자랐어요!', {'p0': widget.name, 'p1': widget.to + 1})
+                : _hatch
+                    ? (_seed ? tr('{p0|이} 싹을 틔웠어요!', {'p0': widget.name}) : tr('알에서 {p0|이} 깨어났어요!', {'p0': widget.name}))
+                    : tr('{p0|이} {p1}단계로 자랐어요!', {'p0': widget.name, 'p1': widget.to + 1}))
         : ms < _tWarn
             ? tr('어? {p0}의 모습이…!', {'p0': widget.name})
             : (_hatch ? (_seed ? tr('씨앗이 들썩들썩…!') : tr('알이 들썩들썩…!')) : tr('빛이 나고 있어요…!'));

@@ -52,7 +52,11 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    // 열매 말고 화면 아무 데나 눌러도 열린다(12-24 점검: 빈 곳을 누르면 아무 반응이 없어 갇힌 느낌).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _tapped ? null : _tap,
+      child: Material(
       type: MaterialType.transparency,
       child: Center(
         child: AnimatedBuilder(
@@ -152,6 +156,7 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
           },
         ),
       ),
+    ),
     );
   }
 }

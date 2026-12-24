@@ -250,7 +250,6 @@
 "{p0} ~ {p1} · 기록 {p2}": "{p0} – {p1} · Recorded {p2}",
 "지금": "Now",
 "아직 하고 있나요?": "Still going?",
-"3시간째 기록 중이에요. 계속하고 있다면 알려 주세요.": "You've been recording for 3 hours. Let me know if you're still at it.",
 "아까 끝났어요": "I finished earlier",
 "계속 하는 중": "Still going",
 "잠깐 쉬자~ 기지개 쭉!": "Take a break~ Big stretch!",
@@ -1236,5 +1235,9 @@
 "위층 큰 방": "Upstairs main room",
 "위층 왼쪽 방": "Upstairs left room",
 "위층 오른쪽 방": "Upstairs right room",
-"+ 방 붙이기": "+ Add a room"
+"+ 방 붙이기": "+ Add a room",
+"이대로 쭉 가 보자!": "Let's keep it going!",
+"{p0}시간째 기록 중이에요. 계속하고 있다면 알려 주세요.": "You've been recording for {p0} hours. Let me know if you're still going.",
+"{p0|이} 꽃을 피웠어요!": "{p0} bloomed!",
+"{p0|이} 단숨에 {p1}단계까지 자랐어요!": "{p0} grew all the way to stage {p1}!"
 }

@@ -228,6 +228,20 @@ class AppController extends ChangeNotifier {
     await _commit();
   }
 
+  /// 앱을 처음 쓴 날(펫 기록·기록 중 가장 이른 날). 그 전 날은 휴가로 지정할 일이 없다.
+  String get firstUseDay {
+    var d = todayKey;
+    for (final e in state.petLog) {
+      final f = e['from'];
+      if (f is String && f.compareTo(d) < 0) d = f;
+    }
+    for (final x in state.sessions) {
+      final k = logicalDayKey(x.start);
+      if (k.compareTo(d) < 0) d = k;
+    }
+    return d;
+  }
+
   // ---------- 명예의 전당 ----------
   /// 예전 저장본: 가훈 건 날·펫 기록이 없으면 어림해 채운다.
   void _fillHallStart() {

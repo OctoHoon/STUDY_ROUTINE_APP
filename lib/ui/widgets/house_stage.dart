@@ -18,6 +18,7 @@ import 'pet_scale.dart';
 import '../keep_words.dart';
 import '../sfx.dart';
 import 'currency.dart';
+import 'house_shadow.dart';
 import 'house_sizes.dart';
 import 'pet_sprite.dart';
 import 'sky.dart';
@@ -1277,20 +1278,81 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     return petFacingAsset(sp, st, t.dir);
   }
 
-  /// 발밑 둥근 그림자(입체감).
-  Widget _floorShadow(Offset feet, double w) => Positioned(
-        left: feet.dx - w / 2 + 3,
-        top: feet.dy - 9,
+  /// 펫 발밑 둥근 그림자.
+  Widget _petShadow(Offset feet, double w) => Positioned(
+        left: (feet.dx - w / 2 + 3).roundToDouble(),
+        top: (feet.dy - 8).roundToDouble(),
         width: w,
-        height: 16,
-        child: const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(colors: [Color(0x6A1E0A00), Color(0x2A1E0A00), Color(0x001E0A00)], stops: [0.0, 0.6, 1.0]),
-            ),
-          ),
-        ),
+        height: 13,
+        child: const IgnorePointer(child: CustomPaint(painter: PetShadowPainter())),
       );
+
+  /// 바닥에 놓인 가구(와 책상 의자) 그림자. 펫이 움직일 때마다 다시 그리지 않게 따로 둔다.
+  Widget _furnitureShadows(List<HousePlacement> items) {
+    final shadows = <HouseShadow>[], stamp = StringBuffer(widget.rooms.join(','));
+    for (final p in items) {
+      if (!p.item.flat) {
+        final (w, h) = _drawSize(p);
+        final k = houseArtTweak[p.artId] ?? houseArtTweak[p.itemId] ?? 1.0;
+        shadows.add(HouseShadow.of(p.artId, p.base, w, h, scale: k, flipped: p.flipped, quarterTurns: p.quarterTurns));
+        stamp.write('|${p.itemId},${p.x},${p.y},${p.rot}');
+      }
+      if (_chairFor(p) case final c?) {
+        final (w, h) = houseFurnitureSizes[c.art] ?? (40, 48);
+        shadows.add(HouseShadow.of(c.art, c.base, w.toDouble(), h.toDouble(), flipped: c.mirror));
+        stamp.write('|${c.art},${c.base.dx},${c.base.dy},${c.mirror}');
+      }
+    }
+    return Positioned.fill(
+      key: const Key('furnitureShadows'),
+      child: IgnorePointer(
+        child: RepaintBoundary(child: CustomPaint(painter: HouseShadowPainter(shadows, houseFloorRects(widget.rooms), '$stamp'))),
+      ),
+    );
+  }
+
+  /// 러그 두께만큼 옅은 그림자.
+  Widget _rugShadow(HousePlacement p) {
+    final (iw, ih) = _drawSize(p);
+    final (ow, oh) = _artSize(p);
+    return Positioned(
+      left: p.base.dx - iw / 2 + houseRugShadowOffset.dx,
+      top: p.base.dy - ih + houseRugShadowOffset.dy,
+      child: IgnorePointer(
+        child: RotatedBox(quarterTurns: p.quarterTurns, child: ArtShadow(asset: houseFurnitureAsset(p.artId), width: ow, height: oh)),
+      ),
+    );
+  }
+
+  /// 벽 장식 그림과 그 뒤 그림자.
+  Widget _onWall(String asset, BoxFit fit, Widget art) => Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+        Transform.translate(offset: houseWallShadowOffset, child: ArtShadow(asset: asset, fit: fit)),
+        art,
+      ]);
+
+  /// 뒷벽에 붙여 놓은 가구가 벽에 드리우는 그림자(벽 띠 안에서만).
+  Widget? _wallShadow(HousePlacement p) {
+    if (p.item.flat || p.quarterTurns != 0) return null;
+    HouseRoom? room;
+    for (final r in houseRooms) {
+      if (widget.rooms.contains(r.id) && p.y == r.floorTop && p.x >= r.x && p.x < r.x + r.w) room = r;
+    }
+    if (room == null) return null;
+    final (w, h) = _artSize(p);
+    final band = Rect.fromLTRB(room.rect.left, room.rect.top, room.rect.right, room.floorTop * houseTile);
+    Widget img = ArtShadow(asset: houseFurnitureAsset(p.artId), width: w, height: h, alpha: 0.24);
+    if (p.flipped) img = Transform.flip(flipX: true, child: img);
+    return Positioned.fromRect(
+      rect: band,
+      child: IgnorePointer(
+        child: ClipRect(
+          child: Stack(clipBehavior: Clip.none, children: [
+            Positioned(left: p.base.dx - w / 2 - band.left + 5, top: p.base.dy - h - band.top + 3, child: img),
+          ]),
+        ),
+      ),
+    );
+  }
 
   /// 화면에 그려지는 가구 그림 크기(돌린 것 반영).
   /// 펫이 가구 뒤를 지나가며 가려지면 가구를 반쯤 비친다(활동 중·잠잘 때는 그대로).
@@ -1451,6 +1513,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         for (final p in widget.placements)
           if (pv == null || pv.placement.key != p.key) p,
       ];
+      final shaded = widget.wallPick ? const <HousePlacement>[] : [...items, if (pv != null) pv.placement];
       final petDepth = _drag != null
           ? 1e9
           : cover != null
@@ -1462,11 +1525,13 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                       : _me.pos.dy + 0.1;
 
       final layers = <(double, Widget)>[
-        // 바닥 그림자(가구·펫 아래, 러그보다 아래).
-        for (final p in items)
-          if (!p.item.flat) (-1e7, _floorShadow(p.base, _drawSize(p).$1 * 0.86)),
-        for (final b in _buddies) (-1e7, _floorShadow(b.walker.pos, 44)),
-        if (widget.showPet && cover == null && _drag == null && (arrivedSpot?.spin ?? 0) == 0) (-1e7, _floorShadow(_me.pos, 48)),
+        // 그림자는 러그 위, 가구·펫 아래(러그에 놓아도 그림자가 보이게).
+        for (final p in shaded)
+          if (p.item.flat) (p.depth - 0.1, _rugShadow(p)) else if (_wallShadow(p) case final ws?) (-1, ws),
+        (0, _furnitureShadows(shaded)),
+        for (final b in _buddies) (0.5, _petShadow(b.walker.pos, 40)),
+        if (widget.showPet && cover == null && arrivedSpot?.over == null && _drag == null && (arrivedSpot?.spin ?? 0) == 0)
+          (0.5, _petShadow(_me.pos, 44)),
         for (final p in items)
           if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.key)),
         // 가구는 늘 불투명. 펫이 뒤로 지나가면 그냥 가려진다(그 칸에 오래 멈춰 서지는 않음).
@@ -1620,7 +1685,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   top: slot.top + 2,
                   width: houseWindowSize.width,
                   height: houseWindowSize.height,
-                  child: IgnorePointer(child: Image.asset(_wallArt(item), fit: BoxFit.fill, filterQuality: FilterQuality.none)),
+                  child: IgnorePointer(child: _onWall(_wallArt(item), BoxFit.fill, Image.asset(_wallArt(item), fit: BoxFit.fill, filterQuality: FilterQuality.none))),
                 )
               else
                 Positioned(
@@ -1630,7 +1695,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   width: houseWallWidth(item.id),
                   height: houseWallArt,
                   child: IgnorePointer(
-                    child: Image.asset(_wallArt(item), fit: BoxFit.contain, filterQuality: FilterQuality.none),
+                    child: _onWall(_wallArt(item), BoxFit.contain, Image.asset(_wallArt(item), fit: BoxFit.contain, filterQuality: FilterQuality.none)),
                   ),
                 ),
           ]))),
@@ -2103,7 +2168,8 @@ class _MottoFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(fit: StackFit.expand, children: [
+    return Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+      Transform.translate(offset: houseWallShadowOffset, child: ArtShadow(asset: asset)),
       Image.asset(asset, fit: BoxFit.fill, filterQuality: FilterQuality.none),
       Padding(
         padding: const EdgeInsets.fromLTRB(15, 13, 15, 11),
@@ -2623,8 +2689,14 @@ class _Garland extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = math.max(1, (span / (houseGarlandH * 2.4)).round());
-    final row = Row(children: [
-      for (var i = 0; i < n; i++) Expanded(child: Image.asset(asset, fit: BoxFit.fill, height: houseGarlandH, filterQuality: FilterQuality.none)),
+    final row = Stack(clipBehavior: Clip.none, children: [
+      Transform.translate(
+        offset: houseWallShadowOffset,
+        child: Row(children: [for (var i = 0; i < n; i++) Expanded(child: ArtShadow(asset: asset, height: houseGarlandH))]),
+      ),
+      Row(children: [
+        for (var i = 0; i < n; i++) Expanded(child: Image.asset(asset, fit: BoxFit.fill, height: houseGarlandH, filterQuality: FilterQuality.none)),
+      ]),
     ]);
     if (!glow) return row;
     return Stack(clipBehavior: Clip.none, children: [

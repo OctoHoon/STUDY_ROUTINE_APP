@@ -123,6 +123,7 @@ class AppController extends ChangeNotifier {
       'days': state.petSince == null ? null : clock().difference(DateTime.parse(state.petSince!)).inDays,
       'tasks': state.tasks.length,
     });
+    _fillBonusLog();
     final gap = daysSinceLastRecord;
     autoStamped = await stampMissedDays();
     _recordDex();
@@ -422,7 +423,9 @@ class AppController extends ChangeNotifier {
     return (m, days.length);
   }
 
-  int taskCreditedToday(String taskId) => sessionsOn(todayKey)
+  int taskCreditedToday(String taskId) => taskCreditedOn(todayKey, taskId);
+
+  int taskCreditedOn(String day, String taskId) => sessionsOn(day)
       .where((s) => s.taskId == taskId)
       .fold(0, (a, s) => a + s.creditedMinutes);
 
@@ -446,10 +449,18 @@ class AppController extends ChangeNotifier {
     return m;
   }
 
-  /// 할 일 목표를 매일 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루).
+  /// 할 일 목표를 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루).
+  /// 요일마다 할 일이 다를 수 있어 한 주를 평균한다(12-24: 주말에 보면 기간이 세 배로 보였다).
   int get dailySunshineAtGoal {
-    final flat = tasksToday.fold(0, (a, t) => a + Rules.goalBonusFor(t.targetMinutes));
-    return todayGoalMinutes + flat + Rules.perfectDaySunshineFor(todayGoalMinutes);
+    int sunFor(int goal, Iterable<TaskItem> ts) =>
+        goal + ts.fold<int>(0, (a, t) => a + Rules.goalBonusFor(t.targetMinutes)) + Rules.perfectDaySunshineFor(goal);
+    var week = 0;
+    for (var wd = 1; wd <= 7; wd++) {
+      final ts = state.tasks.where((t) => t.onWeekday(wd) && t.targetMinutes > 0);
+      if (ts.isNotEmpty) week += sunFor(ts.fold<int>(0, (a, t) => a + t.targetMinutes), ts);
+    }
+    // 목표 있는 할 일이 하나도 없으면 하루 60분으로 친다.
+    return week == 0 ? sunFor(60, const []) : math.max(1, (week / 7).round());
   }
 
   /// 이 종을 알에서 어른까지 키우는 데 걸리는 날(매일 목표를 채운다고 칠 때).
@@ -701,8 +712,10 @@ class AppController extends ChangeNotifier {
     final reward = computeSessionReward(
       sessionMinutes: rawMinutes,
       creditedTodayBefore: creditedOn(today),
-      taskCreditedBefore: taskCreditedToday(a.taskId),
+      taskCreditedBefore: taskCreditedOn(today, a.taskId),
       taskTargetMinutes: task?.targetMinutes ?? 0,
+      goalBonusPaid: state.bonusLog.containsKey('$today|${a.taskId}'),
+      doneEarly: state.doneEarly.contains('$today|${a.taskId}'),
     );
 
     // 출석 도장은 하루 마감 때 찍는다(closeDay). 여기서는 오래 쉬었다 돌아온 첫 기록만 반긴다.
@@ -710,12 +723,12 @@ class AppController extends ChangeNotifier {
     var welcome = 0;
     if (reward.creditedMinutes > 0 && creditedOn(today) == 0) {
       final gap = daysSinceLastRecord;
-      if (gap != null && gap >= Rules.welcomeBackAfterDays) {
+      if (gap != null && gap >= Rules.welcomeBackAfterDays && !state.bonusLog.containsKey('$today|!')) {
         welcome = Rules.welcomeBackSeeds;
+        _logBonus('$today|!', welcome, 0);
       }
     }
 
-    final allDoneBefore = _allTasksDone(today);
     if (reward.creditedMinutes > 0) {
       _greeting = [tr('수고했어! 정말 멋졌어!'), tr('와, 해냈다! 같이 하니까 좋다!'), tr('고생했어! 잠깐 쉬었다 해!')][rawMinutes % 3];
     }
@@ -725,19 +738,15 @@ class AppController extends ChangeNotifier {
       end: end,
       creditedMinutes: reward.creditedMinutes,
       seeds: reward.seeds,
+      pet: state.species?.name,
       restMinutes: ((end.difference(a.start) - _focusTime(a, end)).inSeconds / 60).round(),
     ));
     final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
-    state.seeds += reward.seeds + attendance + streakBonus + welcome;
+    if (reward.goalBonusSeeds > 0) _logBonus('$today|${a.taskId}', reward.goalBonusSeeds, reward.goalBonusSunshine);
+    _gainSeeds(reward.seeds + attendance + streakBonus + welcome);
     state.sunshine += reward.sunshine;
     state.active = null;
-    var perfSeeds = 0, perfSun = 0;
-    if (reward.creditedMinutes > 0 && !allDoneBefore && _allTasksDone(today)) {
-      perfSeeds = Rules.perfectDaySeedsFor(todayGoalMinutes);
-      perfSun = Rules.perfectDaySunshineFor(todayGoalMinutes);
-      state.seeds += perfSeeds;
-      state.sunshine += perfSun;
-    }
+    final (perfSeeds, perfSun) = reward.creditedMinutes > 0 ? _payPerfectDay(today) : (0, 0);
 
     final longStep = _passLongSteps(stepBefore);
 
@@ -789,27 +798,113 @@ class AppController extends ChangeNotifier {
     return (r, null);
   }
 
+  // ---------- 보너스(하루 한 번) ----------
+  void _logBonus(String key, int seeds, int sun) {
+    state.bonusLog[key] = [seeds, sun];
+    // 지난 기록은 고칠 수 없으니 며칠 지난 것은 버린다.
+    final old = dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 7)));
+    state.bonusLog.removeWhere((k, _) => k.split('|').first.compareTo(old) < 0);
+  }
+
+  /// 씨앗을 받는다. 못 돌려받은 몫([AppState.seedDebt])이 있으면 먼저 뺀다.
+  void _gainSeeds(int n) {
+    final back = math.min(n, state.seedDebt);
+    state.seedDebt -= back;
+    state.seeds += n - back;
+  }
+
+  /// '다 했어요'를 포함해 이 할 일의 목표 보너스를 받을 만큼 했나.
+  bool _earnsGoalBonus(String day, String taskId) {
+    final t = taskById(taskId);
+    if (t == null || t.targetMinutes <= 0) return false;
+    final m = taskCreditedOn(day, taskId);
+    return m >= t.targetMinutes || (m >= Rules.minCreditedMinutes && state.doneEarly.contains('$day|$taskId'));
+  }
+
+  /// 그날 할 일을 하나도 빠짐없이 실제로 했나(누르기만 한 할 일이 있으면 완벽한 하루가 아니다).
+  bool _earnsPerfectDay(String day) =>
+      _allTasksDone(day) &&
+      tasksOn(day).where((t) => t.targetMinutes > 0).every((t) => _earnsGoalBonus(day, t.id));
+
+  /// 완벽한 하루 보너스를 그날 처음이면 준다. 준 (씨앗, 햇살).
+  (int, int) _payPerfectDay(String day) {
+    if (state.bonusLog.containsKey('$day|*') || !_earnsPerfectDay(day)) return (0, 0);
+    final goal = goalMinutesOn(day);
+    final seeds = Rules.perfectDaySeedsFor(goal), sun = Rules.perfectDaySunshineFor(goal);
+    _logBonus('$day|*', seeds, sun);
+    _gainSeeds(seeds);
+    state.sunshine += sun;
+    return (seeds, sun);
+  }
+
+  /// 예전 저장본: 업데이트한 날 이미 받은 보너스를 적어 둔다(그날 또 받지 않게).
+  void _fillBonusLog() {
+    if (!state.owned.add('bonusLog')) return;
+    final day = todayKey;
+    for (final s in sessionsOn(day)) {
+      final t = taskById(s.taskId);
+      if (t != null && s.seeds > s.creditedMinutes) {
+        state.bonusLog['$day|${t.id}'] = [s.seeds - s.creditedMinutes, Rules.goalBonusFor(t.targetMinutes)];
+      }
+    }
+    for (final t in state.tasks) {
+      if (!state.doneEarly.contains('$day|${t.id}') && !state.doneEarly.contains('$day|${t.id}~')) continue;
+      final flat = Rules.goalBonusFor(t.targetMinutes);
+      state.bonusLog.putIfAbsent('$day|${t.id}', () => [(taskCreditedOn(day, t.id) * Rules.goalBonusRate).round() + flat, flat]);
+    }
+    if (_allTasksDone(day)) {
+      final goal = goalMinutesOn(day);
+      state.bonusLog['$day|*'] = [Rules.perfectDaySeedsFor(goal), Rules.perfectDaySunshineFor(goal)];
+    }
+  }
+
+  /// 이 기록을 지우면 함께 돌려놓을 보너스. 남은 기록만으로도 받을 보너스는 그대로 둔다.
+  List<String> _bonusesLostWithout(SessionRecord s) {
+    final day = logicalDayKey(s.end);
+    final task = '$day|${s.taskId}', perfect = '$day|*';
+    final perfectBefore = _earnsPerfectDay(day);
+    final i = state.sessions.indexOf(s);
+    if (i < 0) return const [];
+    state.sessions.removeAt(i);
+    final lost = [
+      if (state.bonusLog.containsKey(task) && !_earnsGoalBonus(day, s.taskId)) task,
+      if (state.bonusLog.containsKey(perfect) && (creditedOn(day) == 0 || (perfectBefore && !_earnsPerfectDay(day)))) perfect,
+    ];
+    state.sessions.insert(i, s);
+    return lost;
+  }
+
+  /// 이 기록을 지우면 돌려놓을 씨앗(보너스 포함).
+  int refundSeedsFor(SessionRecord s) =>
+      s.creditedMinutes + _bonusesLostWithout(s).fold(0, (a, k) => a + state.bonusLog[k]![0]);
+
   /// 오늘 기록 하나를 지운다. 받은 씨앗(목표 보너스 포함)은 돌려놓고, 햇살은 지금 단계 아래로는 내리지 않는다.
+  /// 씨앗을 이미 써서 모자라면 다음에 받을 때 뺀다.
   /// 이 기록으로 받은 '오늘 할 일 다 함' 보너스도 함께 돌려놓는다(지우고 다시 넣어 보너스를 또 받지 않게).
   Future<bool> deleteSession(SessionRecord s, {bool save = true}) async {
     final day = logicalDayKey(s.end);
     if (day != todayKey) return false;
-    final allBefore = _allTasksDone(day);
-    if (!state.sessions.remove(s)) return false;
-    var sun = s.creditedMinutes;
-    final t = taskById(s.taskId);
-    if (s.seeds > s.creditedMinutes && t != null) sun += Rules.goalBonusFor(t.targetMinutes);
-    var seeds = s.seeds;
-    if (allBefore && !_allTasksDone(day)) {
-      seeds += Rules.perfectDaySeedsFor(todayGoalMinutes);
-      sun += Rules.perfectDaySunshineFor(todayGoalMinutes);
+    if (!state.sessions.contains(s)) return false;
+    var seeds = s.creditedMinutes, sun = s.creditedMinutes;
+    for (final k in _bonusesLostWithout(s)) {
+      final b = state.bonusLog.remove(k)!;
+      seeds += b[0];
+      sun += b[1];
     }
+    state.sessions.remove(s);
+    state.seedDebt += math.max(0, seeds - state.seeds);
     state.seeds = math.max(0, state.seeds - seeds);
-    final sp = state.species;
+    // 햇살은 그 기록을 함께한 펫에게서 뺀다(그 뒤 펫을 바꿨을 수 있다).
+    final parked = s.pet == state.species?.name ? null : state.parked[s.pet];
+    final sp = parked == null ? state.species : Species.fromName(s.pet!);
     if (sp != null) {
-      final st = sp.stageFor(state.sunshine);
-      final floor = st == 0 ? 0 : sp.thresholds[st - 1];
-      state.sunshine = math.max(floor, state.sunshine - sun);
+      final cur = parked == null ? state.sunshine : (parked['sun'] as int?) ?? 0;
+      final next = math.max(sp.floorFor(cur), cur - sun);
+      if (parked == null) {
+        state.sunshine = next;
+      } else {
+        parked['sun'] = next;
+      }
     }
     if (save) {
       Analytics.log('record_delete', {'min': s.creditedMinutes});
@@ -823,7 +918,9 @@ class AppController extends ChangeNotifier {
     if (logicalDayKey(old.end) != todayKey) return (null, tr('오늘 기록만 고칠 수 있어요.'));
     final idx = state.sessions.indexOf(old);
     if (idx < 0) return (null, tr('기록을 찾지 못했어요.'));
-    final seeds0 = state.seeds, sun0 = state.sunshine;
+    final seeds0 = state.seeds, sun0 = state.sunshine, debt0 = state.seedDebt;
+    final bonus0 = Map.of(state.bonusLog);
+    final parked0 = {for (final e in state.parked.entries) e.key: Map.of(e.value)};
     await deleteSession(old, save: false);
     final (r, err) = await addForgotten(taskId, start, end);
     Analytics.log('record_edit', {'ok': err == null, 'min_before': old.creditedMinutes, 'min_after': r?.reward.creditedMinutes});
@@ -831,6 +928,13 @@ class AppController extends ChangeNotifier {
       state.sessions.insert(idx, old);
       state.seeds = seeds0;
       state.sunshine = sun0;
+      state.seedDebt = debt0;
+      state.bonusLog
+        ..clear()
+        ..addAll(bonus0);
+      state.parked
+        ..clear()
+        ..addAll(parked0);
       await _commit();
     }
     return (r, err);
@@ -852,6 +956,9 @@ class AppController extends ChangeNotifier {
     return taskCreditedToday(taskId) >= t.targetMinutes || state.doneEarly.contains('$todayKey|$taskId');
   }
 
+  /// 오늘 이 할 일의 목표 보너스를 이미 받았나.
+  bool goalBonusPaidToday(String taskId) => state.bonusLog.containsKey('$todayKey|$taskId');
+
   /// '다 했어요'로 끝낸 할 일인가(목표 시간은 못 채웠지만).
   bool taskDoneEarly(String taskId) => state.doneEarly.contains('$todayKey|$taskId');
 
@@ -859,7 +966,7 @@ class AppController extends ChangeNotifier {
   int get goalCreditedToday => goalCreditedOn(todayKey);
 
   /// 목표보다 일찍 끝났을 때 오늘 이 할 일을 달성으로 친다. 기록 중이면 먼저 끝낸다.
-  /// 목표 보너스는 오늘 목표의 절반 이상 기록했을 때만 준다(누르기만으로 보상을 받지 않게).
+  /// 목표 보너스는 그 할 일을 5분 이상 기록했을 때, 하루 한 번만 준다(누르기만으로 보상을 받지 않게).
   Future<EarlyDoneResult?> markDoneEarly(String taskId) async {
     final t = taskById(taskId);
     if (t == null || t.targetMinutes <= 0) return null;
@@ -868,24 +975,19 @@ class AppController extends ChangeNotifier {
     if (taskDoneToday(taskId)) return EarlyDoneResult(stopped: stopped);
     Analytics.log('done_early', {'cat': t.category.name, 'done': taskCreditedToday(taskId), 'target': t.targetMinutes});
     final today = todayKey;
-    final allBefore = _allTasksDone(today);
     final done = taskCreditedToday(taskId);
     state.doneEarly.add('$today|$taskId');
-    var seeds = 0, sun = 0, perfSeeds = 0, perfSun = 0;
-    final paidBefore = state.doneEarly.remove('$today|$taskId~');
-    if (paidBefore) state.doneEarly.add('$today|$taskId~');
-    if (!paidBefore && done >= t.targetMinutes * Rules.earlyDoneMinShare) {
+    var seeds = 0, sun = 0;
+    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
+    if (!state.bonusLog.containsKey('$today|$taskId') && _earnsGoalBonus(today, taskId)) {
       final flat = Rules.goalBonusFor(t.targetMinutes);
       seeds = (done * Rules.goalBonusRate).round() + flat;
       sun = flat;
+      _logBonus('$today|$taskId', seeds, sun);
+      _gainSeeds(seeds);
+      state.sunshine += sun;
     }
-    if (!paidBefore && !allBefore && _allTasksDone(today)) {
-      perfSeeds = Rules.perfectDaySeedsFor(todayGoalMinutes);
-      perfSun = Rules.perfectDaySunshineFor(todayGoalMinutes);
-    }
-    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
-    state.seeds += seeds + perfSeeds;
-    state.sunshine += sun + perfSun;
+    final (perfSeeds, perfSun) = _payPerfectDay(today);
     _passLongSteps(stepBefore);
     await _commit();
     return EarlyDoneResult(stopped: stopped, bonusSeeds: seeds, bonusSunshine: sun, perfectDaySeeds: perfSeeds, perfectDaySunshine: perfSun);
@@ -893,10 +995,7 @@ class AppController extends ChangeNotifier {
 
   /// '다 했어요'를 되돌린다(이미 받은 보너스는 그대로, 다시 눌러도 또 주지 않는다).
   Future<void> undoDoneEarly(String taskId) async {
-    if (state.doneEarly.remove('$todayKey|$taskId')) {
-      state.doneEarly.add('$todayKey|$taskId~');
-      await _commit();
-    }
+    if (state.doneEarly.remove('$todayKey|$taskId')) await _commit();
   }
 
   /// 그날 목표가 있는 할 일을 모두 채웠는가('다 했어요' 포함).
@@ -930,7 +1029,7 @@ class AppController extends ChangeNotifier {
       streakSeeds: Rules.streakBonusFor(streak),
       streak: streak,
     );
-    state.seeds += r.totalSeeds;
+    _gainSeeds(r.totalSeeds);
     return r;
   }
 
@@ -1013,6 +1112,7 @@ class AppController extends ChangeNotifier {
     st.active = null;
     Analytics.log('backup_restore');
     state = st;
+    _fillBonusLog();
     autoStamped = await stampMissedDays();
     await _commit();
   }
@@ -1550,7 +1650,7 @@ class AppController extends ChangeNotifier {
     if (sp == null || !sp.isLong) return 0;
     final now = sp.longStepFor(state.sunshine);
     if (now <= before) return 0;
-    state.seeds += (now - before) * Rules.longStepSeeds;
+    _gainSeeds((now - before) * Rules.longStepSeeds);
     _greeting = tr('한 걸음 더 자랐어! ({p0}/{p1})', {'p0': now, 'p1': Species.longSteps});
     return now;
   }
@@ -1678,7 +1778,7 @@ class AppController extends ChangeNotifier {
     final e = eventToday;
     if (e == null || !eventGiftReady) return 0;
     state.eventsClaimed.add('${clock().year}-${e.id}');
-    state.seeds += e.seeds;
+    _gainSeeds(e.seeds);
     await _commit();
     return e.seeds;
   }

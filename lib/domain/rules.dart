@@ -1,7 +1,7 @@
 import '../l10n/tr.dart';
 /// 보상·경제 규칙. 수치는 기획서의 초기값이며 시제품에서 조정한다.
 class Rules {
-  /// 이보다 짧은 기록은 보상하지 않는다.
+  /// 이보다 짧은 기록은 보상하지 않는다. '다 했어요' 보너스도 그 할 일을 이만큼은 기록해야 준다(12-24 사용자).
   static const int minCreditedMinutes = 5;
 
   /// 하루에 보상으로 인정하는 최대 분.
@@ -9,9 +9,6 @@ class Rules {
 
   /// 할 일의 목표 시간을 처음 넘길 때 주는 보너스 비율.
   static const double goalBonusRate = 0.2;
-
-  /// '다 했어요'로 일찍 달성할 때 목표 보너스를 받으려면 오늘 목표의 이만큼은 기록해야 한다(12-20).
-  static const double earlyDoneMinShare = 0.0; // 12-20 사용자 선택: 일찍 끝내도 항상 보너스
 
   /// 뽀모도로: 집중 25분, 쉬기 5분.
   static const int pomoFocusMinutes = 25;
@@ -35,7 +32,7 @@ class Rules {
   static int perfectDaySeedsFor(int goalMinutes) => goalMinutes.clamp(20, 100);
   static int perfectDaySunshineFor(int goalMinutes) => (goalMinutes / 2).round().clamp(10, 60);
 
-  /// 장기 알이 작은 변화를 한 번 지날 때마다 주는 씨앗.
+  /// 장기 알이 어른까지 가는 길을 12로 나눠, 한 칸 지날 때마다 주는 씨앗.
   static const int longStepSeeds = 200;
 
   /// 그날 첫 기록 때 주는 출석 씨앗.
@@ -45,7 +42,7 @@ class Rules {
   static const int weeklyStreakSeeds = 50;
 
   /// 연속 출석 고비와 그날 주는 씨앗. 캐릭터가 크게 축하한다.
-  static const Map<int, int> streakMilestones = {3: 20, 7: 50, 14: 80, 30: 150, 50: 200, 100: 500};
+  static const Map<int, int> streakMilestones = {3: 20, 7: 50, 14: 80, 30: 150, 50: 200, 100: 500, 200: 700, 365: 1000};
 
   /// 연속 [streak]일째 도장을 찍을 때 더 주는 씨앗.
   static int streakBonusFor(int streak) {
@@ -86,12 +83,16 @@ class SessionReward {
 /// 기록 한 번의 보상을 계산한다.
 ///
 /// [sessionMinutes] 이번 기록 시간, [creditedTodayBefore] 오늘 이미 인정된 분,
-/// [taskCreditedBefore] 이 할 일에서 오늘 이미 인정된 분, [taskTargetMinutes] 목표 시간.
+/// [taskCreditedBefore] 이 할 일에서 오늘 이미 인정된 분, [taskTargetMinutes] 목표 시간,
+/// [goalBonusPaid] 오늘 이 할 일의 목표 보너스를 이미 받았는지(하루 한 번),
+/// [doneEarly] 기록 없이 '다 했어요'를 먼저 누른 할 일인지(최소 분을 채우면 그때 보너스를 준다).
 SessionReward computeSessionReward({
   required int sessionMinutes,
   required int creditedTodayBefore,
   required int taskCreditedBefore,
   required int taskTargetMinutes,
+  bool goalBonusPaid = false,
+  bool doneEarly = false,
 }) {
   if (sessionMinutes < Rules.minCreditedMinutes) return SessionReward.none;
   final room = Rules.dailyCapMinutes - creditedTodayBefore;
@@ -100,9 +101,8 @@ SessionReward computeSessionReward({
 
   var bonus = 0, bonusSun = 0;
   final after = taskCreditedBefore + credited;
-  if (taskTargetMinutes > 0 &&
-      taskCreditedBefore < taskTargetMinutes &&
-      after >= taskTargetMinutes) {
+  final reached = taskCreditedBefore < taskTargetMinutes && after >= taskTargetMinutes;
+  if (taskTargetMinutes > 0 && !goalBonusPaid && (doneEarly || reached)) {
     bonus = (after * Rules.goalBonusRate).round();
     final flat = Rules.goalBonusFor(taskTargetMinutes);
     bonus += flat;

@@ -37,6 +37,8 @@ class AppState {
     List<Map<String, String>>? goalsDone,
     Set<String>? eventsClaimed,
     Set<String>? doneEarly,
+    Map<String, List<int>>? bonusLog,
+    this.seedDebt = 0,
     this.birthday,
     this.petSince,
     this.goalSince,
@@ -76,7 +78,8 @@ class AppState {
         goalsDone = goalsDone ?? [],
         petLog = petLog ?? [],
         eventsClaimed = eventsClaimed ?? {},
-        doneEarly = doneEarly ?? {};
+        doneEarly = doneEarly ?? {},
+        bonusLog = bonusLog ?? {};
 
   String? goal;
   Species? species;
@@ -141,6 +144,13 @@ class AppState {
 
   /// 목표보다 일찍 끝내 '다 했어요'로 달성한 할 일('날|할 일 id', 12-20).
   final Set<String> doneEarly;
+
+  /// 준 보너스 기록: '날|할 일 id'(목표 보너스)·'날|*'(완벽한 하루)·'날|!'(복귀 선물) → [씨앗, 햇살].
+  /// 하루에 한 번씩만 주고, 기록을 지우면 준 만큼만 돌려받으려고 둔다(12-24). 최근 며칠만 남긴다.
+  final Map<String, List<int>> bonusLog;
+
+  /// 이미 쓴 씨앗이라 기록을 지울 때 못 돌려받은 몫. 다음에 받는 씨앗에서 뺀다.
+  int seedDebt;
 
   /// 내 생일('MM-DD', 선택).
   String? birthday;
@@ -233,6 +243,8 @@ class AppState {
         if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
         if (eventsClaimed.isNotEmpty) 'events': eventsClaimed.toList(),
         if (doneEarly.isNotEmpty) 'doneEarly': doneEarly.toList(),
+        if (bonusLog.isNotEmpty) 'bonusLog': bonusLog,
+        if (seedDebt > 0) 'seedDebt': seedDebt,
         if (birthday != null) 'birthday': birthday,
         if (petSince != null) 'petSince': petSince,
         if (goalSince != null) 'goalSince': goalSince,
@@ -319,6 +331,8 @@ class AppState {
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
       eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
       doneEarly: j['doneEarly'] == null ? null : {...(j['doneEarly'] as List).cast<String>()},
+      bonusLog: ((j['bonusLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      seedDebt: (j['seedDebt'] as int?) ?? 0,
       birthday: j['birthday'] as String?,
       petSince: j['petSince'] as String?,
       goalSince: j['goalSince'] as String?,

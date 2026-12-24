@@ -231,6 +231,7 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
         7 => tr('일주일 연속! 정말 대단해!'),
         14 => tr('2주 연속! 이제 진짜 습관이야!'),
         30 => tr('한 달 연속!! 최고야!'),
+        365 => tr('1년 연속!! 우리 정말 해냈어!'),
         _ => tr('{p0}일 연속!! 믿을 수 없어!', {'p0': n}),
       };
     }

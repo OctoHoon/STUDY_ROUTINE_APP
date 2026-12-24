@@ -38,6 +38,7 @@ class AppState {
     Set<String>? eventsClaimed,
     Set<String>? doneEarly,
     Map<String, List<int>>? bonusLog,
+    Map<String, List<int>>? perfectReady,
     this.seedDebt = 0,
     this.birthday,
     this.petSince,
@@ -79,7 +80,8 @@ class AppState {
         petLog = petLog ?? [],
         eventsClaimed = eventsClaimed ?? {},
         doneEarly = doneEarly ?? {},
-        bonusLog = bonusLog ?? {};
+        bonusLog = bonusLog ?? {},
+        perfectReady = perfectReady ?? {};
 
   String? goal;
   Species? species;
@@ -148,6 +150,9 @@ class AppState {
   /// 준 보너스 기록: '날|할 일 id'(목표 보너스)·'날|*'(완벽한 하루)·'날|!'(복귀 선물) → [씨앗, 햇살].
   /// 하루에 한 번씩만 주고, 기록을 지우면 준 만큼만 돌려받으려고 둔다(12-24). 최근 며칠만 남긴다.
   final Map<String, List<int>> bonusLog;
+
+  /// 할 일을 모두 해서 하루 마감 때 받을 보너스: 날 → [씨앗, 햇살]. 마감을 잊으면 다음에 열 때 준다.
+  final Map<String, List<int>> perfectReady;
 
   /// 이미 쓴 씨앗이라 기록을 지울 때 못 돌려받은 몫. 다음에 받는 씨앗에서 뺀다.
   int seedDebt;
@@ -244,6 +249,7 @@ class AppState {
         if (eventsClaimed.isNotEmpty) 'events': eventsClaimed.toList(),
         if (doneEarly.isNotEmpty) 'doneEarly': doneEarly.toList(),
         if (bonusLog.isNotEmpty) 'bonusLog': bonusLog,
+        if (perfectReady.isNotEmpty) 'perfectReady': perfectReady,
         if (seedDebt > 0) 'seedDebt': seedDebt,
         if (birthday != null) 'birthday': birthday,
         if (petSince != null) 'petSince': petSince,
@@ -332,6 +338,7 @@ class AppState {
       eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
       doneEarly: j['doneEarly'] == null ? null : {...(j['doneEarly'] as List).cast<String>()},
       bonusLog: ((j['bonusLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      perfectReady: ((j['perfectReady'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
       seedDebt: (j['seedDebt'] as int?) ?? 0,
       birthday: j['birthday'] as String?,
       petSince: j['petSince'] as String?,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/app_controller.dart';
 import '../domain/models.dart';
 import 'screens/day_close_sheet.dart';
+import 'screens/evolve_scene.dart';
 import 'screens/decorate_screen.dart';
 import 'widgets/tutorial.dart';
 import 'screens/hall_screen.dart';
@@ -208,10 +209,20 @@ class _MainShellState extends State<MainShell> {
       final missed = c.autoStamped;
       if (missed.isEmpty || !mounted || c.state.species == null) return;
       c.autoStamped = [];
+      final stamped = missed.where((r) => r.stamped).length;
+      final from = missed.first.stageBefore, to = missed.last.stageAfter;
       await showStampCelebration(context, petStageAsset(c.state.species!, c.stage), missed.last,
-          note: missed.length == 1 ? tr('어제 마감을 깜빡했지? 도장 찍어 뒀어!') : tr('마감을 깜빡한 {p0}일에 도장 찍어 뒀어!', {'p0': missed.length}),
+          note: stamped == 0
+              ? tr('지난 할 일을 모두 해서 보너스를 넣어 뒀어!')
+              : stamped == 1
+                  ? tr('어제 마감을 깜빡했지? 도장 찍어 뒀어!')
+                  : tr('마감을 깜빡한 {p0}일에 도장 찍어 뒀어!', {'p0': stamped}),
           stamps: c.state.stamps,
           vacations: c.state.vacations);
+      final sp = c.state.species;
+      if (to > from && mounted && sp != null) {
+        await showEvolveScene(context, species: sp, from: from, to: to, name: c.state.petName ?? sp.defaultPetName);
+      }
     });
   }
 

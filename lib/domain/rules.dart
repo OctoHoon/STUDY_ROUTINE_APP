@@ -7,7 +7,8 @@ class Rules {
   /// 하루에 보상으로 인정하는 최대 분.
   static const int dailyCapMinutes = 600;
 
-  /// 할 일의 목표 시간을 처음 넘길 때 주는 보너스 비율.
+  /// 할 일 목표를 채우면 기록한 시간의 이만큼을 씨앗·햇살로 더 준다. '다 했어요'로 일찍 끝내면 절반.
+  /// 12-24 사용자: 할 일마다 붙던 고정 보너스는 할 일을 여러 개 등록할수록 유리해서 없앴다.
   static const double goalBonusRate = 0.2;
 
   /// 뽀모도로: 집중 25분, 쉬기 5분.
@@ -20,15 +21,16 @@ class Rules {
   static int get maxPetNameChars => appLang == AppLang.ko ? 8 : 12;
   static int get maxTaskTitleChars => appLang == AppLang.ko ? 12 : 18;
 
-  /// 할 일 목표를 채우면 주는 보너스(씨앗·햇살 같음). 목표 길이의 절반, 10~30.
-  /// 12-17: 고정 30이면 아주 작은 목표 여러 개가 유리해서 목표 크기에 맞춤(Claude 제안, 사용자 승인).
-  static int goalBonusFor(int targetMinutes) =>
-      targetMinutes < goalFlatMinTarget ? 0 : (targetMinutes / 2).round().clamp(10, 30);
+  /// 이 할 일에서 오늘 받을 수 있는 목표 보너스(씨앗·햇살 같음). 목표 시간까지만 센다.
+  static int goalBonusFor({required int creditedMinutes, required int targetMinutes, bool doneEarly = false}) {
+    if (targetMinutes <= 0) return 0;
+    if (creditedMinutes >= targetMinutes) return (targetMinutes * goalBonusRate).round();
+    if (!doneEarly || creditedMinutes < minCreditedMinutes) return 0;
+    return (creditedMinutes * goalBonusRate / 2).round();
+  }
 
-  /// 보너스를 받으려면 할 일 목표가 이 분 이상이어야 한다(아주 짧은 목표로 쪼개기 방지).
-  static const int goalFlatMinTarget = 20;
-
-  /// 오늘 할 일 목표를 모두 채운 날 한 번 주는 '완벽한 하루' 보너스(오늘 목표 합에 맞춤).
+  /// 오늘 할 일 목표를 모두 채운 날 하루 마감 때 한 번 주는 '완벽한 하루' 보너스(오늘 목표 합에 맞춤).
+  /// '다 했어요'로 일찍 끝낸 할 일이 있으면 절반(12-24 사용자).
   static int perfectDaySeedsFor(int goalMinutes) => goalMinutes.clamp(20, 100);
   static int perfectDaySunshineFor(int goalMinutes) => (goalMinutes / 2).round().clamp(10, 60);
 
@@ -84,14 +86,14 @@ class SessionReward {
 ///
 /// [sessionMinutes] 이번 기록 시간, [creditedTodayBefore] 오늘 이미 인정된 분,
 /// [taskCreditedBefore] 이 할 일에서 오늘 이미 인정된 분, [taskTargetMinutes] 목표 시간,
-/// [goalBonusPaid] 오늘 이 할 일의 목표 보너스를 이미 받았는지(하루 한 번),
-/// [doneEarly] 기록 없이 '다 했어요'를 먼저 누른 할 일인지(최소 분을 채우면 그때 보너스를 준다).
+/// [goalBonusPaid] 오늘 이 할 일에서 이미 받은 목표 보너스(모자란 만큼만 더 준다),
+/// [doneEarly] '다 했어요'로 일찍 끝낸 할 일인지.
 SessionReward computeSessionReward({
   required int sessionMinutes,
   required int creditedTodayBefore,
   required int taskCreditedBefore,
   required int taskTargetMinutes,
-  bool goalBonusPaid = false,
+  int goalBonusPaid = 0,
   bool doneEarly = false,
 }) {
   if (sessionMinutes < Rules.minCreditedMinutes) return SessionReward.none;
@@ -99,20 +101,14 @@ SessionReward computeSessionReward({
   if (room <= 0) return SessionReward.none;
   final credited = sessionMinutes < room ? sessionMinutes : room;
 
-  var bonus = 0, bonusSun = 0;
-  final after = taskCreditedBefore + credited;
-  final reached = taskCreditedBefore < taskTargetMinutes && after >= taskTargetMinutes;
-  if (taskTargetMinutes > 0 && !goalBonusPaid && (doneEarly || reached)) {
-    bonus = (after * Rules.goalBonusRate).round();
-    final flat = Rules.goalBonusFor(taskTargetMinutes);
-    bonus += flat;
-    bonusSun = flat;
-  }
+  final earned = Rules.goalBonusFor(
+      creditedMinutes: taskCreditedBefore + credited, targetMinutes: taskTargetMinutes, doneEarly: doneEarly);
+  final bonus = earned > goalBonusPaid ? earned - goalBonusPaid : 0;
   return SessionReward(
     creditedMinutes: credited,
     seeds: credited + bonus,
-    sunshine: credited + bonusSun,
+    sunshine: credited + bonus,
     goalBonusSeeds: bonus,
-    goalBonusSunshine: bonusSun,
+    goalBonusSunshine: bonus,
   );
 }

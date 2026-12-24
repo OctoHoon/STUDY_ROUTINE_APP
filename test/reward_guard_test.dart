@@ -36,51 +36,112 @@ void main() {
 
   (int, int) wallet() => (c.state.seeds, c.state.sunshine);
 
-  test('기록 없이 다 했어요: 달성으로는 치지만 보너스는 5분을 채운 뒤 한 번', () async {
+  test('목표 보너스는 기록한 시간의 20%뿐: 할 일을 쪼개도 같다', () async {
+    final one = await add(60);
+    final r = await record(one, 60);
+    expect((r.reward.goalBonusSeeds, r.reward.goalBonusSunshine), (12, 12));
+    var split = 0;
+    for (var i = 0; i < 3; i++) {
+      split += (await record(await add(20), 20)).reward.goalBonusSeeds;
+    }
+    expect(split, 12);
+    // 목표를 넘겨 오래 해도 목표 시간까지만 센다.
+    expect((await record(await add(20), 100)).reward.goalBonusSeeds, 4);
+  });
+
+  test('다 했어요: 절반만, 이어서 목표를 채우면 나머지를 마저 준다', () async {
     final t = await add(60);
-    final r = await c.markDoneEarly(t.id);
+    await record(t, 30);
+    expect((await c.markDoneEarly(t.id))!.bonusSeeds, 3);
+    await c.undoDoneEarly(t.id);
+    expect((await c.markDoneEarly(t.id))!.bonusSeeds, 0);
+    expect((await record(t, 30)).reward.goalBonusSeeds, 9);
+    expect((await record(t, 30)).reward.goalBonusSeeds, 0);
+  });
+
+  test('기록 없이 다 했어요: 달성으로는 치지만 보너스는 5분을 채운 뒤', () async {
+    final t = await add(60);
+    expect((await c.markDoneEarly(t.id))!.bonusSeeds, 0);
     expect(c.taskDoneToday(t.id), isTrue);
-    expect((r!.bonusSeeds, r.perfectDaySeeds), (0, 0));
+    expect(c.perfectReadyToday, isNull);
+    expect(await c.closeDay(), isNull);
     expect(wallet(), (0, 0));
-    final s = await record(t, 5);
-    expect(s.reward.goalBonusSeeds, 1 + Rules.goalBonusFor(60));
-    expect(s.perfectDaySeeds, Rules.perfectDaySeedsFor(60));
-    final more = await record(t, 60);
-    expect((more.reward.goalBonusSeeds, more.perfectDaySeeds), (0, 0));
+    expect((await record(t, 10)).reward.goalBonusSeeds, 1);
+    expect(c.perfectReadyToday, (30, 15)); // 60·30의 절반
   });
 
-  test('누르기만 한 할 일이 섞이면 완벽한 하루가 아니다', () async {
+  test('모두 달성 보너스는 하루 마감 때 준다, 일찍 끝낸 게 있으면 절반', () async {
     final a = await add(60), b = await add(20);
-    await c.markDoneEarly(b.id);
-    expect((await record(a, 60)).perfectDaySeeds, 0);
-    expect((await record(b, 5)).perfectDaySeeds, Rules.perfectDaySeedsFor(80));
-  });
-
-  test('다 했어요 뒤 더 해서 목표를 넘겨도 목표 보너스는 한 번', () async {
-    final t = await add(60);
-    await add(60);
-    await record(t, 10);
-    expect((await c.markDoneEarly(t.id))!.bonusSeeds, greaterThan(0));
-    expect((await record(t, 60)).reward.goalBonusSeeds, 0);
-  });
-
-  test('목표 시간을 올려 다시 넘겨도 목표 보너스는 한 번', () async {
-    final t = await add(20);
-    expect((await record(t, 20)).reward.goalBonusSeeds, greaterThan(0));
-    await c.updateTask(t.id, targetMinutes: 25);
-    expect((await record(t, 5)).reward.goalBonusSeeds, 0);
-  });
-
-  test('다 끝낸 뒤 새 할 일을 끝내도 완벽한 하루는 하루 한 번, 다음 날엔 다시', () async {
-    final a = await add(60);
-    expect((await record(a, 60)).perfectDaySeeds, greaterThan(0));
-    final b = await add(20);
-    expect((await record(b, 20)).perfectDaySeeds, 0);
-    now = now.add(const Duration(days: 1));
     await record(a, 60);
-    final r = await record(b, 20);
-    expect(r.reward.goalBonusSeeds, greaterThan(0));
-    expect(r.perfectDaySeeds, greaterThan(0));
+    expect(c.perfectReadyToday, isNull);
+    await record(b, 20);
+    expect(wallet(), (96, 96));
+    expect(c.perfectReadyToday, (80, 40));
+    final r = await c.closeDay();
+    expect((r!.stamped, r.perfectSeeds, r.perfectSunshine), (true, 80, 40));
+    expect(wallet(), (96 + 80 + 10, 96 + 40));
+    expect(await c.closeDay(), isNull);
+    // 마감한 뒤 새 할 일을 끝내도 하루 한 번.
+    await record(await add(20), 20);
+    expect(await c.closeDay(), isNull);
+    now = now.add(const Duration(days: 1));
+    for (final t in c.state.tasks) {
+      await record(t, 10);
+      await c.markDoneEarly(t.id);
+    }
+    expect(c.perfectReadyToday, (50, 25));
+  });
+
+  test('일찍 마감한 뒤 마저 하면 다시 마감할 때 보너스만 준다', () async {
+    final a = await add(60);
+    await record(a, 30);
+    expect((await c.closeDay())!.perfectSeeds, 0);
+    await record(a, 30);
+    final r = await c.closeDay();
+    expect((r!.stamped, r.attendanceSeeds, r.perfectSeeds, r.milestone), (false, 0, 60, false));
+  });
+
+  test('마감을 잊어도 다음에 열 때 챙겨 준다, 다음 날 할 일을 바꿔도 그대로', () async {
+    final a = await add(60);
+    await record(a, 60);
+    final before = c.state.seeds;
+    now = now.add(const Duration(days: 1));
+    await c.addTask('새 할 일', TaskCategory.study, 200);
+    final again = AppController(storage: storage, clock: () => now);
+    await again.load();
+    expect((again.autoStamped.single.stamped, again.autoStamped.single.perfectSeeds), (true, 60));
+    expect(again.state.seeds, before + 10 + 60);
+    final third = AppController(storage: storage, clock: () => now);
+    await third.load();
+    expect(third.autoStamped, isEmpty);
+  });
+
+  test('마감 보너스 햇살로 자라면 결과에 단계가 담긴다', () async {
+    final a = await add(60);
+    c.state.sunshine = 510;
+    await record(a, 60); // 510 + 72
+    final r = await c.closeDay(); // + 30 → 612
+    expect((r!.stageBefore, r.stageAfter, r.evolved), (1, 2, true));
+  });
+
+  test('마감 뒤 기록을 지우면 보너스를 돌려놓고, 고치면 그대로 둔다', () async {
+    final a = await add(60);
+    await record(a, 60);
+    await c.closeDay();
+    final seeds = c.state.seeds;
+    final s = c.state.sessions.last;
+    await c.editSession(s, a.id, s.start.subtract(const Duration(minutes: 5)), s.end.subtract(const Duration(minutes: 5)));
+    expect(c.state.seeds, seeds);
+    await c.deleteSession(c.state.sessions.last);
+    expect(c.state.seeds, 10);
+    expect(c.perfectReadyToday, isNull);
+  });
+
+  test('목표 시간을 올려 다시 넘기면 늘어난 만큼만 더 준다', () async {
+    final t = await add(20);
+    expect((await record(t, 20)).reward.goalBonusSeeds, 4);
+    await c.updateTask(t.id, targetMinutes: 30);
+    expect((await record(t, 10)).reward.goalBonusSeeds, 2);
   });
 
   test('할 일 만들기→다 했어요→지우기를 되풀이해도 씨앗이 늘지 않는다', () async {
@@ -166,7 +227,7 @@ void main() {
     await c.start(t.id);
     now = DateTime(2026, 12, 8, 9);
     final r = await c.stop(endAt: st.add(const Duration(hours: 3)));
-    expect((r!.reward.seeds, r.perfectDaySeeds), (180, 0));
+    expect(r!.reward.seeds, 180);
     expect((await record(t, 60)).reward.goalBonusSeeds, greaterThan(0));
   });
 
@@ -189,7 +250,7 @@ void main() {
     final (_, err) = await c.editSession(s, t.id, s.end, s.start);
     expect(err, isNotNull);
     expect(wallet(), before);
-    expect(c.goalBonusPaidToday(t.id), isTrue);
+    expect(c.state.bonusLog['${c.todayKey}|${t.id}'], [12, 12]);
   });
 
   test('업데이트한 날 예전 저장본: 이미 받은 보너스를 또 주지 않는다', () async {
@@ -202,8 +263,8 @@ void main() {
     c = AppController(storage: storage, clock: () => now);
     await c.load();
     await c.updateTask(t.id, targetMinutes: 65);
-    final r = await record(c.taskById(t.id)!, 5);
-    expect((r.reward.goalBonusSeeds, r.perfectDaySeeds), (0, 0));
+    expect((await record(c.taskById(t.id)!, 5)).reward.goalBonusSeeds, lessThanOrEqualTo(1));
+    expect(c.perfectReadyToday, isNull);
   });
 
   test('파는 장기 알도 열두 칸마다 씨앗, 지웠다 넣어도 한 번', () async {
@@ -233,6 +294,6 @@ void main() {
       seen.add(c.daysToAdult(Species.rabbit));
       now = now.add(const Duration(days: 1));
     }
-    expect(seen, {(7500 / (270 * 5 / 7).round()).ceil()});
+    expect(seen, {(7500 / (276 * 5 / 7).round()).ceil()});
   });
 }

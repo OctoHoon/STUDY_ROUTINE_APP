@@ -517,7 +517,12 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       _viewRoom = now ?? startRoomId;
       changed = true;
     } else if (now != null && now != _viewRoom && _fadeTo == null) {
-      _fadeTo = now;
+      // 어둡게 바꾸는 건 방 하나씩 볼 때만(12-24 사용자: 펫 따라가기는 암전 없이 이어서).
+      if (_roomMode) {
+        _fadeTo = now;
+      } else {
+        _viewRoom = now;
+      }
     }
     if (_fadeTo != null) {
       _fade = math.min(1, _fade + dt / 0.18);

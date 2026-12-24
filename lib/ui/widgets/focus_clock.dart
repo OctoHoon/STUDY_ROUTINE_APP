@@ -104,7 +104,12 @@ class FocusClock extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              // 작은 폰·영어에서 'This session 06:0'처럼 잘리던 것(12-24 점검) → 안쪽 원 폭에 맞춰 줄인다.
+              ConstrainedBox(
+               constraints: BoxConstraints(maxWidth: d * 0.78),
+               child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
                 reached ? tr('목표 달성!\n더 하는 중') : tr('남은 시간\n이번 기록 {p0}', {'p0': fmt(elapsed)}),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -113,6 +118,8 @@ class FocusClock extends StatelessWidget {
                   color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
                   fontWeight: reached ? FontWeight.bold : null,
                 ),
+              ),
+               ),
               ),
             ]),
           ),

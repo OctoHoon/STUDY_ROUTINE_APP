@@ -843,14 +843,13 @@ class AppController extends ChangeNotifier {
       );
 
   /// 그날 할 일을 모두 했으면 마감 때 줄 보너스 [씨앗, 햇살], 아니면 null.
-  /// 일찍 끝낸 할 일이 있으면 절반, 5분도 기록하지 않고 누르기만 한 할 일이 있으면 없다.
+  /// '다 했어요'로 끝낸 할 일도 똑같이 치되, 5분도 기록하지 않고 누르기만 한 할 일이 있으면 없다.
   List<int>? _perfectDayOn(String day) {
     if (!_allTasksDone(day)) return null;
     final ts = tasksOn(day).where((t) => t.targetMinutes > 0);
     if (ts.any((t) => taskCreditedOn(day, t.id) < Rules.minCreditedMinutes)) return null;
-    final part = ts.every((t) => taskCreditedOn(day, t.id) >= t.targetMinutes) ? 1.0 : 0.5;
     final goal = goalMinutesOn(day);
-    return [(Rules.perfectDaySeedsFor(goal) * part).round(), (Rules.perfectDaySunshineFor(goal) * part).round()];
+    return [Rules.perfectDaySeedsFor(goal), Rules.perfectDaySunshineFor(goal)];
   }
 
   /// 마감 때 줄 보너스를 적어 둔다. 다음 날 할 일을 고쳐도 그날 한 것으로 받게 그날그날 적는다.
@@ -1016,7 +1015,7 @@ class AppController extends ChangeNotifier {
   int get goalCreditedToday => goalCreditedOn(todayKey);
 
   /// 목표보다 일찍 끝났을 때 오늘 이 할 일을 달성으로 친다. 기록 중이면 먼저 끝낸다.
-  /// 목표 보너스는 5분 이상 기록했을 때 절반만 준다(12-24 사용자). 이어서 목표를 채우면 나머지를 마저 준다.
+  /// 목표 보너스는 5분 이상 기록했으면 달성과 똑같이 준다(12-24 사용자). 이어서 더 하면 늘어난 만큼 마저 준다.
   Future<EarlyDoneResult?> markDoneEarly(String taskId) async {
     final t = taskById(taskId);
     if (t == null || t.targetMinutes <= 0) return null;

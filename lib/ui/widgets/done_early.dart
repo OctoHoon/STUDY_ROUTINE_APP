@@ -9,7 +9,7 @@ import '../screens/reward_dialog.dart';
 import '../sfx.dart';
 
 /// 목표보다 일찍 끝났을 때 '다 했어요'로 오늘 달성 처리(12-20 사용자 요청).
-/// 목표 보너스는 절반만, 5분 이상 기록했을 때 준다(12-24 사용자).
+/// 목표 보너스는 달성과 똑같이, 5분 이상 기록했을 때 준다(12-24 사용자).
 Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t) async {
   final done = c.taskCreditedToday(t.id) + (c.state.active?.taskId == t.id ? c.activeElapsed.inMinutes : 0);
   final ok = await showDialog<bool>(
@@ -18,8 +18,8 @@ Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t)
       title: Text(tr('{p0} 다 했어요?', {'p0': t.title})),
       content: Text(keepWords(
         done >= Rules.minCreditedMinutes
-                ? tr('목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n일찍 끝내면 보너스는 절반이에요.', {'p0': t.targetMinutes, 'p1': done})
-                : tr('목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n{p2}분 이상 기록하면 보너스를 절반 받아요.', {'p0': t.targetMinutes, 'p1': done, 'p2': Rules.minCreditedMinutes}),
+                ? tr('목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n일찍 끝내도 보너스는 똑같이 받아요.', {'p0': t.targetMinutes, 'p1': done})
+                : tr('목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n{p2}분 이상 기록하면 보너스를 받아요.', {'p0': t.targetMinutes, 'p1': done, 'p2': Rules.minCreditedMinutes}),
       )),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('더 할래요'))),

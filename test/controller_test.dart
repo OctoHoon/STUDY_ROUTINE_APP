@@ -608,10 +608,10 @@ void main() {
     expect(SessionRecord.fromJson(s.toJson()).restMinutes, 20);
   });
 
-  test('일찍 끝나면 다 했어요: 달성으로 치고, 보너스는 절반, 되돌려도 두 번 안 준다', () async {
+  test('일찍 끝나면 다 했어요: 달성으로 치고, 보너스도 똑같이, 되돌려도 두 번 안 준다', () async {
     final t = c.state.tasks.first;
     t.targetMinutes = 60;
-    // 10분만 하고 다 했어요 → 달성, 보너스는 절반(12-24 사용자).
+    // 10분만 하고 다 했어요 → 달성, 보너스도 똑같이(12-24 사용자).
     await c.start(t.id);
     now = now.add(const Duration(minutes: 10));
     final seeds0 = c.state.seeds;
@@ -628,7 +628,7 @@ void main() {
     await c.start(t.id);
     now = now.add(const Duration(minutes: 25));
     final r2 = await c.markDoneEarly(t.id);
-    expect(r.bonusSeeds + r2!.bonusSeeds, (35 * 0.1).round());
+    expect(r.bonusSeeds + r2!.bonusSeeds, (35 * 0.2).round());
     expect(AppState.fromJsonString(c.state.toJsonString()).doneEarly, contains('${c.todayKey}|${t.id}'));
     // 다른 할 일도 누르면 보너스.
     final t2 = c.state.tasks[1];

@@ -7,7 +7,7 @@ class Rules {
   /// 하루에 보상으로 인정하는 최대 분.
   static const int dailyCapMinutes = 600;
 
-  /// 할 일 목표를 채우면 기록한 시간의 이만큼을 씨앗·햇살로 더 준다. '다 했어요'로 일찍 끝내면 절반.
+  /// 할 일 목표를 채우면 기록한 시간의 이만큼을 씨앗·햇살로 더 준다. '다 했어요'로 일찍 끝내도 똑같다(12-24 사용자).
   /// 12-24 사용자: 할 일마다 붙던 고정 보너스는 할 일을 여러 개 등록할수록 유리해서 없앴다.
   static const double goalBonusRate = 0.2;
 
@@ -26,11 +26,11 @@ class Rules {
     if (targetMinutes <= 0) return 0;
     if (creditedMinutes >= targetMinutes) return (targetMinutes * goalBonusRate).round();
     if (!doneEarly || creditedMinutes < minCreditedMinutes) return 0;
-    return (creditedMinutes * goalBonusRate / 2).round();
+    return (creditedMinutes * goalBonusRate).round();
   }
 
   /// 오늘 할 일 목표를 모두 채운 날 하루 마감 때 한 번 주는 '완벽한 하루' 보너스(오늘 목표 합에 맞춤).
-  /// '다 했어요'로 일찍 끝낸 할 일이 있으면 절반(12-24 사용자).
+  /// '다 했어요'로 일찍 끝낸 할 일도 달성으로 친다(12-24 사용자).
   static int perfectDaySeedsFor(int goalMinutes) => goalMinutes.clamp(20, 100);
   static int perfectDaySunshineFor(int goalMinutes) => (goalMinutes / 2).round().clamp(10, 60);
 

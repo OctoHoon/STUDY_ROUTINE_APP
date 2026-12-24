@@ -49,13 +49,13 @@ void main() {
     expect((await record(await add(20), 100)).reward.goalBonusSeeds, 4);
   });
 
-  test('다 했어요: 절반만, 이어서 목표를 채우면 나머지를 마저 준다', () async {
+  test('다 했어요: 달성과 똑같이 기록한 시간의 20%, 더 하면 늘어난 만큼만', () async {
     final t = await add(60);
     await record(t, 30);
-    expect((await c.markDoneEarly(t.id))!.bonusSeeds, 3);
+    expect((await c.markDoneEarly(t.id))!.bonusSeeds, 6);
     await c.undoDoneEarly(t.id);
     expect((await c.markDoneEarly(t.id))!.bonusSeeds, 0);
-    expect((await record(t, 30)).reward.goalBonusSeeds, 9);
+    expect((await record(t, 30)).reward.goalBonusSeeds, 6);
     expect((await record(t, 30)).reward.goalBonusSeeds, 0);
   });
 
@@ -66,11 +66,11 @@ void main() {
     expect(c.perfectReadyToday, isNull);
     expect(await c.closeDay(), isNull);
     expect(wallet(), (0, 0));
-    expect((await record(t, 10)).reward.goalBonusSeeds, 1);
-    expect(c.perfectReadyToday, (30, 15)); // 60·30의 절반
+    expect((await record(t, 10)).reward.goalBonusSeeds, 2);
+    expect(c.perfectReadyToday, (60, 30));
   });
 
-  test('모두 달성 보너스는 하루 마감 때 준다, 일찍 끝낸 게 있으면 절반', () async {
+  test('모두 달성 보너스는 하루 마감 때 준다, 일찍 끝내도 똑같다', () async {
     final a = await add(60), b = await add(20);
     await record(a, 60);
     expect(c.perfectReadyToday, isNull);
@@ -89,7 +89,7 @@ void main() {
       await record(t, 10);
       await c.markDoneEarly(t.id);
     }
-    expect(c.perfectReadyToday, (50, 25));
+    expect(c.perfectReadyToday, (100, 50));
   });
 
   test('일찍 마감한 뒤 마저 하면 다시 마감할 때 보너스만 준다', () async {

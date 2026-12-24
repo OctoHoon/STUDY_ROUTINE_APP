@@ -1239,8 +1239,6 @@
 "{p0|이} 단숨에 {p1}단계까지 자랐어요!": "{p0} grew all the way to stage {p1}!",
 "1년 연속!! 우리 정말 해냈어!": "A whole year in a row!! We really did it!",
 "받은 씨앗 {p0}개도 돌려놓아요. 이미 쓴 만큼은 다음에 받을 씨앗에서 빠져요.": "The {p0} seeds it earned will be returned too. Any you already spent will come out of the next seeds you earn.",
-"목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n일찍 끝내면 보너스는 절반이에요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nFinishing early gives half the bonus.",
-"목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n{p2}분 이상 기록하면 보너스를 절반 받아요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nRecord at least {p2} min to get half the bonus.",
 "모두 달성! 하루 마감 때 씨앗 {p0} 더 받아요": "All done! {p0} more seeds when you close the day",
 "오늘 할 일 모두 달성!\n하루 마감 때 씨앗 {p0}개를 더 받아요": "All tasks done today!\nYou get {p0} more seeds when you close the day",
 "할 일을 모두 해냈구나! 약속한 보너스 받아 줘.": "You finished everything! Here is your bonus.",
@@ -1248,5 +1246,7 @@
 "오늘 할 일 모두 달성!": "All tasks done today!",
 "보너스 받기": "Get bonus",
 "할 일 모두 달성 보너스 {p0} 포함": "Includes {p0} for finishing all tasks",
-"지난 할 일을 모두 해서 보너스를 넣어 뒀어!": "You finished all your tasks, so I added your bonus!"
+"지난 할 일을 모두 해서 보너스를 넣어 뒀어!": "You finished all your tasks, so I added your bonus!",
+"목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n일찍 끝내도 보너스는 똑같이 받아요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nYou get the same bonus for finishing early.",
+"목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n{p2}분 이상 기록하면 보너스를 받아요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nRecord at least {p2} min to get the bonus."
 }

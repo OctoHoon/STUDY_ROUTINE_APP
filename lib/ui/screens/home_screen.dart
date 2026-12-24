@@ -15,6 +15,7 @@ import '../widgets/day_clock.dart';
 import '../../data/friend_sync.dart';
 import 'friends_screen.dart';
 import '../widgets/pet_sprite.dart';
+import '../widgets/home_hud.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import '../widgets/done_early.dart';
@@ -24,6 +25,8 @@ import 'day_close_sheet.dart';
 import '../keep_words.dart' show eunNeun, keepWords;
 import 'goal_achieved.dart';
 import 'records_screen.dart';
+
+HudStyle? previewHud;
 
 /// 집 화면: 방, 하루 시계, 오늘 할 일 칩.
 class HomeScreen extends StatefulWidget {
@@ -188,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 10),
                   ] else
                     SizedBox.shrink(key: TutorialKeys.evolve),
-                  CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
+                  if (previewHud == null) CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
                 ],
               ),
             ],
@@ -399,6 +402,12 @@ class _HomeScreenState extends State<HomeScreen> {
               camMode: st.houseCam,
               onCamMode: c.setHouseCam,
             ),
+            if (previewHud != null)
+              Positioned(
+                right: 8,
+                top: previewHud == HudStyle.sign ? 0 : 8,
+                child: HomeHud(key: const Key('homeHud'), clock: c.clock, seeds: st.seeds, style: previewHud!),
+              ),
             Positioned(
               left: 6,
               bottom: 6,

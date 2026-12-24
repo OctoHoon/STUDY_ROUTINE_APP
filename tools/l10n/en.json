@@ -211,7 +211,7 @@
 "캐릭터 도감": "Character album",
 "함께 · {p0}": "Now · {p0}",
 "키우기 {p0}": "{p0}",
-"키우기 {p0} · 다 자랄 때까지 {p1}시간": "Difficulty: {p0} · {p1}h to fully grown",
+"키우기 {p0} · 다 자랄 때까지 {p1}": "Difficulty: {p0} · {p1} to fully grown",
 "열매 글귀": "Fruit notes",
 "{p0}개": "{p0}",
 "하루를 마감하면 열매가 열리고, 안에 든 글귀가 여기 모여요.": "Close your day and a fruit appears. The note inside is collected here.",
@@ -1248,5 +1248,7 @@
 "할 일 모두 달성 보너스 {p0} 포함": "Includes {p0} for finishing all tasks",
 "지난 할 일을 모두 해서 보너스를 넣어 뒀어!": "You finished all your tasks, so I added your bonus!",
 "목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n일찍 끝내도 보너스는 똑같이 받아요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nYou get the same bonus for finishing early.",
-"목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n{p2}분 이상 기록하면 보너스를 받아요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nRecord at least {p2} min to get the bonus."
+"목표 {p0}분 중 {p1}분 했어요.\n오늘은 이 할 일을 달성한 걸로 할게요.\n{p2}분 이상 기록하면 보너스를 받아요.": "You did {p1} of {p0} min.\nWe'll count this task as done for today.\nRecord at least {p2} min to get the bonus.",
+"햇살": "Sunshine",
+"오래 해서 햇살은 조금씩 쌓여요": "Long day! Sunshine builds up more slowly now"
 }

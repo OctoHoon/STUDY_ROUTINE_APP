@@ -29,6 +29,7 @@ Future<void> showRewardDialog(
     if (r.reward.creditedMinutes > 0) tr('기록 {p0}분', {'p0': r.reward.creditedMinutes}),
     if (r.reward.goalBonusSeeds > 0)
       tr('목표 달성 보너스 씨앗 {p0}{p1}', {'p0': r.reward.goalBonusSeeds, 'p1': r.reward.goalBonusSunshine > 0 && !c.grownUp ? tr(' · 햇살 {p0}', {'p0': r.reward.goalBonusSunshine}) : ''}),
+    if (r.reward.sunshineSlowed && !c.grownUp) tr('오래 해서 햇살은 조금씩 쌓여요'),
     if (r.longStep > 0) tr('한 걸음 더 자랐어요! 작은 변화 {p0}/{p1} · 씨앗 {p2}', {'p0': r.longStep, 'p1': Species.longSteps, 'p2': Rules.longStepSeeds}),
     if (c.perfectReadyToday case (final seeds, _) when r.reward.creditedMinutes > 0)
       tr('오늘 할 일 모두 달성!\n하루 마감 때 씨앗 {p0}개를 더 받아요', {'p0': seeds}),

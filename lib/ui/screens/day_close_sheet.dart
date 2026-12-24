@@ -172,10 +172,10 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
                 await showStampCelebration(widget.parent, pet, r,
                     note: r.stamped ? null : tr('오늘 할 일 모두 달성!'),
                     stamps: c.state.stamps, vacations: c.state.vacations);
-                if (r.evolved && widget.parent.mounted) await _showEvolved(widget.parent, c, r);
                 // 마감 선물: 열매 속 한 줄.
                 final f = await c.takeFortune(r.day);
                 if (widget.parent.mounted) await showFortuneFruit(widget.parent, f);
+                if (r.evolved && widget.parent.mounted) await _showEvolved(widget.parent, c, r);
               } else {
                 SfxPlayer.play(Sfx.tap);
               }
@@ -310,12 +310,16 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       const SizedBox(height: 10),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: tr('씨앗'), prefix: '+'),
-                        if (r.streakSeeds > 0) ...[
+                        if (r.totalSunshine > 0) ...[
                           const SizedBox(width: 6),
-                          Text(tr('(연속 보너스 {p0} 포함)', {'p0': r.streakSeeds}),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                          CurrencyChip(icon: sunIcon, value: r.totalSunshine, label: tr('햇살'), prefix: '+'),
                         ],
                       ]),
+                      if (r.streakSeeds > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(tr('(연속 보너스 {p0} 포함)', {'p0': r.streakSeeds}),
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                      ],
                       if (r.perfectSeeds > 0) ...[
                         const SizedBox(height: 4),
                         Text(tr('할 일 모두 달성 보너스 {p0} 포함', {'p0': r.perfectSeeds}),

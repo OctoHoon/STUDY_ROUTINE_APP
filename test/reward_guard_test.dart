@@ -75,11 +75,12 @@ void main() {
     await record(a, 60);
     expect(c.perfectReadyToday, isNull);
     await record(b, 20);
-    expect(wallet(), (96, 96));
+    expect(wallet(), (96, 60 + 12 + 10 + 4)); // 1시간 뒤로는 햇살이 절반
     expect(c.perfectReadyToday, (80, 40));
     final r = await c.closeDay();
     expect((r!.stamped, r.perfectSeeds, r.perfectSunshine), (true, 80, 40));
-    expect(wallet(), (96 + 80 + 10, 96 + 40));
+    expect(r.totalSunshine, 60 + 40);
+    expect(wallet(), (96 + 80 + 10, 86 + 40 + 60));
     expect(await c.closeDay(), isNull);
     // 마감한 뒤 새 할 일을 끝내도 하루 한 번.
     await record(await add(20), 20);
@@ -118,9 +119,9 @@ void main() {
 
   test('마감 보너스 햇살로 자라면 결과에 단계가 담긴다', () async {
     final a = await add(60);
-    c.state.sunshine = 510;
-    await record(a, 60); // 510 + 72
-    final r = await c.closeDay(); // + 30 → 612
+    c.state.sunshine = 450;
+    await record(a, 60); // 450 + 72
+    final r = await c.closeDay(); // + 60 + 30 → 612
     expect((r!.stageBefore, r.stageAfter, r.evolved), (1, 2, true));
   });
 
@@ -267,6 +268,32 @@ void main() {
     expect(c.perfectReadyToday, isNull);
   });
 
+  test('기록을 어떻게 나누거나 지워도 하루 햇살 합은 같다', () async {
+    c.state.sunshine = 1000; // 단계 바닥(600)에 걸리지 않게
+    final a = await add(0);
+    await record(a, 50);
+    await record(a, 100);
+    await record(a, 90);
+    expect(wallet(), (240, 1000 + Rules.sunshineForDay(240)));
+    await c.deleteSession(c.state.sessions.first);
+    expect(wallet(), (190, 1000 + Rules.sunshineForDay(190)));
+    await c.deleteSession(c.state.sessions.last);
+    await c.deleteSession(c.state.sessions.last);
+    expect(wallet(), (0, 1000));
+  });
+
+  test('출석 도장에 햇살 60: 하루 한 번, 다 자란 펫이면 화면에 안 보인다', () async {
+    final a = await add(60);
+    await record(a, 5);
+    expect((await c.closeDay())!.totalSunshine, 60);
+    expect(c.state.sunshine, 65);
+    expect(await c.closeDay(), isNull);
+    now = now.add(const Duration(days: 1));
+    c.state.sunshine = 8000;
+    await record(a, 5);
+    expect((await c.closeDay())!.totalSunshine, 0);
+  });
+
   test('파는 장기 알도 열두 칸마다 씨앗, 지웠다 넣어도 한 번', () async {
     for (final sp in [Species.seasons, Species.dragon]) {
       final step = sp.thresholds.last ~/ 12;
@@ -294,6 +321,6 @@ void main() {
       seen.add(c.daysToAdult(Species.rabbit));
       now = now.add(const Duration(days: 1));
     }
-    expect(seen, {(7500 / (276 * 5 / 7).round()).ceil()});
+    expect(seen, {(7500 / (264 * 5 / 7).round()).ceil()});
   });
 }

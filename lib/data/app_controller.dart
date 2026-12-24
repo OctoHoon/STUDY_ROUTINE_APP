@@ -85,6 +85,7 @@ class StampResult {
     this.streakSeeds = 0,
     this.perfectSeeds = 0,
     this.perfectSunshine = 0,
+    this.totalSunshine = 0,
   });
 
   /// 이번에 도장을 찍었나(이미 마감한 날의 보너스만 받았으면 false).
@@ -92,6 +93,9 @@ class StampResult {
 
   /// 오늘 할 일을 모두 해서 받은 보너스.
   final int perfectSeeds, perfectSunshine;
+
+  /// 이번 마감으로 받은 햇살(도장 + 모두 달성). 이미 다 자란 펫이면 0.
+  final int totalSunshine;
 
   /// 보너스 햇살로 자랐으면 두 단계가 다르다.
   final int stageBefore, stageAfter;
@@ -466,13 +470,15 @@ class AppController extends ChangeNotifier {
     return m;
   }
 
-  /// 할 일 목표를 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루).
+  /// 할 일 목표를 다 채울 때 하루에 받는 햇살(기록 + 목표 보너스 + 완벽한 하루 + 출석 도장).
   /// 요일마다 할 일이 다를 수 있어 한 주를 평균한다(12-24: 주말에 보면 기간이 세 배로 보였다).
   int get dailySunshineAtGoal {
     int sunFor(int goal, Iterable<TaskItem> ts) =>
-        goal +
-        ts.fold<int>(0, (a, t) => a + Rules.goalBonusFor(creditedMinutes: t.targetMinutes, targetMinutes: t.targetMinutes)) +
-        Rules.perfectDaySunshineFor(goal);
+        Rules.sunshineForDay(goal) +
+        Rules.bonusSunshineFor(
+            ts.fold<int>(0, (a, t) => a + Rules.goalBonusFor(creditedMinutes: t.targetMinutes, targetMinutes: t.targetMinutes)), goal) +
+        Rules.perfectDaySunshineFor(goal) +
+        Rules.attendanceSunshine;
     var week = 0;
     for (var wd = 1; wd <= 7; wd++) {
       final ts = state.tasks.where((t) => t.onWeekday(wd) && t.targetMinutes > 0);
@@ -484,6 +490,12 @@ class AppController extends ChangeNotifier {
 
   /// 이 종을 알에서 어른까지 키우는 데 걸리는 날(매일 목표를 채운다고 칠 때).
   int daysToAdult(Species sp) => (sp.thresholds.last / dailySunshineAtGoal).ceil();
+
+  /// 다음 모습까지 남은 때: 1시간 안쪽이면 분, 아니면 매일 목표를 채울 때의 날수.
+  /// 햇살이 기록 시간과 달라져(출석·보너스·오래 하면 덜 쌓임) 시간으로는 맞지 않는다(12-24).
+  String timeLeftLabel(int sunshine) => sunshine < 60
+      ? Species.timeForSunshine(sunshine)
+      : tr('약 {p0}일', {'p0': (sunshine / dailySunshineAtGoal).ceil()});
 
   /// "약 3주"·"약 4개월" 같은 짧은 말.
   String growTimeLabel(Species sp) {
@@ -868,16 +880,21 @@ class AppController extends ChangeNotifier {
     return p == null ? null : (p[0], p[1]);
   }
 
+  /// 마감 때 햇살을 받는다: 장기 알의 작은 변화와 진화 갈래도 함께 챙긴다.
+  void _gainSunshine(int n) {
+    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
+    state.sunshine += n;
+    _passLongSteps(stepBefore);
+    if (state.branch == null && stage >= Species.branchStage) state.branch = decideBranch(minutesByCategory());
+  }
+
   /// 적어 둔 '모두 달성' 보너스를 준다(하루 한 번). 준 (씨앗, 햇살).
   (int, int) _payPerfectDay(String day) {
     final p = state.perfectReady.remove(day);
     if (p == null || state.bonusLog.containsKey('$day|*')) return (0, 0);
     _logBonus('$day|*', p[0], p[1]);
     _gainSeeds(p[0]);
-    final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
-    state.sunshine += p[1];
-    _passLongSteps(stepBefore);
-    if (state.branch == null && stage >= Species.branchStage) state.branch = decideBranch(minutesByCategory());
+    _gainSunshine(p[1]);
     return (p[0], p[1]);
   }
 
@@ -914,7 +931,8 @@ class AppController extends ChangeNotifier {
     final lost = <String, List<int>>{};
     if (state.bonusLog[task] case final paid?) {
       final keep = _goalBonusOn(day, s.taskId);
-      if (paid.any((x) => x > keep)) lost[task] = [for (final x in paid) math.max(0, x - keep)];
+      final back = paid[0] - keep;
+      if (back > 0) lost[task] = [back, (paid[1] * back / paid[0]).round()];
     }
     if (state.bonusLog[perfect] case final paid? when creditedOn(day) == 0 || (perfectBefore && _perfectDayOn(day) == null)) {
       lost[perfect] = paid;
@@ -933,7 +951,9 @@ class AppController extends ChangeNotifier {
     final day = logicalDayKey(s.end);
     if (day != todayKey) return false;
     if (!state.sessions.contains(s)) return false;
-    var seeds = s.creditedMinutes, sun = s.creditedMinutes;
+    final dayMinutes = creditedOn(day);
+    var seeds = s.creditedMinutes;
+    var sun = Rules.sunshineForDay(dayMinutes) - Rules.sunshineForDay(dayMinutes - s.creditedMinutes);
     for (final MapEntry(key: k, value: b) in _bonusesLostWithout(s).entries) {
       final paid = state.bonusLog.remove(k)!;
       if (paid[0] > b[0] || paid[1] > b[1]) state.bonusLog[k] = [paid[0] - b[0], paid[1] - b[1]];
@@ -1028,14 +1048,16 @@ class AppController extends ChangeNotifier {
     final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
     final key = '$today|$taskId';
     final bonus = math.max(0, _goalBonusOn(today, taskId) - (state.bonusLog[key]?[0] ?? 0));
+    var sun = 0;
     if (bonus > 0) {
-      _addBonusLog(key, bonus, bonus);
+      sun = Rules.bonusSunshineFor(bonus, creditedToday);
+      _addBonusLog(key, bonus, sun);
       _gainSeeds(bonus);
-      state.sunshine += bonus;
+      state.sunshine += sun;
     }
     _passLongSteps(stepBefore);
     await _commit();
-    return EarlyDoneResult(stopped: stopped, bonusSeeds: bonus, bonusSunshine: bonus);
+    return EarlyDoneResult(stopped: stopped, bonusSeeds: bonus, bonusSunshine: sun);
   }
 
   /// '다 했어요'를 되돌린다(이미 받은 보너스는 그대로, 다시 눌러도 또 주지 않는다).
@@ -1068,11 +1090,14 @@ class AppController extends ChangeNotifier {
   /// [day]를 마감한다: 도장(아직이면)과 '모두 달성' 보너스를 준다.
   StampResult _close(String day) {
     final before = stage;
+    final grown = grownUp;
     final stamp = !state.stamps.contains(day);
     if (stamp) state.stamps.add(day);
     final streak = streakEndingOn(DateTime.parse(day));
     final attendance = stamp ? Rules.attendanceSeeds : 0, bonus = stamp ? Rules.streakBonusFor(streak) : 0;
+    final sun = stamp ? Rules.attendanceSunshine : 0;
     _gainSeeds(attendance + bonus);
+    if (sun > 0) _gainSunshine(sun);
     final (perfSeeds, perfSun) = _payPerfectDay(day);
     return StampResult(
       day: day,
@@ -1082,6 +1107,7 @@ class AppController extends ChangeNotifier {
       streak: streak,
       perfectSeeds: perfSeeds,
       perfectSunshine: perfSun,
+      totalSunshine: grown ? 0 : sun + perfSun,
       stageBefore: before,
       stageAfter: stage,
     );

@@ -44,11 +44,11 @@ void main() {
   });
 
   test('알 상점 기간: 매일 목표를 채울 때 기준, 이름 바꾸기는 8자까지', () async {
-    // 기본 할 일 90분+20분 → 110분 + 목표 보너스(20%) 18+4 + 완벽한 하루(합의 절반) 55 = 187.
-    expect(c.dailySunshineAtGoal, 187);
-    expect(c.daysToAdult(Species.rabbit), (7500 / 187).ceil());
-    expect(c.growTimeLabel(Species.rabbit), '약 6주');
-    expect(c.growTimeLabel(Species.octopus), '약 3개월');
+    // 기본 할 일 90분+20분 → 110분의 햇살 85(1시간 뒤로는 절반) + 목표 보너스 22의 85/110 = 17 + 완벽한 하루 55 + 출석 도장 60 = 217.
+    expect(c.dailySunshineAtGoal, 217);
+    expect(c.daysToAdult(Species.rabbit), (7500 / 217).ceil());
+    expect(c.growTimeLabel(Species.rabbit), '약 5주');
+    expect(c.growTimeLabel(Species.octopus), '약 2개월');
     await c.renamePet('아주아주아주긴이름이에요');
     expect(c.state.petName!.length, 8);
   });
@@ -70,9 +70,9 @@ void main() {
     final sun = c.state.sunshine;
     await c.stop();
     expect(c.perfectReadyToday, (100, 55));
-    expect(c.state.sunshine - sun, a.targetMinutes + 18);
+    expect(c.state.sunshine - sun, 65 + 14); // 20분 뒤의 90분: 40 + 25
     expect((await c.closeDay())!.perfectSeeds, 100);
-    expect(c.state.sunshine - sun, a.targetMinutes + 18 + 55);
+    expect(c.state.sunshine - sun, 65 + 14 + 55 + 60);
     await c.start(a.id);
     now = now.add(const Duration(minutes: 10));
     await c.stop();
@@ -511,9 +511,9 @@ void main() {
     expect(c.freeSnackReady, isTrue);
   });
 
-  test('장기 알: 매일 목표면 1년 남짓(목표 보너스를 20%로 줄여 482일), 작은 변화 12번마다 씨앗', () async {
+  test('장기 알: 매일 목표면 약 1년, 작은 변화 12번마다 씨앗', () async {
     expect(Species.star.isLong, isTrue);
-    expect(c.daysToAdult(Species.star), inInclusiveRange(330, 500));
+    expect(c.daysToAdult(Species.star), inInclusiveRange(330, 460));
     expect(Species.star.longStepFor(7499), 0);
     expect(Species.star.longStepFor(7500), 1);
     expect(Species.star.longStepFor(999999), 12);

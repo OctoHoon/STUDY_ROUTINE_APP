@@ -27,9 +27,16 @@ void main() {
       final r = computeSessionReward(
           sessionMinutes: 40, creditedTodayBefore: 50, taskCreditedBefore: 50, taskTargetMinutes: 90);
       expect(r.goalBonusSeeds, 18); // 90 * 0.2
-      expect(r.goalBonusSunshine, 18);
+      expect(r.goalBonusSunshine, 15); // 하루 90분의 햇살 75: 18 * 75 / 90
       expect(r.seeds, 58);
-      expect(r.sunshine, 58);
+      expect(r.sunshine, 40); // 10 + 30분의 절반 15 + 보너스 15
+    });
+
+    test('햇살은 1시간 뒤로 절반, 3시간 뒤로 4분의 1. 씨앗은 그대로', () {
+      expect([for (final m in [0, 40, 60, 120, 180, 480]) Rules.sunshineForDay(m)], [0, 40, 60, 90, 120, 195]);
+      final r = computeSessionReward(
+          sessionMinutes: 300, creditedTodayBefore: 180, taskCreditedBefore: 0, taskTargetMinutes: 0);
+      expect((r.seeds, r.sunshine, r.sunshineSlowed), (300, 75, true));
     });
 
     test('짧은 목표도 20%', () {

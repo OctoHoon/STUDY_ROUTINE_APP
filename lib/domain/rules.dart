@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../l10n/tr.dart';
 /// 보상·경제 규칙. 수치는 기획서의 초기값이며 시제품에서 조정한다.
 class Rules {
@@ -10,6 +12,15 @@ class Rules {
   /// 할 일 목표를 채우면 기록한 시간의 이만큼을 씨앗·햇살로 더 준다. '다 했어요'로 일찍 끝내도 똑같다(12-24 사용자).
   /// 12-24 사용자: 할 일마다 붙던 고정 보너스는 할 일을 여러 개 등록할수록 유리해서 없앴다.
   static const double goalBonusRate = 0.2;
+
+  /// 하루에 [minutes]분 기록했을 때 쌓이는 햇살. 1시간까지는 1분에 1, 3시간까지는 절반, 그 뒤로는 4분의 1.
+  /// 짧게 매일 하는 사람과 오래 하는 사람의 펫이 너무 다르게 자라지 않게(12-24 사용자). 씨앗은 줄지 않는다.
+  static int sunshineForDay(int minutes) =>
+      (minutes.clamp(0, 60) + (minutes - 60).clamp(0, 120) / 2 + math.max(0, minutes - 180) / 4).round();
+
+  /// 목표 보너스 햇살: 씨앗 보너스를 그날 햇살이 쌓인 비율만큼 줄인다.
+  static int bonusSunshineFor(int bonusSeeds, int dayMinutes) =>
+      dayMinutes <= 0 ? 0 : (bonusSeeds * sunshineForDay(dayMinutes) / dayMinutes).round();
 
   /// 뽀모도로: 집중 25분, 쉬기 5분.
   static const int pomoFocusMinutes = 25;
@@ -39,6 +50,9 @@ class Rules {
 
   /// 그날 첫 기록 때 주는 출석 씨앗.
   static const int attendanceSeeds = 10;
+
+  /// 출석 도장과 함께 주는 햇살. 하루 기록이 짧아도 꾸준히 오면 펫이 잘 자라게(12-24 사용자).
+  static const int attendanceSunshine = 60;
 
   /// 7일 연속 출석마다 추가로 주는 씨앗(아래 고비가 아닌 날).
   static const int weeklyStreakSeeds = 50;
@@ -78,6 +92,9 @@ class SessionReward {
   final int goalBonusSeeds;
   final int goalBonusSunshine;
 
+  /// 오늘 오래 해서 햇살이 기록한 분보다 덜 쌓였나.
+  bool get sunshineSlowed => sunshine - goalBonusSunshine < creditedMinutes;
+
   static const none =
       SessionReward(creditedMinutes: 0, seeds: 0, sunshine: 0, goalBonusSeeds: 0);
 }
@@ -104,11 +121,14 @@ SessionReward computeSessionReward({
   final earned = Rules.goalBonusFor(
       creditedMinutes: taskCreditedBefore + credited, targetMinutes: taskTargetMinutes, doneEarly: doneEarly);
   final bonus = earned > goalBonusPaid ? earned - goalBonusPaid : 0;
+  final dayMinutes = creditedTodayBefore + credited;
+  final recordSun = Rules.sunshineForDay(dayMinutes) - Rules.sunshineForDay(creditedTodayBefore);
+  final bonusSun = Rules.bonusSunshineFor(bonus, dayMinutes);
   return SessionReward(
     creditedMinutes: credited,
     seeds: credited + bonus,
-    sunshine: credited + bonus,
+    sunshine: recordSun + bonusSun,
     goalBonusSeeds: bonus,
-    goalBonusSunshine: bonus,
+    goalBonusSunshine: bonusSun,
   );
 }

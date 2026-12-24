@@ -183,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     EvolveBar(
                       key: TutorialKeys.evolve,
                       progress: species.progressFor(st.sunshine),
-                      label: tr('{p0} 남음', {'p0': Species.timeForSunshine(next - st.sunshine)}),
+                      label: tr('{p0} 남음', {'p0': c.timeLeftLabel(next - st.sunshine)}),
                     ),
                     const SizedBox(width: 10),
                   ] else
@@ -305,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       key: TutorialKeys.close,
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                       onPressed: () => showDayCloseSheet(context, c),
-                      child: Text(c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
+                      child: Text(c.state.stamps.contains(c.todayKey) && c.perfectReadyToday != null ? tr('보너스 받기') : c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
                     ),
                   ]),
                 ),

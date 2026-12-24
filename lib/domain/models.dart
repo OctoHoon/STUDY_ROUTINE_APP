@@ -59,6 +59,7 @@ class SessionRecord {
     required this.creditedMinutes,
     required this.seeds,
     this.restMinutes = 0,
+    this.pet,
   });
 
   final String taskId;
@@ -70,6 +71,9 @@ class SessionRecord {
   /// 기록 중 '쉬기'로 쉰 시간(분). 기록 시간에서 빠진다.
   final int restMinutes;
 
+  /// 이 기록의 햇살을 받은 펫(종 이름). 예전 기록에는 없다.
+  final String? pet;
+
   int get rawMinutes => end.difference(start).inMinutes;
 
   Map<String, dynamic> toJson() => {
@@ -79,6 +83,7 @@ class SessionRecord {
         'creditedMinutes': creditedMinutes,
         'seeds': seeds,
         if (restMinutes > 0) 'rest': restMinutes,
+        if (pet != null) 'pet': pet,
       };
 
   factory SessionRecord.fromJson(Map<String, dynamic> j) => SessionRecord(
@@ -88,6 +93,7 @@ class SessionRecord {
         creditedMinutes: j['creditedMinutes'] as int,
         seeds: j['seeds'] as int,
         restMinutes: (j['rest'] as int?) ?? 0,
+        pet: j['pet'] as String?,
       );
 }
 

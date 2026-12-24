@@ -159,11 +159,14 @@ class _ForgotSheetState extends State<_ForgotSheet> {
 
   Future<void> _delete() async {
     final s = widget.edit!;
+    final refund = widget.c.refundSeedsFor(s);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('이 기록을 지울까요?')),
-        content: Text(keepWords(tr('받은 씨앗 {p0}개도 돌려놓아요.', {'p0': s.seeds}))),
+        content: Text(keepWords(refund > widget.c.state.seeds
+            ? tr('받은 씨앗 {p0}개도 돌려놓아요. 이미 쓴 만큼은 다음에 받을 씨앗에서 빠져요.', {'p0': refund})
+            : tr('받은 씨앗 {p0}개도 돌려놓아요.', {'p0': refund}))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('그만두기'))),
           FilledButton(key: const Key('deleteSessionOk'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('지우기'))),

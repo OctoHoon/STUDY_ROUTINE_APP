@@ -186,8 +186,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       progress: species.progressFor(st.sunshine),
                       label: tr('{p0} 남음', {'p0': Species.timeForSunshine(next - st.sunshine)}),
                     ),
+                    const SizedBox(width: 10),
                   ] else
                     SizedBox.shrink(key: TutorialKeys.evolve),
+                  CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
                 ],
               ),
             ],
@@ -405,9 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: HomeHud(
                 key: const Key('homeHud'),
                 clock: c.clock,
-                seeds: st.seeds,
                 compact: MediaQuery.sizeOf(context).height < 740,
-                sideBySide: MediaQuery.sizeOf(context).height < 600,
               ),
             ),
             Positioned(

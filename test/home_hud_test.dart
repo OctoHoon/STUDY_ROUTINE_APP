@@ -1,4 +1,4 @@
-// 집 화면 오른쪽 위 나무 팻말: 날짜·시간·씨앗이 맞고, 분이 바뀌면 따라 바뀌고, 단추와 겹치지 않는다.
+// 집 화면 오른쪽 위 나무 팻말: 날짜·시간이 맞고, 분이 바뀌면 따라 바뀌고, 단추와 겹치지 않는다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/app_controller.dart';
@@ -17,7 +17,6 @@ void main() {
       await c.onboard(goal: '목표', species: Species.cat, petName: '콩이');
       await c.setTutorialDone(true);
       await c.markEntered();
-      await c.debugAddSeeds(123456 - c.state.seeds);
       tester.view.physicalSize = size * 2;
       tester.view.devicePixelRatio = 2;
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -29,7 +28,6 @@ void main() {
       String text(String k) => tester.widget<Text>(find.byKey(Key(k))).data!;
       expect(text('hudDate'), '12월 24일 목');
       expect(text('hudTime'), '오후 10:46');
-      expect(text('hudSeeds'), '123,456');
 
       final hud = tester.getRect(find.byKey(const Key('homeHud')));
       for (final k in ['houseCam', 'houseOverview', 'friendsButton']) {

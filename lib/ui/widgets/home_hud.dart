@@ -6,21 +6,17 @@ import 'package:intl/intl.dart';
 import '../../l10n/tr.dart';
 import 'currency.dart';
 
-/// 집 화면 오른쪽 위에 줄로 매달린 나무 팻말: 날짜·요일·시간, 그 아래 씨앗(새싹 그림) 수.
+/// 집 화면 오른쪽 위에 줄로 매달린 나무 팻말: 날짜·요일·시간.
 /// 뒤의 벽 장식·집을 만질 수 있게 손가락은 그대로 통과시킨다.
 class HomeHud extends StatefulWidget {
-  const HomeHud({super.key, required this.clock, required this.seeds, this.compact = false, this.sideBySide = false});
+  const HomeHud({super.key, required this.clock, this.compact = false});
   final DateTime Function() clock;
-  final int seeds;
 
-  /// 키 작은 폰(SE): 아래 시점 단추와 닿지 않게 줄과 여백을 줄인다.
+  /// 키 작은 폰(SE): 집이 낮으니 줄과 여백을 줄인다.
   final bool compact;
 
-  /// 아주 작은 폰(키 600 미만): 집이 낮아 두 팻말을 옆으로 나란히 건다.
-  final bool sideBySide;
-
   /// 집 화면이 말풍선·안내 글을 비켜 띄울 자리(팻말 폭·높이에 여유를 더한 값).
-  static const reserved = Size(116, 92);
+  static const reserved = Size(116, 62);
 
   @override
   State<HomeHud> createState() => _HomeHudState();
@@ -90,34 +86,10 @@ class _HomeHudState extends State<HomeHud> with WidgetsBindingObserver {
         Text(DateFormat.jm(loc).format(now), key: const Key('hudTime'), style: _ink.copyWith(fontSize: small ? 15 : 16, fontWeight: FontWeight.bold)),
       ]),
     );
-    final seeds = Semantics(
-      label: tr('씨앗'),
-      child: Container(
-        decoration: _wood(const Color(0xFFF6DDAE)),
-        padding: small ? const EdgeInsets.fromLTRB(7, 0, 8, 1) : const EdgeInsets.fromLTRB(8, 2, 9, 3),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          // 10칸 도트 그림이라 정확히 두 배(20)로.
-          Image.asset(seedIcon, width: 20, height: 20, filterQuality: FilterQuality.none),
-          const SizedBox(width: 4),
-          Text(commas(widget.seeds), key: const Key('hudSeeds'), style: _ink.copyWith(fontSize: 13, fontWeight: FontWeight.bold)),
-        ]),
-      ),
-    );
     return IgnorePointer(
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: small ? 1.0 : 1.2,
-        child: widget.sideBySide
-            ? Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Column(mainAxisSize: MainAxisSize.min, children: [_ropes(40, 3), seeds]),
-                const SizedBox(width: 6),
-                Column(mainAxisSize: MainAxisSize.min, children: [_ropes(64, 3), date]),
-              ])
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                _ropes(64, small ? 3 : 9),
-                date,
-                _ropes(40, small ? 4 : 6),
-                seeds,
-              ]),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [_ropes(64, small ? 3 : 9), date]),
       ),
     );
   }

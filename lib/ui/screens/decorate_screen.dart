@@ -261,8 +261,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
     };
     // 키 큰 그림(트리·병풍 등)은 위로 솟은 만큼도 다른 가구와 겹치지 않게 본다(12-22 점검: 트리가 책상을 가림).
     final base = furnitureKeyParts(id).$1;
-    final (aw, ah) = houseFurnitureSizes[base] ?? (24, 24);
-    final up = ((ah * (houseArtTweak[base] ?? 1.0)) / houseTile).ceil();
+    final (aw, ah) = houseFurnitureSizes[HousePlacement(itemId: base, x: 0, y: 0, rot: houseDefaultRot(base)).artId] ?? (24, 24);
+    final up = (ah / houseTile).ceil();
     int crowd(HousePlacement p) => {
           for (final t in p.tiles)
             for (var dx = -1; dx <= 1; dx++)
@@ -373,13 +373,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
       return;
     }
     final cur = c.placementOf(id);
-    final (w, h) = HousePlacement.ofKey(id, x: 0, y: 0, rot: cur?.rot ?? 0).size;
+    final (w, h) = HousePlacement.ofKey(id, x: 0, y: 0, rot: cur?.rot ?? houseDefaultRot(furnitureKeyParts(id).$1)).size;
     // 누른 칸이 가구 아래 가운데쯤 오도록 맞춘다.
     final px = tx - (w - 1) ~/ 2;
     final py = ty - (h - 1);
     final ok = await c.place(id, px, py);
     if (!ok) {
-      final p = HousePlacement.ofKey(id, x: px, y: py, rot: cur?.rot ?? 0);
+      final p = HousePlacement.ofKey(id, x: px, y: py, rot: cur?.rot ?? houseDefaultRot(furnitureKeyParts(id).$1));
       setState(() => _preview = HousePreview(p, false));
       Future.delayed(const Duration(milliseconds: 700), () {
         if (mounted) setState(() => _preview = null);
@@ -1224,7 +1224,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(tr('{p0} 하나 더', {'p0': f.name})),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          PixelImage(houseFurnitureAsset(f.id), size: 112),
+          PixelImage(houseShopAsset(f.id), size: 112),
           const SizedBox(height: 8),
           Text(tr('지금 {p0}개 가지고 있어요.', {'p0': c.furnitureCount(f.id)}), style: const TextStyle(fontSize: 12, color: Colors.black54)),
           Text(_priceLine(furnitureCopyPrice(f), c.state.seeds), textAlign: TextAlign.center),
@@ -1274,7 +1274,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             ),
             padding: const EdgeInsets.all(6),
             child: Column(children: [
-              Expanded(child: Center(child: PixelImage(houseFurnitureAsset(f.id), size: 76))),
+              Expanded(child: Center(child: PixelImage(houseShopAsset(f.id), size: 76))),
               Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 2),
               if (owned)

@@ -1,7 +1,7 @@
 """가구가 바닥에 닿는 모양 표(그림자용). 그림을 넣거나 바꾸면 다시 돌린다.
 python3 tools/house/shadow_shapes.py -> lib/domain/house_shadows.dart
 그림 아래쪽 윤곽(다리·받침)을 찾아 볼록한 다각형으로 만든다. 좌표는 그림 아래 가운데가 (0, 0)인 그림 픽셀.
-위에서 본 채로 90도 돌리는 그림(침대·요가 매트)은 돌린 모양도 '<id>@<돌린 횟수>'로 넣는다."""
+위에서 본 채로 90도 돌리는 그림(요가 매트)은 돌린 모양도 '<id>@<돌린 횟수>'로 넣는다."""
 import glob, os
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +63,6 @@ for f in sorted(glob.glob(os.path.join(ART, '*.png'))):
     if n.endswith('_cover') or n.startswith('rug_'): continue
     im = Image.open(f).convert('RGBA')
     vs = [(n, im)]
-    if n.startswith('bed_'): vs.append((n+'@1', im.rotate(-90, expand=True)))
     if n == 'yoga': vs += [(f'{n}@{k}', im.rotate(-90*k, expand=True)) for k in (1, 2, 3)]
     for k, i in vs:
         p, w = shape(i, n)

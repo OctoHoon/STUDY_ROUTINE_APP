@@ -105,8 +105,8 @@ class HouseShadowPainter extends CustomPainter {
       clip.addRect(r);
     }
     canvas.clipPath(clip, doAntiAlias: false);
-    canvas.drawPath(cast, Paint()..isAntiAlias = false..color = houseShadowColor.withValues(alpha: 0.26));
-    canvas.drawPath(contact, Paint()..isAntiAlias = false..color = houseShadowColor.withValues(alpha: 0.28));
+    canvas.drawPath(cast, Paint()..isAntiAlias = false..color = houseShadowColor.withValues(alpha: 0.17));
+    canvas.drawPath(contact, Paint()..isAntiAlias = false..color = houseShadowColor.withValues(alpha: 0.19));
   }
 
   @override
@@ -128,8 +128,8 @@ class PetShadowPainter extends CustomPainter {
       canvas.drawPath(path, Paint()..isAntiAlias = false..color = houseShadowColor.withValues(alpha: alpha));
     }
 
-    oval(Offset.zero & size, 0.22);
-    oval(Rect.fromLTWH(size.width * 0.12, size.height * 0.18, size.width * 0.66, size.height * 0.64), 0.28);
+    oval(Offset.zero & size, 0.15);
+    oval(Rect.fromLTWH(size.width * 0.12, size.height * 0.18, size.width * 0.66, size.height * 0.64), 0.19);
   }
 
   @override
@@ -138,7 +138,7 @@ class PetShadowPainter extends CustomPainter {
 
 /// 그림 모양 그대로의 그림자(러그·벽 장식·벽에 붙은 가구).
 class ArtShadow extends StatelessWidget {
-  const ArtShadow({super.key, required this.asset, this.width, this.height, this.fit = BoxFit.fill, this.alpha = 0.3});
+  const ArtShadow({super.key, required this.asset, this.width, this.height, this.fit = BoxFit.fill, this.alpha = 0.2});
   final String asset;
   final double? width, height;
   final BoxFit fit;

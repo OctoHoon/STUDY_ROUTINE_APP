@@ -1340,7 +1340,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     if (room == null) return null;
     final (w, h) = _artSize(p);
     final band = Rect.fromLTRB(room.rect.left, room.rect.top, room.rect.right, room.floorTop * houseTile);
-    Widget img = ArtShadow(asset: houseFurnitureAsset(p.artId), width: w, height: h, alpha: 0.24);
+    Widget img = ArtShadow(asset: houseFurnitureAsset(p.artId), width: w, height: h, alpha: 0.16);
     if (p.flipped) img = Transform.flip(flipX: true, child: img);
     return Positioned.fromRect(
       rect: band,

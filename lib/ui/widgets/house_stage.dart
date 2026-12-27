@@ -1209,9 +1209,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final a = _animOrFallback(t.anim);
     if (a != null) {
       final slow = a == 'sleep' || a == 'wobble' ? _frame ~/ 2 : _frame;
-      // 세로 침대에서는 따로 고른 잠 그림이 있으면 그걸 쓴다(12-27 사용자가 펫마다 고름).
-      final upright = a == 'sleep' && t.over?.rot == 1 && hasAnim(sp, st, 'sleepv');
-      return petAnimFrame(sp, st, upright ? 'sleepv' : a, slow);
+      return petAnimFrame(sp, st, a, slow);
     }
     if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame ~/ 2);
     final cycle = _frame % 66;

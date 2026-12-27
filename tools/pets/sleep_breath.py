@@ -61,15 +61,14 @@ def quiet_row(a):
     return min(range(y0 + round(h*.45), y0 + round(h*.85)), key=diff)
 
 
-def make_vertical(kind, stage, a):
-    """세로 침대에서만 쓰는 잠 그림(sleepv, 12-27 사용자가 고른 43가지). a = 96칸 상자 그림 그대로."""
+def make_still(kind, stage, a):
+    """예전 정면 그림 한 장을 자세 그대로 숨만 쉬게 한다(12-27 사용자가 고른 펫들). a = 96칸 상자 그림."""
     d = os.path.join(ROOT, 'assets', 'pets', kind, f's{stage}'); cut = quiet_row(a)
-    a.save(os.path.join(d, 'sleepv_000.png'))
+    a.save(os.path.join(d, 'sleep_000.png'))
     two = Image.new('RGBA', a.size); two.paste(a.crop((0, cut+1, 96, 96)), (0, cut+1)); two.paste(a.crop((0, 0, 96, cut)), (0, 1))
-    two.save(os.path.join(d, 'sleepv_001.png'))
+    two.save(os.path.join(d, 'sleep_001.png'))
     f = os.path.join(ROOT, 'lib', 'ui', 'widgets', 'pet_rigs.dart'); s = open(f).read()
-    if re.search(rf"'{kind}{stage}': {{[^}}]*'sleepv'", s): return
-    s, n = re.subn(rf"('{kind}{stage}': {{[^}}]*'sleep': \d+)", r"\g<1>, 'sleepv': 2", s); assert n == 1, (kind, stage)
+    s, n = re.subn(rf"('{kind}{stage}': {{[^}}]*'sleep': )\d+", r"\g<1>2", s); assert n == 1, (kind, stage)
     open(f, 'w').write(s)
 
 

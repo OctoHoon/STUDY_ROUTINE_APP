@@ -334,7 +334,7 @@ const houseFootprints = <String, (int, int)>{
 };
 
 /// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'big_tree': 1.5, 'arc_lamp': 1.5, 'stool': 0.9, 'pet_cushion': 1.3, 'long_sofa': 1.3, 'big_bookcase': 1.3, 'byeongpung': 1.4, 'jagae': 1.25, 'red_lantern': 1.2, 'telescope': 1.3, 'planet_lamp': 1.2, 'star_beanbag': 1.15, 'lily_chair': 1.15, 'cattail_pot': 1.1, 'pond_basin': 1.4, 'jelly_lamp': 1.3, 'shell_chair': 1.3, 'coral_jar': 1.2, 'xmas_tree': 1.3, 'gift_pile': 1.3, 'igloo_lamp': 1.2, 'snowman_deco': 1.15, 'koi_bowl': 1.2, 'bamboo_pot': 1.2,
+const houseArtTweak = <String, double>{'big_tree': 1.4, 'arc_lamp': 1.5, 'stool': 0.9, 'pet_cushion': 1.3, 'long_sofa': 1.3, 'big_bookcase': 1.3, 'byeongpung': 1.4, 'jagae': 1.25, 'red_lantern': 1.2, 'telescope': 1.3, 'planet_lamp': 1.2, 'star_beanbag': 1.15, 'lily_chair': 1.15, 'cattail_pot': 1.1, 'pond_basin': 1.4, 'jelly_lamp': 1.3, 'shell_chair': 1.3, 'coral_jar': 1.2, 'xmas_tree': 1.3, 'gift_pile': 1.3, 'igloo_lamp': 1.2, 'snowman_deco': 1.15, 'koi_bowl': 1.2, 'bamboo_pot': 1.2,
     'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.6, 'vanity': 1.45, 'wardrobe': 1.5, 'beach_umbrella': 1.6, 'bookcart': 1.5,
     // 정면 그림(_front)은 비스듬한 원래 그림과 크기를 맞춘다.
     'toilet_side': 1.75, 'toilet_back': 1.8, 'bookshelf_side': 0.88, 'easel_side': 1.2,

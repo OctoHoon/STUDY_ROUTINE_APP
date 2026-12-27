@@ -91,6 +91,10 @@ def shell(im, src, box, pts, cx, cy, s):
             if not q[x, y][3]: continue
             f = (math.atan2(cy-y, x-cx) / math.pi * 9) % 1
             p[x, y] = dk if f < .2 or math.hypot(x-cx, y-cy) < 5 else lt if .5 < f < .8 else w
+    a = im.getchannel('A').load()
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            if a[x, y] and any(not (0 <= i < im.width and j < im.height) or (j >= 0 and not a[i, j]) for i, j in ((x-1, y), (x+1, y), (x, y-1), (x, y+1))): p[x, y] = k
 
 
 def side(name, v):
@@ -141,7 +145,7 @@ def side(name, v):
         for x, y in foot: part.putpixel((x, y), p[x, y]); p[x, y] = (0, 0, 0, 0)
         for y in range(20, 48):                                       # 베개 테두리가 아닌 머리판 선은 지운다
             for x in range(10, 31):
-                if region(b[x, y], x, y) == 'line' and not any(region(b[x+i, y+j], x+i, y+j) == 'pillow' for i in (-1, 0, 1) for j in (-1, 0, 1)): p[x, y] = (0, 0, 0, 0)
+                if region(b[x, y], x, y) == 'line' and not any(region(b[x+i, y+j], x+i, y+j) == 'pillow' for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)): p[x, y] = (0, 0, 0, 0)
         for y in range(48, base.height):
             for x in range(0, 9): p[x, y] = (0, 0, 0, 0)
         d = ImageDraw.Draw(im)
@@ -157,8 +161,17 @@ def side(name, v):
             o = Image.new('RGBA', base.size)
             shell(o, head, (0, 0, 31, 48), [(6, 25), (6, 16), (10, 9), (18, 6), (26, 9), (28, 17), (28, 26)], 16, 52, s); head = o
             d.rounded_rectangle((0, 46, 9, 82), 3, fill=w, outline=k); d.line((2, 49, 2, 79), fill=lt); d.line((7, 49, 7, 79), fill=dk)
+            ImageDraw.Draw(part).rectangle((98, 66, 119, 81), fill=w)   # 다리 사이를 메워 부채 모양으로
             shell(im, part, (96, 32, 124, 84), [(100, 76), (99, 67), (99, 58), (101, 49), (106, 41), (113, 39), (118, 46), (118, 55), (118, 65), (117, 74)], 109, 84, s)
+            for y in (82, 83):
+                for x in range(95, 124): p[x, y] = (0, 0, 0, 0)
+            for x in range(97, 122): p[x, 81] = k if p[x, 81][3] else p[x, 81]
     back.alpha_composite(head); back.alpha_composite(im); im = back; d = ImageDraw.Draw(im)
+    if end:   # 머리판과 베개 사이에 남은 작은 구멍을 메운다
+        o = Image.new('L', (im.width+2, im.height+2)); o.paste(im.getchannel('A'), (1, 1)); ImageDraw.floodfill(o, (0, 0), 255)
+        for y in range(im.height):
+            for x in range(im.width):
+                if not o.getpixel((x+1, y+1)): im.putpixel((x, y), dk)
     if s.get('wing'):
         o = Image.new('RGBA', base.size)                                 # 날개 자리만큼 이불을 줄여 길이를 맞춘다
         o.paste(im.crop((0, 0, 72, 84)), (13, 0)); o.paste(im.crop((85, 0, 124, 84)), (85, 0)); o.alpha_composite(wg, (0, 8)); im = o

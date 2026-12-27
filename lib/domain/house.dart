@@ -345,7 +345,7 @@ String houseShopAsset(String id) => houseFurnitureAsset(HousePlacement(itemId: i
 Offset houseSleepAt(HousePlacement bed) {
   if (bed.itemId == 'bed_basket') return const Offset(0.5, 0.46);
   if (bed.rot == 1) return const Offset(0.5, 0.48);
-  return Offset(bed.flipped ? 0.58 : 0.42, 0.32);
+  return Offset(bed.flipped ? 0.44 : 0.56, 0.41);
 }
 
 

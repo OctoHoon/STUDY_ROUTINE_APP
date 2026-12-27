@@ -676,7 +676,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   /// 책상 앞에 늘 놓이는 의자(앉아서 공부하는 자리). 뒤돌린 책상은 의자가 책상에 가려 그리지 않는다.
   ({String art, Offset base, bool mirror})? _chairFor(HousePlacement p) {
     if (p.item.role != FurnitureRole.study || p.itemId == 'desk_stump') return null;
-    final b = p.base;
+    final b = _baseOf(p);
     if (p.side) {
       final t = p.flipped ? (p.x + p.w, p.y + p.h - 1) : (p.x - 1, p.y + p.h - 1);
       if (!_map.walkable(t.$1, t.$2)) return null;
@@ -726,7 +726,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         _ => hasAnim(widget.species, widget.stage, 'hobby') ? 'hobby' : 'read',
       };
       if (p != null) {
-        final b = p.base;
+        final b = _baseOf(p);
         switch (p.item.role) {
           case FurnitureRole.exercise:
             final special = switch (p.itemId) {
@@ -766,7 +766,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         }
       }
       final rug = _find(FurnitureRole.rug);
-      if (rug != null) return _Spot(_front(rug), rug.base - const Offset(0, 16), anim, 'south', onTop: true);
+      if (rug != null) return _Spot(_front(rug), _baseOf(rug) - const Offset(0, 16), anim, 'south', onTop: true);
       return _Spot(idle.tile, idle.pos, anim, 'south');
     }
     if (sleeping) {
@@ -774,7 +774,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final head = bed == null ? null : houseBedHeads[bed.itemId];
       if (bed != null && head != null && hasAnim(widget.species, widget.stage, 'sleep')) {
         final (iw, ih) = _drawSize(bed);
-        final b = bed.base;
+        final b = _baseOf(bed);
         final Offset pos;
         final key = '${widget.species.name}${widget.stage + 1}';
         final upright = _uprightSleepers.contains(key);
@@ -1294,7 +1294,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       if (!p.item.flat) {
         final (w, h) = _drawSize(p);
         final k = houseArtTweak[p.artId] ?? houseArtTweak[p.itemId] ?? 1.0;
-        shadows.add(HouseShadow.of(p.artId, p.base, w, h, scale: k, flipped: p.flipped, quarterTurns: p.quarterTurns));
+        shadows.add(HouseShadow.of(p.artId, _baseOf(p), w, h, scale: k, flipped: p.flipped, quarterTurns: p.quarterTurns));
         stamp.write('|${p.itemId},${p.x},${p.y},${p.rot}');
       }
       if (_chairFor(p) case final c?) {
@@ -1316,8 +1316,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final (iw, ih) = _drawSize(p);
     final (ow, oh) = _artSize(p);
     return Positioned(
-      left: p.base.dx - iw / 2 + houseRugShadowOffset.dx,
-      top: p.base.dy - ih + houseRugShadowOffset.dy,
+      left: _baseOf(p).dx - iw / 2 + houseRugShadowOffset.dx,
+      top: _baseOf(p).dy - ih + houseRugShadowOffset.dy,
       child: IgnorePointer(
         child: RotatedBox(quarterTurns: p.quarterTurns, child: ArtShadow(asset: houseFurnitureAsset(p.artId), width: ow, height: oh)),
       ),
@@ -1347,11 +1347,24 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       child: IgnorePointer(
         child: ClipRect(
           child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: p.base.dx - w / 2 - band.left + 5, top: p.base.dy - h - band.top + 3, child: img),
+            Positioned(left: _baseOf(p).dx - w / 2 - band.left + 5, top: _baseOf(p).dy - h - band.top + 3, child: img),
           ]),
         ),
       ),
     );
+  }
+
+  /// 가구를 그리는 자리(그림 아래 가운데). 그림이 차지하는 칸보다 조금 넓은 가구(책장 등)를 방 끝 칸에 놓으면
+  /// 옆벽 위로 삐져나오니, 그만큼 방 안쪽으로 밀어 벽에 딱 붙인다(12-27 사용자). 칸·놓기 규칙은 그대로.
+  Offset _baseOf(HousePlacement p) {
+    final b = p.base, half = _drawSize(p).$1 / 2;
+    for (final r in houseRooms) {
+      if (p.x < r.x || p.x >= r.x + r.w || p.y < r.y || p.y >= r.y + r.h) continue;
+      final lo = r.rect.left + half, hi = r.rect.right - half;
+      if (lo > hi) break; // 방보다 넓은 그림은 그대로.
+      return Offset(b.dx.clamp(lo, hi), b.dy);
+    }
+    return b;
   }
 
   /// 화면에 그려지는 가구 그림 크기(돌린 것 반영).
@@ -1360,7 +1373,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     if (!widget.showPet || p.item.flat || p.depth <= petDepth) return false;
     if (_drag == null && busy) return false;
     final (iw, ih) = _drawSize(p);
-    final b = p.base;
+    final b = _baseOf(p);
     final art = Rect.fromLTWH(b.dx - iw / 2, b.dy - ih, iw.toDouble(), ih.toDouble());
     final body = Rect.fromLTRB(feet.dx - 18, feet.dy - 44, feet.dx + 18, feet.dy - 4);
     final hit = art.intersect(body);
@@ -1410,7 +1423,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   Widget _furniture(HousePlacement p, {double opacity = 1, bool cover = false}) {
     final (iw, ih) = _drawSize(p);
     final (ow, oh) = _artSize(p);
-    final b = p.base;
+    final b = _baseOf(p);
     final asset = houseFurnitureAsset(p.artId);
     Widget img = Image.asset(
       cover ? asset.replaceFirst('.png', '_cover.png') : asset,

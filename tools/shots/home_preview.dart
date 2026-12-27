@@ -1,4 +1,4 @@
-// 집 화면 캡처용 시작점: flutter build web -t tools/shots/hud_preview.dart (주소 ?at=&lang=&seeds=)
+// 집 화면 캡처용 시작점: flutter build web -t tools/shots/home_preview.dart (주소 ?at=&lang=&seeds=)
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:haru_sprout/data/app_controller.dart';

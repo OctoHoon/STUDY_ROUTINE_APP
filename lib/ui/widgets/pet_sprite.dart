@@ -28,7 +28,7 @@ String petFacingAsset(Species s, int stage, String dir) =>
 String petAnimFrame(Species s, int stage, String anim, int i) {
   final n = animFrames(s, stage, anim);
   // 엎드려 자는 그림은 두 장뿐(들숨·날숨)이라 천천히 번갈아 보인다.
-  if (anim == 'sleep' && n == 2) return '${_rigDir(s, stage)}/sleep_00${(i ~/ 5) % 2}.png';
+  if (anim.startsWith('sleep') && n == 2) return '${_rigDir(s, stage)}/${anim}_00${(i ~/ 5) % 2}.png';
   // 잠 동작은 앞쪽 프레임이 눈 뜬 채 잠드는 장면이라, 눈 감은 뒤쪽 절반만 되풀이한다.
   final h = anim == 'sleep' && n >= 4 ? n ~/ 2 : 0;
   final k = h + i % (n - h);

@@ -54,5 +54,24 @@ def make(kind, stage, src, flip=False, at=.55):
     open(f, 'w').write(s)
 
 
+def quiet_row(a):
+    """빼도 가장 티가 안 나는 줄: 바로 아래 줄과 가장 비슷한 줄(몸 높이의 45~85% 사이)."""
+    x0, y0, x1, y1 = a.getbbox(); p = a.load(); h = y1-y0
+    def diff(y): return sum(abs(p[x, y][c]*p[x, y][3] - p[x, y+1][c]*p[x, y+1][3]) for x in range(x0, x1) for c in range(3))
+    return min(range(y0 + round(h*.45), y0 + round(h*.85)), key=diff)
+
+
+def make_vertical(kind, stage, a):
+    """세로 침대에서만 쓰는 잠 그림(sleepv, 12-27 사용자가 고른 43가지). a = 96칸 상자 그림 그대로."""
+    d = os.path.join(ROOT, 'assets', 'pets', kind, f's{stage}'); cut = quiet_row(a)
+    a.save(os.path.join(d, 'sleepv_000.png'))
+    two = Image.new('RGBA', a.size); two.paste(a.crop((0, cut+1, 96, 96)), (0, cut+1)); two.paste(a.crop((0, 0, 96, cut)), (0, 1))
+    two.save(os.path.join(d, 'sleepv_001.png'))
+    f = os.path.join(ROOT, 'lib', 'ui', 'widgets', 'pet_rigs.dart'); s = open(f).read()
+    if re.search(rf"'{kind}{stage}': {{[^}}]*'sleepv'", s): return
+    s, n = re.subn(rf"('{kind}{stage}': {{[^}}]*'sleep': \d+)", r"\g<1>, 'sleepv': 2", s); assert n == 1, (kind, stage)
+    open(f, 'w').write(s)
+
+
 if __name__ == '__main__': make(sys.argv[1], int(sys.argv[2]), sys.argv[3], 'flip' in sys.argv[4:],
                                 float(next((v for v in sys.argv[4:] if v != 'flip'), .55)))

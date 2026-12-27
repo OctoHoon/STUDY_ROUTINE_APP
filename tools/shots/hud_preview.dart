@@ -1,12 +1,10 @@
-// 집 화면 표시 시안 캡처용 시작점: flutter build web -t tools/shots/hud_preview.dart (주소 ?hud=sign|calendar|pill&at=&lang=&seeds=)
+// 집 화면 캡처용 시작점: flutter build web -t tools/shots/hud_preview.dart (주소 ?at=&lang=&seeds=)
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
-import 'package:haru_sprout/ui/screens/home_screen.dart';
-import 'package:haru_sprout/ui/widgets/home_hud.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +21,5 @@ Future<void> main() async {
   await c.setMusic(on: false);
   await c.debugSetPet(Species.cat, 2);
   await c.debugAddSeeds(int.parse(q['seeds'] ?? '1240') - c.state.seeds);
-  final h = q['hud'];
-  previewHud = h == null ? null : HudStyle.values.byName(h);
   runApp(HaruApp(controller: c));
 }

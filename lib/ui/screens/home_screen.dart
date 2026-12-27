@@ -22,11 +22,9 @@ import '../widgets/done_early.dart';
 import '../widgets/forgot_record.dart';
 import '../widgets/goal_editor.dart';
 import 'day_close_sheet.dart';
-import '../keep_words.dart' show eunNeun, keepWords;
+import '../keep_words.dart' show keepWords;
 import 'goal_achieved.dart';
 import 'records_screen.dart';
-
-HudStyle? previewHud;
 
 /// 집 화면: 방, 하루 시계, 오늘 할 일 칩.
 class HomeScreen extends StatefulWidget {
@@ -188,10 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       progress: species.progressFor(st.sunshine),
                       label: tr('{p0} 남음', {'p0': Species.timeForSunshine(next - st.sunshine)}),
                     ),
-                    const SizedBox(width: 10),
                   ] else
                     SizedBox.shrink(key: TutorialKeys.evolve),
-                  if (previewHud == null) CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
                 ],
               ),
             ],
@@ -399,15 +395,21 @@ class _HomeScreenState extends State<HomeScreen> {
               sleeping: c.petSleepingNow && hasAnim(species, species.stageFor(st.sunshine), 'sleep'),
               onWake: c.wakePet,
               skyClock: c.skyNow,
+              topRightReserved: HomeHud.reserved,
               camMode: st.houseCam,
               onCamMode: c.setHouseCam,
             ),
-            if (previewHud != null)
-              Positioned(
-                right: 8,
-                top: previewHud == HudStyle.sign ? 0 : 8,
-                child: HomeHud(key: const Key('homeHud'), clock: c.clock, seeds: st.seeds, style: previewHud!),
+            Positioned(
+              right: 8,
+              top: 0,
+              child: HomeHud(
+                key: const Key('homeHud'),
+                clock: c.clock,
+                seeds: st.seeds,
+                compact: MediaQuery.sizeOf(context).height < 740,
+                sideBySide: MediaQuery.sizeOf(context).height < 600,
               ),
+            ),
             Positioned(
               left: 6,
               bottom: 6,

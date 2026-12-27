@@ -1,6 +1,8 @@
 """엎드려 자는 그림 한 장으로 잠 동작 두 장(sleep_000 = 들숨, sleep_001 = 날숨)을 만든다(12-27).
-python3 tools/pets/sleep_breath.py <종> <단계> <그림.png> [flip]
+python3 tools/pets/sleep_breath.py <종> <단계> <그림.png> [flip] [0.75]
 그림은 머리가 왼쪽이어야 한다(오른쪽이면 flip). 96칸 상자 가운데, 바닥은 88줄에 맞춘다.
+숫자는 날숨에서 뺄 줄의 높이(0 위 ~ 1 아래, 얼굴을 피해 고른다). 둥근 아기들처럼 몸이 따로 없는 애는
+억지로 엎드리게 하지 말고 눈 감은 원래 모습을 그대로 쓴다(토끼 2·3단계, 트리 2단계, 12-27 사용자).
 날숨은 몸 가운데 한 줄을 빼 위쪽이 1칸 내려앉은 모습이다. 옛 잠 그림은 지우고 pet_rigs.dart 의 수도 고친다."""
 import glob, os, re, sys
 from PIL import Image
@@ -35,13 +37,13 @@ def lift(im):
     return im
 
 
-def make(kind, stage, src, flip=False):
+def make(kind, stage, src, flip=False, at=.55):
     a = lift(solid(Image.open(src).convert('RGBA')))
     if flip: a = a.transpose(Image.FLIP_LEFT_RIGHT)
     a = a.crop(a.getbbox())
     assert a.width <= 96 and a.height <= 88, (kind, stage, a.size)
     x, y = (96-a.width)//2, 88-a.height
-    cut = round(a.height * .55)
+    cut = round(a.height * at)
     d = os.path.join(ROOT, 'assets', 'pets', kind, f's{stage}')
     for f in glob.glob(os.path.join(d, 'sleep_*.png')): os.remove(f)
     one = Image.new('RGBA', (96, 96)); one.paste(a, (x, y)); one.save(os.path.join(d, 'sleep_000.png'))
@@ -52,4 +54,5 @@ def make(kind, stage, src, flip=False):
     open(f, 'w').write(s)
 
 
-if __name__ == '__main__': make(sys.argv[1], int(sys.argv[2]), sys.argv[3], 'flip' in sys.argv[4:])
+if __name__ == '__main__': make(sys.argv[1], int(sys.argv[2]), sys.argv[3], 'flip' in sys.argv[4:],
+                                float(next((v for v in sys.argv[4:] if v != 'flip'), .55)))

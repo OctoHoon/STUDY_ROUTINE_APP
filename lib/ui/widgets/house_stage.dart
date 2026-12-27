@@ -168,11 +168,7 @@ class HouseStage extends StatefulWidget {
     this.onItemDrag,
     this.onWallMove,
     this.onWallItemTap,
-    this.topRightReserved = Size.zero,
   });
-
-  /// 오른쪽 위에 겹쳐 띄운 것(홈의 날짜 팻말) 크기. 말풍선·안내 글이 이 자리를 비켜 간다.
-  final Size topRightReserved;
 
   /// 벽 장식을 끌어서 다른 칸으로 옮겼을 때(자리 id → 자리 id).
   final void Function(String from, String to)? onWallMove;
@@ -706,12 +702,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   /// 말풍선 폭 어림(짧은 말은 좁다). 꼬리가 몸통 밖으로 나가지 않게 쓴다.
   double _bubbleWidth(String text) => _Bubble.widthFor(text);
 
-  /// [bottom]은 말풍선 아래 끝 높이. 팻말 높이에 걸리면 팻말 왼쪽까지만 쓴다(말풍선은 두 줄이면 약 50).
-  double _bubbleLeft(String text, double petX, double vw, double bottom) {
-    final res = widget.topRightReserved;
-    final right = bottom - 50 < res.height ? vw - res.width : vw;
-    return (petX - 16).clamp(4.0, math.max(4.0, right - _bubbleWidth(text) - 4));
-  }
+  double _bubbleLeft(String text, double petX, double vw) =>
+      (petX - 16).clamp(4.0, math.max(4.0, vw - _bubbleWidth(text) - 4));
 
   _Spot _spotFor(TaskCategory? a, bool sleeping) {
     final idleTile = _wanderTile ?? _map.nearestWalkable(houseRoomById(startRoomId).middle);
@@ -1921,13 +1913,13 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                 Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Color.fromRGBO(20, 14, 12, _fade.clamp(0.0, 1.0))))),
               if (bubble != null)
                 Positioned(
-                  left: _bubbleLeft(bubble, petScreen.dx, vw, math.max(4, petScreen.dy - petBox * 0.62)),
+                  left: _bubbleLeft(bubble, petScreen.dx, vw),
                   top: math.max(4, petScreen.dy - petBox * 0.62),
                   child: FractionalTranslation(
                     translation: const Offset(0, -1),
                     child: _Bubble(
                       text: bubble,
-                      tailX: (petScreen.dx - _bubbleLeft(bubble, petScreen.dx, vw, math.max(4, petScreen.dy - petBox * 0.62))).clamp(10.0, _bubbleWidth(bubble) - 10),
+                      tailX: (petScreen.dx - _bubbleLeft(bubble, petScreen.dx, vw)).clamp(10.0, _bubbleWidth(bubble) - 10),
                     ),
                   ),
                 ),
@@ -1955,7 +1947,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               if (_camToast case final t?)
                 Positioned(
                   left: 0,
-                  right: widget.topRightReserved.width,
+                  right: 0,
                   top: 10,
                   child: IgnorePointer(
                     child: Center(

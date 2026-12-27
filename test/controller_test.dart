@@ -317,7 +317,7 @@ void main() {
     expect(await c.place('bed_quilt', 14, 19), isTrue);
     expect(await c.rotate('bed_quilt'), isTrue);
     final bed = c.placementOf('bed_quilt')!;
-    expect(bed.quarterTurns, 1);
+    expect(bed.artId, 'bed_quilt_front');
     expect((bed.w, bed.h), (3, 5));
     final again = AppState.fromJsonString(c.state.toJsonString());
     expect(again.house.firstWhere((p) => p.itemId == 'bed_quilt').rot, 1);

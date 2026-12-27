@@ -333,31 +333,21 @@ const houseFootprints = <String, (int, int)>{
   'bookcart': (2, 1),
 };
 
-/// 집 안 다른 가구·펫과 비교해 너무 큰 그림은 줄여 그린다(12-18 크기 점검).
-const houseArtTweak = <String, double>{'big_tree': 1.4, 'arc_lamp': 1.5, 'stool': 0.9, 'pet_cushion': 1.3, 'long_sofa': 1.3, 'big_bookcase': 1.3, 'byeongpung': 1.4, 'jagae': 1.25, 'red_lantern': 1.2, 'telescope': 1.3, 'planet_lamp': 1.2, 'star_beanbag': 1.15, 'lily_chair': 1.15, 'cattail_pot': 1.1, 'pond_basin': 1.4, 'jelly_lamp': 1.3, 'shell_chair': 1.3, 'coral_jar': 1.2, 'xmas_tree': 1.3, 'gift_pile': 1.3, 'igloo_lamp': 1.2, 'snowman_deco': 1.15, 'koi_bowl': 1.2, 'bamboo_pot': 1.2,
-    'guitar': 0.75, 'lamp': 0.8, 'mirror_gold': 0.85, 'shower': 1.25, 'toilet': 1.6, 'vanity': 1.45, 'wardrobe': 1.5, 'beach_umbrella': 1.6, 'bookcart': 1.5,
-    // 정면 그림(_front)은 비스듬한 원래 그림과 크기를 맞춘다.
-    'toilet_side': 1.75, 'toilet_back': 1.8, 'bookshelf_side': 0.88, 'easel_side': 1.2,
-    'fridge_front': 1.04, 'stove_front': 1.35, 'wardrobe_front': 1.75, 'cat_tower_front': 1.24, 'grandfather_clock_front': 1.06};
-
 /// 집 그림(위에서 본 모습)이 있는 가구인가.
 bool hasHouseArt(String id) => houseFootprints.containsKey(id);
 String houseFurnitureAsset(String id) => 'assets/house/furniture/$id.png';
 
-/// 잘 때 머리가 오는 곳(가구 그림 좌표)과, 이불 겹 그림이 있는 침대.
-const houseBedHeads = <String, Offset>{
-  'bed_quilt': Offset(18, 42),
-  'bed_cloud': Offset(32, 40),
-  'bed_canopy': Offset(22, 46),
-  'bed_basket': Offset(48, 56),
-  'bed_farm': Offset(15, 38),
-  'bed_wizard': Offset(17, 44),
-  'bed_luxury': Offset(18, 44),
-  'bed_beach': Offset(17, 40),
-  'bed_clam': Offset(16, 44),
-  'bed_log': Offset(18, 39),
-  'bed_wings': Offset(18, 44),
-};
+/// 상점 카드에 보일 그림: 처음 놓이는 모습 그대로.
+String houseShopAsset(String id) => houseFurnitureAsset(HousePlacement(itemId: id, x: 0, y: 0, rot: houseDefaultRot(id)).artId);
+
+/// 잠자는 자리: 펫 몸 가운데가 오는 곳(침대 그림 크기에 대한 비율). 가로·세로 침대는 그림마다 모양이 같다.
+/// 가로는 베개와 이불깃 사이 윗면, 세로는 이불깃 바로 아래(12-27).
+Offset houseSleepAt(HousePlacement bed) {
+  if (bed.itemId == 'bed_basket') return const Offset(0.5, 0.46);
+  if (bed.rot == 1) return const Offset(0.5, 0.48);
+  return Offset(bed.flipped ? 0.58 : 0.42, 0.32);
+}
+
 
 /// 집에 놓인 가구 하나(칸 x, y = 차지하는 칸의 왼쪽 위).
 /// 가구 방향 종류.
@@ -368,7 +358,7 @@ enum HouseTurn {
   /// 위에서 본 납작한 그림을 90도씩 돌리는 가구(러그·요가 매트).
   quarter,
 
-  /// 침대: 그대로·세로(머리가 위)·거울.
+  /// 침대: 가로(머리가 왼쪽)·세로(머리판이 뒤, id_front)·거울.
   bed,
 
   /// 좌우 뒤집기만(운동 기구·화분 등).
@@ -416,10 +406,14 @@ bool houseFrontBackOnly(String id) => (id.startsWith('desk_') && houseTurnFour.c
 HouseTurn houseTurnOf(String id) {
   if (houseTurnFour.contains(id)) return HouseTurn.four;
   if (houseTiltItems.contains(id)) return HouseTurn.tilt;
+  if (id == 'bed_basket') return HouseTurn.flip; // 둥근 바구니는 어느 쪽에서 봐도 같다.
   if (id.startsWith('bed_')) return HouseTurn.bed;
   if (id == 'yoga' || id.startsWith('rug_')) return HouseTurn.quarter;
   return HouseTurn.flip;
 }
+
+/// 새로 놓을 때 방향. 비스듬한 그림이 있는 가구도 처음엔 정면으로(12-27 사용자: 가구 각도 맞추기).
+int houseDefaultRot(String id) => houseTurnOf(id) == HouseTurn.tilt ? 2 : 0;
 
 /// 방향 가짓수.
 int houseTurnCount(String id) => switch (houseTurnOf(id)) {
@@ -470,7 +464,6 @@ class HousePlacement {
   /// 그림을 시계 방향으로 몇 번 90도 돌리나(납작한 그림만).
   int get quarterTurns => switch (turn) {
         HouseTurn.quarter => rot,
-        HouseTurn.bed => rot == 1 ? 1 : 0,
         _ => 0,
       };
 
@@ -478,14 +471,17 @@ class HousePlacement {
   bool get side => turn == HouseTurn.four && rot.isOdd;
   bool get back => turn == HouseTurn.four && rot == 2;
 
-  /// 쓸 그림 이름(가구 id, id_side, id_back).
-  String get artId => side ? '${itemId}_side' : (back ? '${itemId}_back' : (turn == HouseTurn.tilt && rot == 2 ? '${itemId}_front' : itemId));
+  /// 정면 그림(id_front)을 쓰는 방향인가: 냉장고 등의 정면, 세로로 놓은 침대.
+  bool get front => (turn == HouseTurn.tilt && rot == 2) || (turn == HouseTurn.bed && rot == 1);
+
+  /// 쓸 그림 이름(가구 id, id_side, id_back, id_front).
+  String get artId => side ? '${itemId}_side' : (back ? '${itemId}_back' : (front ? '${itemId}_front' : itemId));
 
   FurnitureItem get item => furnitureById(itemId)!;
   (int, int) get size {
     final (w, h) = houseFootprints[itemId] ?? (1, 1);
     if (side) return houseSideFootprints[itemId] ?? (h, w);
-    if (quarterTurns.isOdd) return (h, w);
+    if (quarterTurns.isOdd || (turn == HouseTurn.bed && rot == 1)) return (h, w);
     return (w, h);
   }
 

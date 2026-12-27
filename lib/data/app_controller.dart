@@ -145,6 +145,7 @@ class AppController extends ChangeNotifier {
     _raiseCeiling();
     _turnFourMigrate();
     _hooksMigrate();
+    _frontMigrate();
     _fitHouseWindows();
     _mergeGarlands();
     _fillHallStart();
@@ -1289,6 +1290,17 @@ class AppController extends ChangeNotifier {
     _relocateBlocked();
   }
 
+  /// 12-27 가구 각도 맞추기: 비스듬히 놓여 있던 냉장고·오븐·옷장·괘종시계를 한 번만 정면으로 돌린다.
+  /// 바구니 침대는 세로 방향이 없어져 차지하는 칸이 바뀌니 자리도 다시 맞춘다.
+  void _frontMigrate() {
+    if (state.owned.contains('front1227')) return;
+    state.owned.add('front1227');
+    for (final p in state.house) {
+      if (p.turn == HouseTurn.tilt) p.rot = houseDefaultRot(p.itemId);
+    }
+    _relocateBlocked();
+  }
+
   /// 12-20 벽 장식 자리를 같은 간격 고리로 바꿨다: 걸린 장식은 같은 방의 가장 가까운 고리로, 줄 장식은 줄 자리로.
   void _hooksMigrate() {
     if (state.owned.contains('hooks1220')) return;
@@ -1880,7 +1892,7 @@ class AppController extends ChangeNotifier {
     final itemId = furnitureKeyParts(key).$1;
     if (!owns(key) || !hasHouseArt(itemId)) return false;
     final existing = placementOf(key);
-    final p = HousePlacement.ofKey(key, x: x, y: y, rot: rot ?? existing?.rot ?? 0);
+    final p = HousePlacement.ofKey(key, x: x, y: y, rot: rot ?? existing?.rot ?? houseDefaultRot(itemId));
     if (!houseMap.canPlace(p, ignore: existing)) return false;
     if (existing != null) state.house.remove(existing);
     state.house.add(p);

@@ -15,13 +15,14 @@ import '../widgets/day_clock.dart';
 import '../../data/friend_sync.dart';
 import 'friends_screen.dart';
 import '../widgets/pet_sprite.dart';
+import '../widgets/home_hud.dart';
 import '../widgets/house_stage.dart';
 import '../widgets/tutorial.dart';
 import '../widgets/done_early.dart';
 import '../widgets/forgot_record.dart';
 import '../widgets/goal_editor.dart';
 import 'day_close_sheet.dart';
-import '../keep_words.dart' show eunNeun, keepWords;
+import '../keep_words.dart' show keepWords;
 import 'goal_achieved.dart';
 import 'records_screen.dart';
 
@@ -396,8 +397,18 @@ class _HomeScreenState extends State<HomeScreen> {
               sleeping: c.petSleepingNow && hasAnim(species, species.stageFor(st.sunshine), 'sleep'),
               onWake: c.wakePet,
               skyClock: c.skyNow,
+              topRightReserved: HomeHud.reserved,
               camMode: st.houseCam,
               onCamMode: c.setHouseCam,
+            ),
+            Positioned(
+              right: 8,
+              top: 0,
+              child: HomeHud(
+                key: const Key('homeHud'),
+                clock: c.clock,
+                compact: MediaQuery.sizeOf(context).height < 740,
+              ),
             ),
             Positioned(
               left: 6,

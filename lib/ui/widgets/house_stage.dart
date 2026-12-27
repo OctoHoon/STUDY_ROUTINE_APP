@@ -43,18 +43,9 @@ class HousePreview {
   final bool ok;
 }
 
-/// 잠 동작이 서 있는(정면) 모양인 종·단계: 가로 침대에선 그림째 옆으로 눕힌다.
-const _uprightSleepers = {
-  'sprout2', 'cat2', 'rabbit2', 'shihtzu2', 'frog2', 'snowman2', 'tree2', 'jelly2', 'seasons2', //
-  'bear5', 'jelly3', 'jelly4', 'jelly5', 'penguin4', 'octopus3', 'octopus4', 'rabbit3', 'frog3', 'witch4', 'snowman4',
-};
-
-/// 옆으로 누운 잠 그림 중 머리가 오른쪽인 것(나머지는 왼쪽).
-const _sleepHeadRight = {'frog4', 'shihtzu3'};
-
 class _Spot {
   const _Spot(this.tile, this.pos, this.anim, this.dir,
-      {this.onTop = false, this.mirror = false, this.over, this.spin = 0});
+      {this.onTop = false, this.mirror = false, this.over});
   final (int, int) tile; // 걸어갈 칸
   final Offset pos; // 마지막 발 위치(집 그림 좌표)
   final String? anim;
@@ -64,9 +55,6 @@ class _Spot {
 
   /// 이 가구 위에 올라가 있다(가구보다 앞에 그린다).
   final HousePlacement? over;
-
-  /// 그림을 돌려 눕힌다(라디안). 서 있는 모양 그대로 자는 애들을 가로 침대에 눕힐 때.
-  final double spin;
 
   @override
   bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim && o.tile == tile;
@@ -768,18 +756,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
         final b = _baseOf(bed);
         final at = houseSleepAt(bed);
         final center = Offset(b.dx + (at.dx - 0.5) * iw, b.dy - ih * (1 - at.dy));
-        final key = '${widget.species.name}${widget.stage + 1}';
         final rig = hasRigFor(widget.species, widget.stage);
         final boxPx = (rig ? rigBox : stageBox) * _ps * (rig ? 1 : 1.3);
-        if (_uprightSleepers.contains(key)) {
-          // 서 있는 모양으로 자는 애는 머리가 베개 쪽으로 가게 옆으로 눕힌다.
-          final feetPx = (rig ? rigFeet : _stageFeet) * _ps * (rig ? 1 : 1.3);
-          final spin = bed.flipped ? math.pi / 2 : -math.pi / 2;
-          final pos = center + Offset(_spinShift(boxPx, spin), feetPx - boxPx / 2);
-          return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, over: bed, spin: spin);
-        }
         final pos = center + Offset(0, boxPx * 20 / 96);
-        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped != _sleepHeadRight.contains(key), over: bed);
+        return _Spot(_front(bed), pos, 'sleep', 'south', onTop: true, mirror: bed.flipped, over: bed);
       }
       return _Spot(idle.tile, idle.pos, 'sleep', 'south');
     }
@@ -828,10 +808,6 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       _go();
     });
   }
-
-  /// 그림은 상자 아래쪽에 몸이 있어서 90° 돌리면 옆으로 쏠린다. 그만큼 되돌린다.
-  /// (몸 가운데가 상자 가운데보다 약 20/96 아래)
-  double _spinShift(double boxPx, double spin) => (spin > 0 ? 1 : -1) * boxPx * 20 / 96;
 
   bool _hiddenTile((int, int) t) {
     final f = tileFeet(t);
@@ -1233,7 +1209,9 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final a = _animOrFallback(t.anim);
     if (a != null) {
       final slow = a == 'sleep' || a == 'wobble' ? _frame ~/ 2 : _frame;
-      return petAnimFrame(sp, st, a, slow);
+      // 세로 침대에서는 따로 고른 잠 그림이 있으면 그걸 쓴다(12-27 사용자가 펫마다 고름).
+      final upright = a == 'sleep' && t.over?.rot == 1 && hasAnim(sp, st, 'sleepv');
+      return petAnimFrame(sp, st, upright ? 'sleepv' : a, slow);
     }
     if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame ~/ 2);
     final cycle = _frame % 66;
@@ -1429,7 +1407,6 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     double angle = 0,
     Key? key,
     List<Widget> extras = const [],
-    double spin = 0,
   }) {
     final rig = hasRigFor(s, st);
     final boxPx = (rig ? rigBox : stageBox) * petSizeScale(s, st) * (rig ? 1 : 1.3);
@@ -1452,9 +1429,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   scaleY: squash,
                   scaleX: squashX,
                   alignment: Alignment.bottomCenter,
-                  child: spin != 0
-                      ? Transform.rotate(angle: spin, child: PixelImage(asset, size: boxPx))
-                      : PixelImage(asset, size: boxPx),
+                  child: PixelImage(asset, size: boxPx),
                 ),
               ),
             ),
@@ -1507,7 +1482,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
           if (p.item.flat) (p.depth - 0.1, _rugShadow(p)) else if (_wallShadow(p) case final ws?) (-1, ws),
         (0, _furnitureShadows(shaded)),
         for (final b in _buddies) (0.5, _petShadow(b.walker.pos, 40)),
-        if (widget.showPet && arrivedSpot?.over == null && _drag == null && (arrivedSpot?.spin ?? 0) == 0)
+        if (widget.showPet && arrivedSpot?.over == null && _drag == null)
           (0.5, _petShadow(_me.pos, 44)),
         for (final p in items)
           if (_chairFor(p) case final c?) (c.base.dy, _chair(c, p.key)),
@@ -1539,7 +1514,6 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               squash: squash,
               squashX: dropping ? 2 - squash : 1,
               angle: _drag != null ? 0.18 * math.sin(_frame * math.pi / 4) : 0,
-              spin: _drag == null && !_me.moving ? (arrivedSpot?.spin ?? 0) : 0,
               extras: [
                 if (_frame < _petUntil)
                   Positioned(

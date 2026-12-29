@@ -1,7 +1,7 @@
 // tools/house/furniture_sizes.py 가 만든 집 가구 그림 크기(도트 픽셀). 손으로 고치지 말 것.
 const houseFurnitureSizes = <String, (int, int)>{
   'aquarium': (54, 58),
-  'arc_lamp': (58, 115),
+  'arc_lamp': (58, 113),
   'balloons': (44, 75),
   'bamboo_pot': (42, 60),
   'bathtub': (118, 66),

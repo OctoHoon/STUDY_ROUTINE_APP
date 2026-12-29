@@ -43,7 +43,7 @@ Future<void> showRewardDialog(
     builder: (ctx) => AlertDialog(
       title: Text(tr('수고했어요!')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        PetSprite(species: species, stage: r.stageAfter, size: 120),
+        PetMotion(species: species, stage: r.stageAfter, size: 120),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: tr('받은 씨앗')),

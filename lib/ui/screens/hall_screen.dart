@@ -286,8 +286,19 @@ Widget petRecordsFor(AppController c, Species s) {
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${e['name'] ?? s.defaultPetName}  ${_dots(s, stage)}${grad ? tr('  🎓 졸업') : ''}',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '${e['name'] ?? s.defaultPetName}  ${_dots(s, stage)}'),
+                    if (grad) ...[
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(padding: EdgeInsets.fromLTRB(6, 0, 2, 0), child: Icon(Icons.school, size: 15, color: _gold)),
+                      ),
+                      TextSpan(text: tr('grad::졸업')),
+                    ],
+                  ]),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
                 Text(
                   tr('{p0} ~ {p1} · 기록 {p2}', {'p0': dotDate(e['from'] ?? ''), 'p1': e['to'] == null ? tr('지금') : dotDate(e['to']!), 'p2': _hours(c.petEntryMinutes(e))}),
                   style: const TextStyle(fontSize: 12, color: _sub),

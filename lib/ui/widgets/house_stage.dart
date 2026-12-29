@@ -71,6 +71,12 @@ class _Walker {
   bool left = false;
   bool get moving => path.isNotEmpty;
 
+  /// 지금 걷는 그림. 뒷모습이 없는 친구는 위로 걸을 때 옆모습으로.
+  String? walkAsset(Species s, int stage, int frame) {
+    final a = hasAnim(s, stage, walkDir) ? walkDir : 'walk_east';
+    return moving && hasAnim(s, stage, a) ? petAnimFrame(s, stage, a, frame) : null;
+  }
+
   /// 한 걸음(dt초). 다 왔으면 true.
   bool step(double dt, double speed) {
     if (path.isEmpty) return false;
@@ -81,7 +87,7 @@ class _Walker {
       final len = d.distance;
       if (len > 0.01) {
         if (d.dy.abs() > d.dx.abs()) {
-          walkDir = d.dy > 0 ? 'walk_south' : 'walk_east';
+          walkDir = d.dy > 0 ? 'walk_south' : 'walk_north';
         } else {
           walkDir = 'walk_east';
           left = d.dx < 0;
@@ -828,18 +834,32 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
     if (t.anim == 'sleep' && !_me.moving) return _frame < _sleepTalkUntil ? tr('으음… 5분만 더…') : 'Zzz…';
     if (_frame < _wakeTalkUntil) return tr('하암… 깼다! 조금만 놀자');
-    if (_frame < _sulkUntil) return tr('흥! 그만 찔러…');
-    if (_frame < _petUntil) return tr('헤헤, 좋아!');
+    if (_frame < _sulkUntil) return _talk;
+    if (_frame < _petUntil) return _talk;
     if (_frame < _greetUntil && _greet != null) return _greet;
     if (_idlePlay != null && widget.activity == null) return idlePlayLine(_idlePlay!.name);
     final lines = widget.bubbleLines;
     if (lines.isEmpty) return widget.bubble;
     final slot = _frame ~/ 100, phase = _frame % 100;
     if (phase >= 70) return null;
-    return lines[slot % lines.length];
+    return lines[_lineAt(slot, lines.length)];
+  }
+
+  /// 쓰다듬거나 찔렀을 때 고른 말.
+  String _talk = '';
+
+  /// 말 차례. 화면을 열면 첫 말은 기분, 그다음은 섞은 차례(늘 같은 앞줄 몇 개만 보이지 않게).
+  List<int> _order = const [];
+  int _lineAt(int slot, int n) {
+    if (slot == 0 || n < 2) return 0;
+    if (_order.length != n - 1) _order = [for (var i = 1; i < n; i++) i]..shuffle(_rand);
+    final k = (slot - 1) % n;
+    return k == n - 1 ? 0 : _order[k];
   }
 
   bool get _canPlay => widget.interactive && widget.activity == null && !widget.sleeping;
+
+  int _taps = 0;
 
   final _petHitKey = GlobalKey(debugLabel: 'petHit');
 
@@ -876,6 +896,16 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       return;
     }
     if (!_canPlay) return;
+    if (widget.stage == 0) {
+      // 알은 삐지지 않는다. 안에서 대답만 한다.
+      SfxPlayer.play(Sfx.poke);
+      final lines = eggTapLines(seed: widget.species == Species.sprout);
+      setState(() {
+        _talk = lines[_taps++ % lines.length];
+        _petUntil = _frame + 24;
+      });
+      return;
+    }
     if (_frame < _sulkUntil) {
       SfxPlayer.play(Sfx.sulk);
       return;
@@ -888,12 +918,18 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       SfxPlayer.play(Sfx.sulk);
       setState(() {
         _petUntil = -1;
+        _talk = sulkLine;
         _sulkUntil = _frame + 42;
       });
       return;
     }
     SfxPlayer.play(Sfx.poke);
-    setState(() => _petUntil = _frame + 14);
+    final lines = petTapLines();
+    setState(() {
+      // 이어서 쓰다듬는 동안에는 말을 바꾸지 않는다(깜빡이지 않게).
+      if (_frame >= _petUntil) _talk = lines[_taps++ % lines.length];
+      _petUntil = _frame + 14;
+    });
   }
 
   // ---- 화면 ↔ 집 좌표 ----
@@ -1198,7 +1234,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   String _rigAsset(_Spot t) {
     final sp = widget.species, st = widget.stage;
     if (_drag != null) return petFacingAsset(sp, st, 'south');
-    if (_me.moving && hasAnim(sp, st, _me.walkDir)) return petAnimFrame(sp, st, _me.walkDir, _frame);
+    if (_me.walkAsset(sp, st, _frame) case final walk?) return walk;
     if (_frame < _sulkUntil && t.anim == null && hasAnim(sp, st, 'sulk')) {
       return petAnimFrame(sp, st, 'sulk', (_frame ~/ 2));
     }
@@ -1211,7 +1247,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final slow = a == 'sleep' || a == 'wobble' ? _frame ~/ 2 : _frame;
       return petAnimFrame(sp, st, a, slow);
     }
-    if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame ~/ 2);
+    // 톡톡 두드리면 알이 더 신나게 흔들린다.
+    if (hasAnim(sp, st, 'wobble')) return petAnimFrame(sp, st, 'wobble', _frame < _petUntil ? _frame : _frame ~/ 2);
     final cycle = _frame % 66;
     final m = widget.mood;
     if (m != null && hasAnim(sp, st, m) && cycle >= 33 && cycle < 33 + animFrames(sp, st, m) * 2) {
@@ -1970,7 +2007,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   String _buddyAsset(_BuddyState b) {
     final s = b.buddy.species, st = b.buddy.stage;
     if (!hasRigFor(s, st)) return petStageAsset(s, st);
-    if (b.walker.moving && hasAnim(s, st, b.walker.walkDir)) return petAnimFrame(s, st, b.walker.walkDir, _frame);
+    if (b.walker.walkAsset(s, st, _frame) case final walk?) return walk;
     if (widget.sleeping && hasAnim(s, st, 'sleep')) return petAnimFrame(s, st, 'sleep', (_frame + b.phase) ~/ 2);
     if (hasAnim(s, st, 'wobble')) return petAnimFrame(s, st, 'wobble', (_frame + b.phase) ~/ 2);
     final cycle = (_frame + b.phase) % 66;

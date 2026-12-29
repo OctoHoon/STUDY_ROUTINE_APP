@@ -195,6 +195,19 @@ class _BranchPainter extends CustomPainter {
 }
 
 /// 동글동글 황금 복숭아. [split] 0이면 온전, 1이면 반쪽이 양옆으로 떨어져 사라짐.
+/// 글귀 열매 작은 그림(앨범에서 이모지 대신).
+class FruitIcon extends StatelessWidget {
+  const FruitIcon({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: FittedBox(child: SizedBox(width: 75, height: 85, child: CustomPaint(painter: _FruitPainter(0)))),
+      );
+}
+
 class _FruitPainter extends CustomPainter {
   _FruitPainter(this.split);
   final double split;

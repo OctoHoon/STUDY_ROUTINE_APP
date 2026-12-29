@@ -137,7 +137,10 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
       colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
       child: PixelImage(showNew ? newAsset : oldAsset, size: petSize),
     );
-    Widget pet = PixelImage(revealed ? newAsset : oldAsset, size: petSize);
+    // 새 모습은 나타나자마자 기뻐서 폴짝폴짝 뛴다.
+    Widget pet = revealed
+        ? PetMotion(species: s, stage: widget.to, size: petSize, loops: 4)
+        : PixelImage(oldAsset, size: petSize);
     if (!revealed && glow >= 1) {
       pet = white; // 하얀 실루엣만
     } else if (!revealed && glow > 0) {

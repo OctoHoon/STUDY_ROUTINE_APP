@@ -364,7 +364,7 @@ class _RoomStageState extends State<RoomStage> {
   String? _bubbleText(_Spot t) {
     if (widget.bubble == null && widget.bubbleLines.isEmpty && _greet == null) return null;
     if (t.anim == 'sleep') return _frame < _sleepTalkUntil ? tr('으음… 5분만 더…') : 'Zzz…';
-    if (_frame < _sulkUntil) return tr('흥! 그만 찔러…');
+    if (_frame < _sulkUntil) return sulkLine;
     if (_frame < _petUntil) return tr('헤헤, 좋아!');
     if (_frame < _greetUntil && _greet != null) return _greet;
     if (_idlePlay != null && widget.activity == null) return idlePlayLine(_idlePlay!.name);

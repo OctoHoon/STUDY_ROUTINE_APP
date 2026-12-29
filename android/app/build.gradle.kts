@@ -12,10 +12,13 @@ val keyProps = Properties().apply { if (keyFile.exists()) keyFile.inputStream().
 
 android {
     namespace = "com.harusprout.haru_sprout"
-    compileSdk = flutter.compileSdkVersion
+    // 알림 부품과 androidx.core 가 37 이상을 요구한다(Flutter 기본값은 36). targetSdk 는 그대로다.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications 가 요구한다(예약 알림).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -61,4 +64,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -134,9 +134,15 @@ class AppController extends ChangeNotifier {
     if (gap != null && gap >= 2 && state.species != null) _greeting = tr('왔구나! 정말 보고 싶었어!');
     // 어제 기록하고 오늘 처음 열면 어제 한 만큼 알아봐 준다.
     if (gap == 1 && state.species != null && creditedToday == 0) {
-      final y = creditedOn(dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 1))));
+      final y = creditedOn(dayKey(addDays(DateTime.parse(todayKey), -1)));
       if (y > 0) _greeting = tr('어제 {p0} 했지! 오늘도 같이 하자!', {'p0': y < 60 ? tr('{p0}분', {'p0': y}) : tr('{p0}시간{p1}', {'p0': y ~/ 60, 'p1': y % 60 == 0 ? '' : tr(' {p0}분', {'p0': y % 60})})});
     }
+    _migrate();
+    notifyListeners();
+  }
+
+  /// 예전 저장본을 지금 모양으로 옮긴다. 앱을 켤 때와 예전 백업을 불러왔을 때 모두 거친다(이미 옮긴 것은 그대로).
+  void _migrate() {
     _hangFirstMotto();
     _makeTrophyWall();
     _widenHouse();
@@ -149,8 +155,12 @@ class AppController extends ChangeNotifier {
     _fitHouseWindows();
     _mergeGarlands();
     _fillHallStart();
-    notifyListeners();
   }
+
+  /// 저장 파일이 깨져 있었는지. 화면이 한 번 알린 뒤 [clearLoadOutcome]으로 비운다.
+  LoadOutcome get loadOutcome => _loadSeen ? LoadOutcome.ok : storage.outcome;
+  bool _loadSeen = false;
+  void clearLoadOutcome() => _loadSeen = true;
 
   /// 펫이 한 번만 반겨 줄 말(오랜만에 왔을 때, 기록을 끝내고 왔을 때). 꺼내면 비워진다.
   String? _greeting;
@@ -173,8 +183,21 @@ class AppController extends ChangeNotifier {
   Future<void> _commit() async {
     _recordDex();
     notifyListeners();
-    await storage.save(state);
+    try {
+      await storage.save(state);
+      saveFailed = false;
+    } catch (e, st) {
+      // 화면은 이미 바뀌었다. 저장만 못 한 것이니 앱을 멈추지 않고 알린다.
+      Analytics.error(e, st, where: 'save');
+      if (!saveFailed) {
+        saveFailed = true;
+        notifyListeners();
+      }
+    }
   }
+
+  /// 마지막 저장을 못 했다(저장 공간 부족 등). 다음 저장이 되면 풀린다.
+  bool saveFailed = false;
 
   /// 지금 펫의 단계를 도감에 남긴다(내려가지는 않는다).
   void _recordDex() {
@@ -432,7 +455,7 @@ class AppController extends ChangeNotifier {
     if (days.isEmpty) return null;
     final last = days.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
     final today = DateTime.parse(todayKey);
-    return today.difference(DateTime.parse(last)).inDays;
+    return daysBetween(DateTime.parse(last), today);
   }
 
   int get stage => state.species?.stageFor(state.sunshine) ?? 0;
@@ -509,7 +532,7 @@ class AppController extends ChangeNotifier {
   /// 자정을 넘긴 기록은 그날 안쪽만 남긴다. [withActive]면 지금 기록 중인 것도 넣는다.
   List<(DateTime, DateTime, TaskCategory, bool)> timeBlocksOn(String day, {bool withActive = false}) {
     final d0 = dayStartOf(day);
-    final d1 = d0.add(const Duration(days: 1));
+    final d1 = addDays(d0, 1);
     final out = <(DateTime, DateTime, TaskCategory, bool)>[];
     void add(DateTime a, DateTime b, String taskId, bool running) {
       final s = a.isBefore(d0) ? d0 : a;
@@ -548,7 +571,7 @@ class AppController extends ChangeNotifier {
     final today = DateTime.parse(todayKey);
     var n = gap;
     for (var i = 1; i < gap; i++) {
-      if (state.vacations.contains(dayKey(today.subtract(Duration(days: i))))) n--;
+      if (state.vacations.contains(dayKey(addDays(today, -i)))) n--;
     }
     return n;
   }
@@ -573,7 +596,7 @@ class AppController extends ChangeNotifier {
       } else if (!state.vacations.contains(k)) {
         break;
       }
-      d = d.subtract(const Duration(days: 1));
+      d = addDays(d, -1);
       if (n > 3650) break;
     }
     return n;
@@ -583,7 +606,7 @@ class AppController extends ChangeNotifier {
   int get streak {
     final today = DateTime.parse(todayKey);
     if (state.stamps.contains(todayKey) || state.vacations.contains(todayKey)) return streakEndingOn(today);
-    return streakEndingOn(today.subtract(const Duration(days: 1)));
+    return streakEndingOn(addDays(today, -1));
   }
 
   // ---------- 기록 ----------
@@ -991,6 +1014,7 @@ class AppController extends ChangeNotifier {
       final j = jsonDecode(text);
       if (j is! Map<String, dynamic> || j['app'] != 'haru_sprout' || j['state'] is! Map) return null;
       final st = AppState.fromJsonString(jsonEncode(j['state']));
+      if (!st.onboarded) return null;
       final minutes = st.sessions.fold<int>(0, (a, s) => a + s.creditedMinutes);
       return BackupInfo(
         at: DateTime.tryParse('${j['at']}'),
@@ -1008,14 +1032,33 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// 백업으로 지금 상태를 통째로 바꾼다. 진행 중이던 기록은 버린다(시간이 엉키지 않게).
+  /// 백업으로 지금 상태를 통째로 바꾼다. 백업에 든 진행 중 기록은 버린다(시간이 엉키지 않게).
+  /// 바꾸기 전 상태는 [undoRestore]로 되돌릴 수 있게 앱을 끌 때까지 들고 있는다.
   Future<void> restoreBackup(BackupInfo b) async {
     final st = b.state;
     st.active = null;
+    // 시험판에서 만든 백업이 정식 앱에 시험용 탭을 열지 않게.
+    st.testMode = state.testMode;
     Analytics.log('backup_restore');
+    _beforeRestore = state.toJsonString();
     state = st;
+    applyLang();
+    _migrate();
     autoStamped = await stampMissedDays();
     await _commit();
+  }
+
+  String? _beforeRestore;
+
+  /// 방금 한 백업 불러오기를 되돌린다. 되돌릴 것이 없으면 false.
+  Future<bool> undoRestore() async {
+    final s = _beforeRestore;
+    if (s == null) return false;
+    _beforeRestore = null;
+    state = AppState.fromJsonString(s);
+    applyLang();
+    await _commit();
+    return true;
   }
 
   /// 기록을 표 형식(CSV)으로. 엑셀·스프레드시트에서 바로 열린다.
@@ -1594,7 +1637,7 @@ class AppController extends ChangeNotifier {
       state.freeSnackDay = today;
     } else {
       state.snackLog[today] = (state.snackLog[today] ?? 0) + 1;
-      state.snackLog.removeWhere((k, _) => k.compareTo(dayKey(DateTime.parse(today).subtract(const Duration(days: 7)))) < 0);
+      state.snackLog.removeWhere((k, _) => k.compareTo(dayKey(addDays(DateTime.parse(today), -7))) < 0);
     }
     TaskCategory? newBranch;
     if (state.branch == null && stage >= Species.branchStage) {
@@ -1771,7 +1814,7 @@ class AppController extends ChangeNotifier {
   /// 그날 끝낸 기록을 시계 시각(0~24)으로. 자정을 넘긴 부분은 0~4시 자리로 나눈다.
   List<(double, double, TaskCategory)> _clockHours(String day) {
     final d0 = DateTime.parse(day);
-    double h(DateTime t) => t.difference(d0).inSeconds / 3600.0;
+    double h(DateTime t) => clockHoursFrom(d0, t);
     final out = <(double, double, TaskCategory)>[];
     for (final (s, e, cat, _) in timeBlocksOn(day)) {
       final a = h(s), b = h(e);
@@ -1962,7 +2005,7 @@ class AppController extends ChangeNotifier {
     final today = DateTime.parse(todayKey);
     state.stamps
       ..clear()
-      ..addAll([for (var i = 1; i <= days; i++) dayKey(today.subtract(Duration(days: i)))]);
+      ..addAll([for (var i = 1; i <= days; i++) dayKey(addDays(today, -i))]);
     await _commit();
   }
 

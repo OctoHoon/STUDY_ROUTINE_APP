@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/app_controller.dart';
 import '../domain/models.dart';
-import 'screens/day_close_sheet.dart';
+import 'screens/missed_stamps.dart';
 import 'screens/decorate_screen.dart';
 import 'widgets/tutorial.dart';
 import 'screens/hall_screen.dart';
@@ -44,9 +44,10 @@ class HaruApp extends StatelessWidget {
       theme: haruTheme(),
       // 태블릿·컴퓨터처럼 넓은 화면에선 폰 폭(최대 560)으로 가운데에 보여 준다(집·시계가 너무 커지지 않게).
       builder: (context, child) {
-        final mq = MediaQuery.of(context);
+        // 글자는 두 배까지 키운다. 그 위로는 단추와 칸에 글이 들어가지 않는다.
+        final mq = MediaQuery.of(context).copyWith(textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 2));
         const maxW = 560.0;
-        if (mq.size.width <= maxW) return child!;
+        if (mq.size.width <= maxW) return MediaQuery(data: mq, child: child!);
         return ColoredBox(
           color: const Color(0xFF2A1E1C),
           child: Center(
@@ -109,7 +110,9 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     }
     if (before + c.activeElapsed.inMinutes >= task.targetMinutes) {
       _bellRung = key;
-      if (!silent) SfxPlayer.play(Sfx.bellDone);
+      // 앱이 뒤에 있는 동안 한참 전에 채웠으면 돌아왔을 때 뒤늦게 울리지 않는다.
+      final late = before + c.activeElapsed.inMinutes > task.targetMinutes + 1;
+      if (!silent && !late) SfxPlayer.play(Sfx.bellDone);
     }
   }
 
@@ -203,16 +206,24 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    // 마감을 잊은 지난 날에 대신 찍어 둔 도장이 있으면 한 번 알려 준다.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    // 마감을 잊은 지난 날에 대신 찍어 둔 도장이 있으면 한 번 알려 준다. 앱을 켜 둔 채 날이 바뀌어도 같다.
+    widget.controller.addListener(_queueMissed);
+    _queueMissed();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_queueMissed);
+    super.dispose();
+  }
+
+  void _queueMissed() {
+    if (widget.controller.autoStamped.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = widget.controller;
-      final missed = c.autoStamped;
-      if (missed.isEmpty || !mounted || c.state.species == null) return;
-      c.autoStamped = [];
-      await showStampCelebration(context, petStageAsset(c.state.species!, c.stage), missed.last,
-          note: missed.length == 1 ? tr('어제 마감을 깜빡했지? 도장 찍어 뒀어!') : tr('마감을 깜빡한 {p0}일에 도장 찍어 뒀어!', {'p0': missed.length}),
-          stamps: c.state.stamps,
-          vacations: c.state.vacations);
+      // 켜 둔 기록을 먼저 정리하고(그날 도장이 더 생길 수 있다), 다른 창이 떠 있으면 닫힌 뒤에 알린다.
+      if (!mounted || c.autoStamped.isEmpty || c.holdMissed || c.needsCheckIn || ModalRoute.of(context)?.isCurrent == false) return;
+      showMissedStamps(context, c);
     });
   }
 
@@ -273,6 +284,7 @@ class _MainShellState extends State<MainShell> {
           child: TutorialOverlay(
             steps: tutorialSteps(c.state.petName ?? ''),
             speaker: (c.state.petName ?? '').trim().isEmpty ? tr('새싹이') : c.state.petName!.trim(),
+            speakerAsset: c.state.species == null ? null : petStageAsset(c.state.species!, c.stage),
             delay: c.state.entered ? Duration.zero : const Duration(milliseconds: 4200),
             navCount: c.state.testMode ? 4 : 3,
             onDone: () => c.setTutorialDone(true),

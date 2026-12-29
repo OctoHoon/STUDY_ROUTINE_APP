@@ -103,3 +103,10 @@ String fmtHm(int m) {
   if (m < 60) return '$m min';
   return m % 60 == 0 ? '${m ~/ 60}h' : '${m ~/ 60}h ${m % 60}m';
 }
+
+/// 시각을 한국어는 '21:30', 영어는 '9:30 PM'으로(영어권은 24시간 표기가 낯설다).
+String fmtClock(int hour, int minute) {
+  final mm = minute.toString().padLeft(2, '0');
+  if (appLang == AppLang.ko) return '${hour.toString().padLeft(2, '0')}:$mm';
+  return '${hour % 12 == 0 ? 12 : hour % 12}:$mm ${hour < 12 ? 'AM' : 'PM'}';
+}

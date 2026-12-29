@@ -37,7 +37,7 @@ class DexScreen extends StatelessWidget {
               Expanded(child: Text(tr('캐릭터 도감'), style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 8),
               Text('$found / ${shown.length}', key: const Key('dexCount'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8A7A6A))),
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6F6152))),
             ]),
             const SizedBox(height: 12),
             GridView.count(
@@ -89,7 +89,7 @@ class DexScreen extends StatelessWidget {
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(
             known ? (isNow ? tr('함께 · {p0}', {'p0': s.names[st]}) : s.names[st]) : tr('키우기 {p0}', {'p0': s.difficultyLabel}),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -112,8 +112,8 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(st == null ? '???' : s.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 2),
-          Text(keepWords(tr('키우기 {p0} · 다 자랄 때까지 {p1}시간', {'p0': s.difficultyLabel, 'p1': s.hoursToAdult})),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+          Text(keepWords(tr('키우기 {p0} · 다 자랄 때까지 {p1}', {'p0': s.difficultyLabel, 'p1': c.growTimeLabel(s)})),
+              style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
           const SizedBox(height: 14),
           // 9단계 친구는 다섯 칸씩 두 줄로 나눠 그림과 이름이 작아지지 않게 한다.
           for (var r = 0; r <= s.lastStage; r += 5)

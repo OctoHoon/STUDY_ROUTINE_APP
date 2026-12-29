@@ -24,7 +24,7 @@ Future<void> showGoalEditor(BuildContext context, AppController controller) asyn
         ),
         const SizedBox(height: 16),
         ],
-        Text(tr('다짐 바꾸기'), style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+        Text(tr('다짐 바꾸기'), style: TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
         TextField(controller: t, maxLength: Rules.maxGoalChars),
       ]),
       actions: [

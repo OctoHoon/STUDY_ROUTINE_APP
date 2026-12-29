@@ -12,6 +12,7 @@ import '../../domain/rules.dart';
 import '../../domain/models.dart';
 import '../../domain/house.dart';
 import '../../domain/furniture.dart';
+import '../widgets/check_in.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/focus_clock.dart';
@@ -29,7 +30,7 @@ class TimerScreen extends StatefulWidget {
 
 class _TimerScreenState extends State<TimerScreen> {
   Timer? _tick;
-  bool _asked = false;
+  bool _asking = false;
 
   @override
   void initState() {
@@ -49,28 +50,24 @@ class _TimerScreenState extends State<TimerScreen> {
     super.dispose();
   }
 
-  /// 3시간이 넘으면 계속 하고 있는지 묻는다. 응답이 없으면 3시간 지점에서 멈춘다.
+  /// 오래 켜 둔 기록이면 아직 하고 있는지, 끝났으면 얼마나 했는지 묻는다.
   Future<void> _maybeCheckIn() async {
     final c = widget.controller;
-    final a = c.state.active;
-    if (a == null || _asked) return;
-    if (c.activeElapsed.inMinutes < Rules.sessionCheckMinutes) return;
-    _asked = true;
-    final cutoff = a.start.add(const Duration(minutes: Rules.sessionCheckMinutes));
-    final still = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('아직 하고 있나요?')),
-        // 앱을 오래 꺼 두었다 열면 5시간이 넘었어도 '3시간째'라고 하던 것(12-24 점검).
-        content: Text(keepWords(tr('{p0}시간째 기록 중이에요. 계속하고 있다면 알려 주세요.', {'p0': c.activeElapsed.inHours}))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('아까 끝났어요'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('계속 하는 중'))),
-        ],
-      ),
-    );
-    if (still == false) await _stop(endAt: cutoff);
+    if (_asking || !c.needsCheckIn || ModalRoute.of(context)?.isCurrent == false) return;
+    _asking = c.holdMissed = true;
+    final answer = await showCheckIn(context, c);
+    switch (answer) {
+      case CheckInKeep():
+        await c.keepGoing();
+      case CheckInEnd(:final minutes):
+        await _stop(endAt: c.activeEndAt(minutes));
+      case CheckInDiscard():
+        await c.cancelActive();
+      case null:
+    }
+    _asking = c.holdMissed = false;
+    // 지난 날 기록이었으면 그날 도장을 찍는다(MainShell이 알려 준다).
+    await c.settleMissedDays();
   }
 
   Future<void> _stop({DateTime? endAt}) async {
@@ -90,12 +87,15 @@ class _TimerScreenState extends State<TimerScreen> {
     if (a == null) return const SizedBox.shrink();
     final task = c.taskById(a.taskId);
     final cat = task?.category ?? TaskCategory.life;
-    final e = c.activeElapsed;
+    // 잊고 켜 둔 기록은 답을 듣기 전까지 '50시간' 같은 숫자를 보여 주지 않는다.
+    final forgotten = c.activeForgotten;
+    final e = forgotten ? Duration.zero : c.activeElapsed;
     final tooShort = e.inMinutes < Rules.minCreditedMinutes;
     final species = c.state.species!;
     final stage = species.stageFor(c.state.sunshine);
     final doneToday = task == null ? 0 : c.taskCreditedToday(task.id);
-    final canDoneEarly = task != null && task.targetMinutes > 0 && !c.taskDoneToday(task.id);
+    // 이번 기록까지 더해 목표를 채웠으면 '여기까지'로 끝내면 되니 '다 했어요'는 감춘다.
+    final canDoneEarly = task != null && task.targetMinutes > 0 && !c.taskDoneToday(task.id) && doneToday + e.inMinutes < task.targetMinutes;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8EC),
       body: SafeArea(
@@ -155,8 +155,8 @@ class _TimerScreenState extends State<TimerScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(task?.title ?? tr('기록 중'), style: const TextStyle(fontSize: 19, color: inkColor)),
                   Text(
-                    tr('{p0} · 오늘 전체 {p1}분', {'p0': cat.label, 'p1': c.creditedToday + e.inMinutes}),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                    forgotten ? cat.label : tr('{p0} · 오늘 전체 {p1}', {'p0': cat.label, 'p1': fmtHm(c.creditedToday + e.inMinutes)}),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
                   ),
                 ]),
               ),
@@ -179,21 +179,23 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
             ),
           ),
-          if (c.onBreak && !a.pomodoro)
+          if (forgotten)
+            const SizedBox.shrink()
+          else if (c.onBreak && !a.pomodoro)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                   tr('쉬는 중 {p0}:{p1} · 쉬는 시간은 기록에 안 들어가요', {'p0': c.breakElapsed.inMinutes, 'p1': (c.breakElapsed.inSeconds % 60).toString().padLeft(2, '0')}),
                   key: const Key('breakNote'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E46))),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF2F7A38))),
             )
           else if (e.inMinutes < Rules.minCreditedMinutes)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(tr('{p0}분이 지나면 끝낼 수 있어요. 그 전엔 취소만 돼요', {'p0': Rules.minCreditedMinutes}),
                   key: const Key('minNote'),
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -211,7 +213,7 @@ class _TimerScreenState extends State<TimerScreen> {
                           title: Text(tr('기록을 버릴까요?')),
                           content: Text(keepWords(tooShort
                               ? tr('지금까지 한 {p0}분은 남지 않아요. {p1}분이 지나면 \'여기까지\'로 남길 수 있어요.', {'p0': e.inMinutes, 'p1': Rules.minCreditedMinutes})
-                              : tr('지금까지 한 {p0}분은 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.', {'p0': e.inMinutes}))),
+                              : tr('지금까지 한 {p0|은} 남지 않아요. 남기려면 \'여기까지\'를 눌러 주세요.', {'p0': fmtHm(e.inMinutes)}))),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('계속하기'))),
                             FilledButton(key: const Key('confirmCancel'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('버리기'))),
@@ -316,7 +318,7 @@ Future<void> showFocusSoundSheet(BuildContext context, AppController c) {
             key: Key('focusSound-${key ?? 'off'}'),
             leading: Icon(icon, color: inkColor),
             title: Text(label),
-            trailing: sel ? const Icon(Icons.check, color: Color(0xFF3E8E46)) : null,
+            trailing: sel ? const Icon(Icons.check, color: Color(0xFF2F7A38)) : null,
             onTap: () async {
               if (key == null) {
                 await c.setMusic(focus: false);

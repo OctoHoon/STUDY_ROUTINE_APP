@@ -117,7 +117,7 @@ class TasksScreen extends StatelessWidget {
     var cat = t?.category ?? TaskCategory.study;
     var minutes = (t?.targetMinutes ?? 30).clamp(10, 240);
     var days = t?.days ?? TaskItem.everyDay;
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFFFFAF2),
@@ -145,7 +145,7 @@ class TasksScreen extends StatelessWidget {
                   if (t != null)
                     TextButton(
                       key: const Key('deleteTask'),
-                      onPressed: controller.state.active?.taskId == t.id ? null : () => Navigator.pop(ctx, null),
+                      onPressed: controller.state.active?.taskId == t.id ? null : () => Navigator.pop(ctx, 'delete'),
                       style: TextButton.styleFrom(foregroundColor: const Color(0xFFC0392B)),
                       child: Text(tr('지우기')),
                     ),
@@ -158,7 +158,7 @@ class TasksScreen extends StatelessWidget {
                       child: Text(
                         tr('지금까지 모두 {p0} · {p1}일', {'p0': m < 60 ? tr('{p0}분', {'p0': m}) : tr('{p0}시간{p1}', {'p0': m ~/ 60, 'p1': m % 60 == 0 ? '' : tr(' {p0}분', {'p0': m % 60})}), 'p1': d}),
                         key: const Key('taskTotal'),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF3E8E46), fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF2F7A38), fontWeight: FontWeight.w700),
                       ),
                     ),
                 const SizedBox(height: 8),
@@ -167,6 +167,7 @@ class TasksScreen extends StatelessWidget {
                   key: const Key('taskTitle'),
                   controller: title,
                   autofocus: t == null,
+                  onChanged: (_) => set(() {}),
                   maxLength: Rules.maxTaskTitleChars,
                   decoration: InputDecoration(
                     hintText: tr('예: {p0}', {'p0': _hints[cat]}),
@@ -221,7 +222,7 @@ class TasksScreen extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: GestureDetector(
+                        child: Semantics(button: true, selected: days & (1 << i) != 0, child: GestureDetector(
                           key: Key('taskDay-$i'),
                           onTap: () => set(() {
                             final nd = days ^ (1 << i);
@@ -238,14 +239,14 @@ class TasksScreen extends StatelessWidget {
                             child: Text(tr('월화수목금토일')[i],
                                 style: TextStyle(fontWeight: FontWeight.w700, color: days & (1 << i) != 0 ? Colors.white : inkColor)),
                           ),
-                        ),
+                        )),
                       ),
                     ),
                 ]),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(days == TaskItem.everyDay ? tr('매일 해요') : tr('고른 요일에만 홈에 나오고, 그날 목표에 들어가요'),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
@@ -256,7 +257,8 @@ class TasksScreen extends StatelessWidget {
                     foregroundColor: inkColor,
                     side: const BorderSide(color: inkColor, width: 2),
                   ),
-                  onPressed: () => Navigator.pop(ctx, true),
+                  // 이름이 비면 저장할 수 없다(누르면 말없이 사라지던 것).
+                  onPressed: title.text.trim().isEmpty ? null : () => Navigator.pop(ctx, 'save'),
                   child: Text(t == null ? tr('추가하기') : tr('저장하기'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ],
@@ -265,11 +267,13 @@ class TasksScreen extends StatelessWidget {
         ),
       ),
     );
-    if (t != null && ok == null && context.mounted) {
+    // 바깥을 눌러 닫은 것(null)은 그만두기다. 지우기 확인은 '지우기'를 눌렀을 때만 묻는다.
+    if (t != null && ok == 'delete') {
+      if (!context.mounted) return;
       if (await _confirmDelete(context, t)) await controller.removeTask(t.id);
       return;
     }
-    if (ok != true || title.text.trim().isEmpty) return;
+    if (ok != 'save' || title.text.trim().isEmpty) return;
     if (t == null) {
       await controller.addTask(title.text, cat, minutes, days: days);
     } else {
@@ -284,7 +288,7 @@ class TasksScreen extends StatelessWidget {
   }
 }
 
-final _hints = {
+Map<TaskCategory, String> get _hints => {
   TaskCategory.study: tr('영어 단어 외우기'),
   TaskCategory.exercise: tr('저녁 스트레칭'),
   TaskCategory.hobby: tr('기타 연습'),
@@ -292,7 +296,8 @@ final _hints = {
 };
 
 /// 분류마다 어떤 일을 넣으면 되는지 예시(분류 = 펫 동작·가구·성장 갈래와 이어짐).
-final _examples = {
+// 언어를 바꾸면 따라 바뀌게 부를 때마다 만든다.
+Map<TaskCategory, String> get _examples => {
   TaskCategory.study: tr('공부, 독서, 강의, 자격증'),
   TaskCategory.exercise: tr('헬스, 달리기, 스트레칭, 요가'),
   TaskCategory.hobby: tr('그림, 악기, 글쓰기, 만들기'),
@@ -305,7 +310,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 6),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF8A7A6A))),
+        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF6F6152))),
       );
 }
 
@@ -318,7 +323,7 @@ class _CategoryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final col = categoryColors[cat]!;
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       key: Key('cat-${cat.name}'),
       onTap: onTap,
       child: AnimatedContainer(
@@ -335,12 +340,12 @@ class _CategoryButton extends StatelessWidget {
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(cat.label, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: inkColor)),
-              Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+              Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
             ]),
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -382,8 +387,8 @@ class _TaskCard extends StatelessWidget {
                     Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: inkColor)),
                     const SizedBox(height: 3),
                     Text(
-                      tr('{p0}{p1} · {p2} / {p3}분{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': done, 'p3': task.targetMinutes, 'p4': p >= 1 ? tr(' · 달성!') : ''}),
-                      style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
+                      tr('{p0}{p1} · {p2} / {p3}{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': fmtHm(done), 'p3': fmtHm(task.targetMinutes), 'p4': p >= 1 ? tr(' · 달성!') : ''}),
+                      style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF2F7A38) : const Color(0xFF6F6152)),
                     ),
                     const SizedBox(height: 7),
                     ClipRRect(
@@ -398,6 +403,7 @@ class _TaskCard extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 12),
                   child: IconButton.filled(
                     key: Key('play-${task.id}'),
+                    tooltip: tr('기록 시작'),
                     onPressed: onPlay,
                     iconSize: 30,
                     style: IconButton.styleFrom(

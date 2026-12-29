@@ -133,7 +133,7 @@ class _FeedDialogState extends State<_FeedDialog> {
             if (!widget.c.grownUp) CurrencyChip(icon: sunIcon, value: r.snack.sunshine, label: tr('받은 햇살')),
             const SizedBox(height: 4),
             Text(r.snack.free ? tr('무료 간식은 내일 또 받을 수 있어요') : tr('오늘 간식 {p0}번 남았어요', {'p0': widget.c.snacksLeftToday}),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
           ]),
         ),
       ]),

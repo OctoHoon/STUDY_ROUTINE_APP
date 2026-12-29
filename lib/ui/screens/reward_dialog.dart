@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
+import '../reminder.dart';
 import '../sfx.dart';
 import 'evolve_scene.dart';
 import '../widgets/currency.dart';
@@ -26,11 +27,13 @@ Future<void> showRewardDialog(
       r.rawMinutes < Rules.minCreditedMinutes
           ? tr('{p0}분 이상 기록하면 보상을 받아요.', {'p0': Rules.minCreditedMinutes})
           : tr('오늘은 보상 한도({p0}시간)를 다 채웠어요. 기록은 남겨 둘게요.', {'p0': Rules.dailyCapMinutes ~/ 60}),
-    if (r.reward.creditedMinutes > 0) tr('기록 {p0}분', {'p0': r.reward.creditedMinutes}),
+    if (r.reward.creditedMinutes > 0) tr('기록 {p0}', {'p0': fmtHm(r.reward.creditedMinutes)}),
     if (r.reward.goalBonusSeeds > 0)
       tr('목표 달성 보너스 씨앗 {p0}{p1}', {'p0': r.reward.goalBonusSeeds, 'p1': r.reward.goalBonusSunshine > 0 && !c.grownUp ? tr(' · 햇살 {p0}', {'p0': r.reward.goalBonusSunshine}) : ''}),
+    if (r.reward.sunshineSlowed && !c.grownUp) tr('오래 해서 햇살은 조금씩 쌓여요'),
     if (r.longStep > 0) tr('한 걸음 더 자랐어요! 작은 변화 {p0}/{p1} · 씨앗 {p2}', {'p0': r.longStep, 'p1': Species.longSteps, 'p2': Rules.longStepSeeds}),
-    if (r.perfectDaySeeds > 0) tr('오늘 할 일 모두 달성! 완벽한 하루 씨앗 {p0}{p1}', {'p0': r.perfectDaySeeds, 'p1': c.grownUp ? '' : tr(' · 햇살 {p0}', {'p0': r.perfectDaySunshine})}),
+    if (c.perfectReadyToday case (final seeds, _) when r.reward.creditedMinutes > 0)
+      tr('오늘 할 일 모두 달성!\n하루 마감 때 씨앗 {p0}개를 더 받아요', {'p0': seeds}),
     if (r.attendanceSeeds > 0) tr('출석 도장 씨앗 {p0}', {'p0': r.attendanceSeeds}),
     if (r.streakSeeds > 0) tr('7일 연속 출석 씨앗 {p0}', {'p0': r.streakSeeds}),
     if (r.welcomeBackSeeds > 0) tr('다시 와 줘서 고마워 선물 씨앗 {p0}', {'p0': r.welcomeBackSeeds}),
@@ -62,4 +65,6 @@ Future<void> showRewardDialog(
       ],
     ),
   );
+  // 첫 기록을 마치면 한 번 알림을 허용할지 묻는다.
+  Reminder.askOnce();
 }

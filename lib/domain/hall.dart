@@ -1,3 +1,4 @@
+import 'models.dart';
 import 'species.dart';
 
 /// 명예의 전당: 이룬 가훈 한 장.
@@ -29,7 +30,7 @@ class DoneGoal {
   final String? note;
 
   /// 건 날부터 이룬 날까지(둘 다 포함) 며칠.
-  int? get span => since == null ? null : DateTime.parse(day).difference(DateTime.parse(since!)).inDays + 1;
+  int? get span => since == null ? null : daysBetween(DateTime.parse(since!), DateTime.parse(day)) + 1;
 
   factory DoneGoal.fromMap(int i, Map<String, String> m) => DoneGoal(
         index: i,

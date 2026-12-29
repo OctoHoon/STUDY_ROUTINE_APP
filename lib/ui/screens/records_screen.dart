@@ -254,7 +254,7 @@ class WeekSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final today = DateTime.parse(c.todayKey);
-    final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
+    final days = [for (var i = 6; i >= 0; i--) addDays(today, -i)];
     final perDay = <String, Map<TaskCategory, int>>{};
     final byCat = <TaskCategory, int>{};
     for (final d in days) {
@@ -268,7 +268,7 @@ class WeekSummaryCard extends StatelessWidget {
     final total = byCat.values.fold(0, (a, b) => a + b);
     var lastWeek = 0;
     for (var i = 7; i < 14; i++) {
-      lastWeek += c.creditedOn(dayKey(today.subtract(Duration(days: i))));
+      lastWeek += c.creditedOn(dayKey(addDays(today, -i)));
     }
     final goal = c.todayGoalMinutes;
     final goalDays = days.where((d) => c.goalMetOn(dayKey(d))).length;
@@ -281,7 +281,7 @@ class WeekSummaryCard extends StatelessWidget {
         .fold<int>(goal > 0 ? goal : 60, (a, b) => b > a ? b : a);
     final diff = total - lastWeek;
     // 앱을 쓴 지 7일이 안 됐으면 '그 전 7일'이 없다(12-24 점검: 첫날부터 '그 전보다 +40분').
-    final weekAgo = today.subtract(const Duration(days: 6));
+    final weekAgo = addDays(today, -6);
     final hasPrev = c.state.sessions.any((x) => x.start.isBefore(DateTime(weekAgo.year, weekAgo.month, weekAgo.day)));
     final name = c.state.petName ?? '';
     final line = total == 0
@@ -514,6 +514,7 @@ class _DaySheetState extends State<_DaySheet> {
                 const SizedBox(width: 8),
                 Expanded(child: Text(c.recordTask(s.taskId)?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge)),
                 Text('${hm.format(s.start)}–${hm.format(s.end)}', style: t.bodySmall),
+                const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 52),
                   child: Text(fmtHm(s.creditedMinutes), maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: t.bodyLarge),

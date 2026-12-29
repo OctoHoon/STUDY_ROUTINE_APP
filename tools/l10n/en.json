@@ -1269,7 +1269,7 @@
 "오늘도 이어 가자!": "Let's keep it going today!",
 "그날까지 연속 {p0}일": "{p0}-day streak that day",
 "{p0} · 오늘 전체 {p1}": "{p0} · {p1} today",
-"지금까지 한 {p0|은} 남지 않아요. 남기려면 '여기까지'를 눌러 주세요.": "The {p0} you did won't be saved. To keep it, tap 'Finish'.",
+"지금까지 한 {p0|은} 남지 않아요. 남기려면 '여기까지'를 눌러 주세요.": "The {p0} you did won't be saved. To keep it, tap 'Stop here'.",
 "오늘 {p0}": "today at {p0}",
 "어제 {p0}": "yesterday at {p0}",
 "기록이 켜진 채로 있었어요": "Your timer was left on",
@@ -1285,5 +1285,16 @@
 "안 했어요, 기록 지우기": "I didn't do it, delete",
 " (휴식 {p0})": " (break {p0})",
 "왔구나! 우리 5분만 같이 해 볼까?": "You're here! Shall we try just 5 minutes?",
-"왔구나! 보고 싶었어! 오늘 기록하면 선물 씨앗 {p0}개 줄게!": "You're back! I missed you! Record today and I'll give you {p0} seeds!"
+"왔구나! 오늘 기록하면 씨앗 {p0}개 선물!": "You're back! Record today for {p0} gift seeds!",
+"기록을 여는 데 문제가 생겼어요": "We couldn't open your records",
+"기록은 지우지 않았어요. 다시 해 보고, 그래도 안 되면 휴대폰을 껐다 켜 주세요.": "Nothing was deleted. Try again, and if it still doesn't work, restart your phone.",
+"다시 시도": "Try again",
+"저장된 기록이 일부 깨져 있었어요": "Some saved data was damaged",
+"읽을 수 없는 몇 줄만 빼고 모두 불러왔어요.": "We loaded everything except a few entries that couldn't be read.",
+"하루 한 번 남기는 자동 사본으로 되돌렸어요. 마지막에 한 기록이 빠졌을 수 있어요.": "We went back to the automatic daily copy. Your most recent records may be missing.",
+"자동 사본도 읽을 수 없었어요. 백업 파일이 있으면 설정에서 불러올 수 있어요.": "The automatic copy couldn't be read either. If you have a backup file, you can load it in Settings.",
+"기록을 저장하지 못했어요. 휴대폰 저장 공간을 확인해 주세요.": "Your records couldn't be saved. Please check your phone's free storage.",
+"확인": "OK",
+"날짜::{p0} {p1}": "on {p0} at {p1}",
+"{p0}{p1} · {p2} / {p3}{p4}": "{p0}{p1} · {p2} / {p3}{p4}"
 }

@@ -316,13 +316,13 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       border: Border.all(color: inkColor, width: 3),
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(keepWords(widget.note ?? tr('출석 도장 쾅!')), style: const TextStyle(fontSize: 15, color: stampInk)),
+                      Text(keepWords(widget.note ?? tr('출석 도장 쾅!')), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: stampInk)),
                       const SizedBox(height: 4),
                       Text(widget.broken ? tr('그날까지 연속 {p0}일', {'p0': r.streak}) : tr('연속 출석 {p0}일째', {'p0': r.streak}),
                           style: TextStyle(
                               fontSize: r.milestone ? 34 : 28, color: inkColor, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
-                      Text(keepWords(_cheerLine), style: const TextStyle(fontSize: 15, color: inkColor)),
+                      Text(keepWords(_cheerLine), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: inkColor)),
                       const SizedBox(height: 10),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: tr('씨앗'), prefix: '+'),
@@ -397,7 +397,7 @@ class _WeekStrip extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       for (var i = 6; i >= 0; i--)
         Builder(builder: (_) {
-          final d = d0.subtract(Duration(days: i));
+          final d = addDays(d0, -i);
           final k = dayKey(d);
           final today = i == 0;
           final on = stamps.contains(k) || today;

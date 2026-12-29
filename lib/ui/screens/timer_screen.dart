@@ -87,7 +87,9 @@ class _TimerScreenState extends State<TimerScreen> {
     if (a == null) return const SizedBox.shrink();
     final task = c.taskById(a.taskId);
     final cat = task?.category ?? TaskCategory.life;
-    final e = c.activeElapsed;
+    // 잊고 켜 둔 기록은 답을 듣기 전까지 '50시간' 같은 숫자를 보여 주지 않는다.
+    final forgotten = c.activeForgotten;
+    final e = forgotten ? Duration.zero : c.activeElapsed;
     final tooShort = e.inMinutes < Rules.minCreditedMinutes;
     final species = c.state.species!;
     final stage = species.stageFor(c.state.sunshine);
@@ -153,7 +155,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(task?.title ?? tr('기록 중'), style: const TextStyle(fontSize: 19, color: inkColor)),
                   Text(
-                    tr('{p0} · 오늘 전체 {p1}', {'p0': cat.label, 'p1': fmtHm(c.creditedToday + e.inMinutes)}),
+                    forgotten ? cat.label : tr('{p0} · 오늘 전체 {p1}', {'p0': cat.label, 'p1': fmtHm(c.creditedToday + e.inMinutes)}),
                     style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
                   ),
                 ]),
@@ -177,7 +179,9 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
             ),
           ),
-          if (c.onBreak && !a.pomodoro)
+          if (forgotten)
+            const SizedBox.shrink()
+          else if (c.onBreak && !a.pomodoro)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(

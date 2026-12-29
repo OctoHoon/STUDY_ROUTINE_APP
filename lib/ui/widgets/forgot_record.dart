@@ -256,7 +256,7 @@ class _ForgotSheetState extends State<_ForgotSheet> {
                 final now = c.clock();
                 var e = DateTime(now.year, now.month, now.day, p.hour, p.minute);
                 // 새벽(0~4시) 하루는 전날에 붙는다: 지금이 새벽이 아닌데 고른 시각이 미래면 하루 전으로.
-                if (e.isAfter(now)) e = e.subtract(const Duration(days: 1));
+                if (e.isAfter(now)) e = addDays(e, -1);
                 setState(() => _end = e);
               },
               child: Text(_hm(_end)),

@@ -78,9 +78,9 @@ class _CheckInDialogState extends State<_CheckInDialog> {
     final t = DateFormat('HH:mm').format(_a.start);
     final day = logicalDayKey(_a.start);
     if (day == c.todayKey) return tr('오늘 {p0}', {'p0': t});
-    final gap = DateTime.parse(c.todayKey).difference(DateTime.parse(day)).inDays;
+    final gap = daysBetween(DateTime.parse(day), DateTime.parse(c.todayKey));
     if (gap == 1) return tr('어제 {p0}', {'p0': t});
-    return tr('{p0} {p1}', {'p0': DateFormat(tr('M월 d일'), appLang.name).format(DateTime.parse(day)), 'p1': t});
+    return tr('날짜::{p0} {p1}', {'p0': DateFormat(tr('M월 d일'), appLang.name).format(DateTime.parse(day)), 'p1': t});
   }
 
   void _set(int m) => setState(() => _minutes = m.clamp(Rules.minCreditedMinutes, _max));

@@ -15,6 +15,7 @@ import 'screens/test_screen.dart';
 import 'screens/timer_screen.dart';
 import 'dart:async';
 
+import 'load_notice.dart';
 import 'music.dart';
 import 'music_track/track.dart';
 import 'sfx.dart';
@@ -57,7 +58,7 @@ class HaruApp extends StatelessWidget {
       },
       home: MusicDirector(
         controller: controller,
-        child: ListenableBuilder(
+        child: StorageNotice(controller: controller, child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
           SfxPlayer.enabled = controller.state.soundOn;
@@ -66,7 +67,7 @@ class HaruApp extends StatelessWidget {
           }
           return MainShell(controller: controller);
         },
-      ),
+      )),
       ),
     ),
     );

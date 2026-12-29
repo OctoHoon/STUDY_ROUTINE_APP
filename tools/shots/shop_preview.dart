@@ -1,5 +1,5 @@
 // 상점·꾸미기 화면 점검용 시작점: flutter build web -t tools/shots/shop_preview.dart
-// 주소: ?at=&pet=cat&stage=2&seeds=5000&rooms=6,4,2&own=all|id,id&house=[...]&wall={"h6-14":"win_farm"}&themes={"6":"farm"}&floors={"6":"farm"}&lang=ko
+// 주소: ?at=&pet=cat&stage=2&seeds=5000&rooms=6,4,2&own=all|id,id&house=[...]&wall={"h6-14":"win_farm"}&themes={"6":"farm"}&floors={"6":"farm"}&lang=ko&ts=1.5(글씨 크기)
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -59,6 +59,9 @@ Future<void> main() async {
   if (q['floors'] case final t?) (jsonDecode(t) as Map).forEach((k, v) => st.roomFloors[int.parse(k as String)] = v as String);
   await c.setHouseCam(q['cam'] ?? 'room');
   await c.debugAddSeeds(int.parse(q['seeds'] ?? '5000') - st.seeds);
-  runApp(HaruApp(controller: c));
+  final ts = double.parse(q['ts'] ?? '1');
+  runApp(Builder(
+      builder: (x) => MediaQuery(
+          data: MediaQueryData.fromView(View.of(x)).copyWith(textScaler: ts == 1 ? null : TextScaler.linear(ts)), child: HaruApp(controller: c))));
   SemanticsBinding.instance.ensureSemantics(); // 자동 점검이 글자로 단추를 찾게
 }

@@ -63,14 +63,19 @@ void main() {
   });
 
   test('예전 저장본은 다짐 액자를 새 자리로, 화분을 비켜 트로피 자리를 만든다', () async {
-    final st = AppState(goal: '옛 목표', species: Species.cat, petName: '나비', wall: {'h6-18': 'motto_wood'}, owned: {'mottoInit'});
+    // 화분을 비키는 것은 예전 처음 배치(화분 15칸)로 저장된 집의 일이라 그 배치를 그대로 적는다.
+    final old = [
+      HousePlacement(itemId: 'desk_wood', x: 21, y: 17),
+      HousePlacement(itemId: 'plant', x: 15, y: 17),
+    ];
+    final st = AppState(goal: '옛 목표', species: Species.cat, petName: '나비', wall: {'h6-18': 'motto_wood'}, owned: {'mottoInit'}, house: old);
     final storage = MemoryStorage();
     await storage.save(st);
     final c = AppController(storage: storage, clock: () => DateTime(2026, 12, 7, 9));
     await c.load();
     expect({for (final e in c.state.wall.entries) if (e.value != houseWindowId) e.key: e.value}, {mottoSlotId: 'motto_wood'});
     final plant = c.state.house.firstWhere((p) => p.itemId == 'plant');
-    expect((plant.x, plant.y), (27, 17));
+    expect((plant.x, plant.y), (23, 22));
   });
 
   testWidgets('도감 탭에서 명예의 전당을 볼 수 있다', (tester) async {

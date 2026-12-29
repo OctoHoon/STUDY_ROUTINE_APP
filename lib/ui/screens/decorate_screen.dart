@@ -505,7 +505,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(enough ? tr('미리 놓아 봤어요 · 끌어서 옮겨 봐요') : tr('씨앗이 {p0}개 모자라요', {'p0': commas(f.price - c.state.seeds)}),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
           ]),
         ),
         if (houseTurnCount(f.id) > 1)
@@ -520,7 +520,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           key: const Key('tryBuy'),
           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
           onPressed: enough ? _buyTried : null,
-          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
           label: Text(tr('{p0} 사기', {'p0': commas(f.price)})),
         ),
       ]),
@@ -538,7 +538,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(sk.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(enough ? tr('{p0}에 미리 발라 봤어요', {'p0': room.name}) : tr('씨앗이 {p0}개 모자라요', {'p0': commas(sk.price - c.state.seeds)}),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
           ]),
         ),
         TextButton(key: const Key('tryCancel'), onPressed: () => setState(_endTry), child: Text(tr('그만두기'))),
@@ -554,7 +554,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   }
                 }
               : null,
-          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
           label: Text(tr('{p0} 사기', {'p0': commas(sk.price)})),
         ),
       ]),
@@ -652,7 +652,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         ShopTab.snack || ShopTab.egg => '',
                         _ => tr('가구를 끌어서 옮겨요'),
                       },
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))))
                   : Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(children: [
@@ -661,7 +661,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(sel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                             Text(selPlaced == null ? tr('놓을 칸을 눌러요') : tr('끌어서 옮겨요'),
-                                maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                                maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
                           ]),
                         ),
                         if (selPlaced != null) ...[
@@ -758,7 +758,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ListView(padding: const EdgeInsets.all(10), children: [
       Text(
           left > 0 ? tr('오늘 간식 {p0}번 더 줄 수 있어요', {'p0': left}) : tr('오늘 간식은 다 먹었어요. 내일 또 줘요!'),
-          key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+          key: const Key('snackLeft'), style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
       const SizedBox(height: 8),
       GridView.count(
         shrinkWrap: true,
@@ -801,13 +801,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (s.free)
-                  Text(c.freeSnackReady ? tr('무료') : tr('내일 또'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3E8E46)))
+                  Text(c.freeSnackReady ? tr('무료') : tr('내일 또'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2F7A38)))
                 else ...[
-                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                   Text(' ${commas(s.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ],
                 const SizedBox(width: 6),
-                Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('햇살')),
                 Text(' +${s.sunshine}', style: const TextStyle(fontSize: 12)),
               ]),
             ),
@@ -826,7 +826,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(keepWords(tr('새싹이가 꽃을 피우면 새 알을 살 수 있어요.')),
-              key: const Key('eggNote'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+              key: const Key('eggNote'), style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
         ),
       GridView.count(
         shrinkWrap: true,
@@ -879,12 +879,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 2),
             if (current)
-              Text(tr('키우는 중'), style: TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              Text(tr('키우는 중'), style: TextStyle(fontSize: 12, color: Color(0xFF2F7A38), fontWeight: FontWeight.bold))
             else if (owned)
               Text(tr('데려오기'), style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
             else
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                 const SizedBox(width: 3),
                 Text('${commas(sp.eggPrice)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ]),
@@ -1020,7 +1020,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Text(sk.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             if (using)
-              Text(tr('{p0}에 바름', {'p0': room.name}), style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+              Text(tr('{p0}에 바름', {'p0': room.name}), style: const TextStyle(fontSize: 12, color: Color(0xFF2F7A38), fontWeight: FontWeight.bold))
             else if (owned)
               OutlinedButton(
                 key: Key('applySkin-${sk.ownKey}'),
@@ -1034,7 +1034,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               FilledButton.icon(
                 key: Key('buySkin-${sk.ownKey}'),
                 onPressed: () => _buySkin(sk),
-                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                 label: Text('${commas(sk.price)}'),
               ),
           ]),
@@ -1059,7 +1059,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요')),
-                  textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)))));
+                  textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 13, color: Color(0xFF6F6152)))));
     }
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
     if (w.motto) {
@@ -1201,10 +1201,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     const SizedBox(height: 2),
                     if (owned)
                       Text(tr('{p0}개 · 벽에 {p1}', {'p0': c.wallCount(w.id), 'p1': hung}),
-                          style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
+                          style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF2F7A38) : Colors.black54))
                     else
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                        Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                         const SizedBox(width: 3),
                         Text('${commas(w.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ]),
@@ -1282,10 +1282,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     count > 1
                         ? tr('{p0}개 · 집에 {p1}', {'p0': count, 'p1': placedN})
                         : (placedN > 0 ? tr('집에 있음') : tr('가지고 있음')),
-                    style: TextStyle(fontSize: 12, color: placedN > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
+                    style: TextStyle(fontSize: 12, color: placedN > 0 ? const Color(0xFF2F7A38) : Colors.black54))
               else
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                   const SizedBox(width: 3),
                   Text('${commas(f.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ]),
@@ -1347,7 +1347,7 @@ class _GroupTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const side = BorderSide(color: inkColor, width: 2);
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
@@ -1362,7 +1362,7 @@ class _GroupTab extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Opacity(
             opacity: selected ? 1 : 0.75,
-            child: Image.asset(group.icon, width: 24, height: 24, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+            child: Image.asset(group.icon, width: 24, height: 24, fit: BoxFit.contain, filterQuality: FilterQuality.none, excludeFromSemantics: true),
           ),
           const SizedBox(width: 3),
           Flexible(
@@ -1371,13 +1371,13 @@ class _GroupTab extends StatelessWidget {
               child: Text(group.label,
                   style: TextStyle(
                       fontSize: 13,
-                      color: selected ? inkColor : const Color(0xFF8A7A6A),
+                      color: selected ? inkColor : const Color(0xFF6F6152),
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
             ),
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -1390,7 +1390,7 @@ class _SubTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
@@ -1404,10 +1404,10 @@ class _SubTab extends StatelessWidget {
         child: Text(label,
             style: TextStyle(
                 fontSize: 14,
-                color: selected ? inkColor : const Color(0xFF9A8A78),
+                color: selected ? inkColor : const Color(0xFF6F6152),
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
       ),
-    );
+    ));
   }
 }
 

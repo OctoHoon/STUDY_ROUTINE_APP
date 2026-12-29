@@ -115,7 +115,7 @@ class FocusClock extends StatelessWidget {
                 style: TextStyle(
                   fontSize: (d * 0.055).clamp(11.0, 14.0),
                   height: 1.3,
-                  color: reached ? const Color(0xFFB07A00) : const Color(0xFF8A7A6A),
+                  color: reached ? const Color(0xFFB07A00) : const Color(0xFF6F6152),
                   fontWeight: reached ? FontWeight.bold : null,
                 ),
               ),

@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
           else if (t.targetMinutes > 0 && !c.taskDoneToday(t.id))
             ListTile(
               key: const Key('menuDoneEarly'),
-              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF3E8E46)),
+              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF2F7A38)),
               title: Text(tr('오늘은 다 했어요')),
               subtitle: Text(tr('목표보다 일찍 끝났을 때 달성으로 해요')),
               onTap: () => Navigator.pop(ctx, 'done'),
@@ -131,7 +131,6 @@ class _HomeScreenState extends State<HomeScreen> {
     String hm(int m) =>
         m >= 60 ? '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}' : tr('{p0}분', {'p0': m});
     // 'n 남음' 글귀는 시각(1:01)처럼 읽히지 않게 '1시간 1분'으로.
-    String hmL(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
     final sub = [
       // 단계는 이름 대신 점으로(사용자: '고양이 청소년' 같은 말은 딱딱함).
       // 이름이 종 이름과 같으면(새싹이 · 새싹이) 종 이름은 빼고 점만.
@@ -170,9 +169,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         Text(
                           sub,
+                          // 점 그림 대신 단계 숫자로 읽어 준다.
+                          semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
                         ),
                       ],
                     ),
@@ -183,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     EvolveBar(
                       key: TutorialKeys.evolve,
                       progress: species.progressFor(st.sunshine),
-                      label: tr('{p0} 남음', {'p0': Species.timeForSunshine(next - st.sunshine)}),
+                      label: tr('{p0} 남음', {'p0': c.timeLeftLabel(next - st.sunshine)}),
                     ),
                     const SizedBox(width: 10),
                   ] else
@@ -213,6 +214,8 @@ class _HomeScreenState extends State<HomeScreen> {
               final clockSize = (1 - (short ? 0.22 : 0.15) * petOverhangAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height * (short ? 0.25 : 0.30)); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
               final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
+              // 오늘 요일에 할 일이 없거나 휴가면 목표를 재촉하지 않는다.
+              final dayOff = c.isVacationToday || c.restDayToday;
               // 제목 줄 → 시계(펫이 고리 위에 올라서면 시계 칸이 그만큼 위로 늘어나 제목을 가리지 않는다).
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
@@ -226,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(tr('오늘 기록'), style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
                         SizedBox(width: 4),
-                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF8A7A6A)),
+                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF6F6152)),
                       ]),
                     ),
                   ),
@@ -237,9 +240,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                    done ? tr('오늘 목표 {p0} 달성!', {'p0': hmL(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': hmL(math.max(0, c.todayGoalMinutes - goalMin))}),
+                    dayOff ? (c.isVacationToday ? tr('오늘은 휴가예요') : tr('오늘은 할 일이 없는 날이에요')) : done ? tr('오늘 목표 {p0} 달성!', {'p0': fmtHm(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': fmtHm(math.max(0, c.todayGoalMinutes - goalMin))}),
                     key: const Key('goalLeft'),
-                    style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
+                    style: TextStyle(fontSize: 13, color: done || dayOff ? const Color(0xFF2F7A38) : const Color(0xFF6F6152), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),
                       ),
                     ),
@@ -256,10 +259,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       tight: true,
                       parts: clockPartsOn(c, c.todayKey),
                       nowHour: hourNowOf(c.clock()),
-                      done: done,
-                      progress: c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
+                      done: done && !dayOff,
+                      progress: dayOff || c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
                       label: hm(c.creditedToday),
-                      sublabel: tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
+                      sublabel: dayOff ? tr('푹 쉬어요') : tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
                       species: species,
                       stage: stage,
                     ),
@@ -276,11 +279,9 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Flexible(
                 flex: 2,
-                child: Text(
-                  tr('오늘 할 일'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, color: inkColor),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(tr('오늘 할 일'), maxLines: 1, style: TextStyle(fontSize: 15, color: inkColor)),
                 ),
               ),
               // 좁은 폰·영어에선 단추 글자를 줄여 한 줄에 맞춘다.
@@ -305,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       key: TutorialKeys.close,
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                       onPressed: () => showDayCloseSheet(context, c),
-                      child: Text(c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
+                      child: Text(c.state.stamps.contains(c.todayKey) && c.perfectReadyToday != null ? tr('보너스 받기') : c.state.stamps.contains(c.todayKey) ? tr('마감 완료 ✓') : tr('하루 마감')),
                     ),
                   ]),
                 ),
@@ -338,10 +339,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               // 오늘 요일이 아닌 할 일은 홈에서 빼고 한 줄로 알린다(할 일 편집에서 바로 시작할 수 있다).
               if (rest > 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, top: 2),
-                  child: Text(keepWords(tr('오늘 쉬는 할 일 {p0}개', {'p0': rest})),
-                      key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                InkWell(
+                  key: const Key('restTasks'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onGoTasks,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(keepWords(tr('오늘 쉬는 할 일 {p0}개', {'p0': rest})), style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
+                      const Icon(Icons.chevron_right, size: 16, color: Color(0xFF6F6152)),
+                    ]),
+                  ),
+                ),
+              if (st.tasks.isEmpty)
+                SizedBox(
+                  width: box.maxWidth,
+                  child: OutlinedButton.icon(
+                    key: const Key('homeAddTask'),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), side: const BorderSide(color: inkColor, width: 2)),
+                    onPressed: onGoTasks,
+                    icon: const Icon(Icons.add, size: 18, color: inkColor),
+                    label: Text(tr('첫 할 일 만들기'), style: const TextStyle(color: inkColor)),
+                  ),
                 ),
             ]);
           }),
@@ -528,7 +547,7 @@ class _TaskChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final col = categoryColors[task.category]!;
     final complete = doneMinutes >= task.targetMinutes || early;
-    return Material(
+    return MergeSemantics(child: Semantics(button: true, onTapHint: tr('기록 시작'), child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -570,16 +589,16 @@ class _TaskChip extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
                   Text(
-                    complete ? tr('완료 · {p0}분', {'p0': doneMinutes}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
+                    complete ? tr('완료 · {p0}', {'p0': fmtHm(doneMinutes)}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF8A7A6A),
+                      color: Color(0xFF6F6152),
                     ),
                   ),
                   const SizedBox(height: 3),
-                  ClipRRect(
+                  ExcludeSemantics(child: ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       key: Key('taskPct-${task.id}'),
@@ -588,7 +607,7 @@ class _TaskChip extends StatelessWidget {
                       color: complete ? const Color(0xFFFFC533) : col,
                       backgroundColor: const Color(0xFFF0E8D8),
                     ),
-                  ),
+                  )),
                 ],
               ),
               ),
@@ -605,7 +624,7 @@ class _TaskChip extends StatelessWidget {
           ),
         ),
       ),
-    );
+    )));
   }
 }
 
@@ -619,7 +638,7 @@ class EvolveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 이름 옆에 놓는 작은 막대: ☀ + 막대, 아래에 남은 시간.
-    return Column(
+    return Semantics(container: true, label: tr('다음 모습까지'), child: MergeSemantics(child: Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -648,9 +667,9 @@ class EvolveBar extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 2),
-        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
       ],
-    );
+    )));
   }
 }
 
@@ -665,7 +684,7 @@ class _PageSwitch extends StatelessWidget {
     Widget seg(int i, String label, IconData icon) {
       final on = index == i;
       return Expanded(
-        child: GestureDetector(
+        child: Semantics(button: true, selected: on, child: GestureDetector(
           key: Key('page-$i'),
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -681,12 +700,12 @@ class _PageSwitch extends StatelessWidget {
               border: on ? Border.all(color: inkColor, width: 2) : null,
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF8A7A6A)),
+              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF6F6152)),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF8A7A6A))),
+              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF6F6152))),
             ]),
           ),
-        ),
+        )),
       );
     }
 

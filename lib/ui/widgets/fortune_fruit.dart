@@ -130,7 +130,7 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                             boxShadow: const [BoxShadow(color: Color(0x55000000), offset: Offset(0, 4), blurRadius: 8)],
                           ),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(tr('🌱 오늘의 한 줄'), style: TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                            Text(tr('🌱 오늘의 한 줄'), style: TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
                             const SizedBox(height: 10),
                             Text(niceLines(widget.text),
                                 textAlign: TextAlign.center,

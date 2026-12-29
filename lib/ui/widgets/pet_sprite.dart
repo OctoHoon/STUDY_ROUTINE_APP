@@ -51,6 +51,8 @@ class PixelImage extends StatelessWidget {
         fit: BoxFit.contain,
         filterQuality: FilterQuality.none,
         gaplessPlayback: true,
+        // 이름이 늘 옆에 글로 있는 꾸밈 그림이라 화면 읽어 주기에선 건너뛴다.
+        excludeFromSemantics: true,
       );
 }
 

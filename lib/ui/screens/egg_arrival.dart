@@ -217,7 +217,7 @@ class _NameCard extends StatelessWidget {
           Text(
             tr('이 알에게 이름을 지어 주세요.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A), height: 1.4),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152), height: 1.4),
           ),
           const SizedBox(height: 12),
           TextField(

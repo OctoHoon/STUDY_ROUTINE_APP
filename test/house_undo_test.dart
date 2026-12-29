@@ -105,6 +105,24 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('방이 여럿이어도 보고 있는 방에 먼저 놓아 보고, 큰 글씨에서도 넘치지 않는다(12-29)', (t) async {
+    final c = await _c();
+    await c.buyRoom(4);
+    await c.buyRoom(2);
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(t, c);
+    await _settle(t);
+    await t.tap(find.byKey(const Key('item-desk_pink')));
+    await _settle(t);
+    await t.tap(find.byKey(const Key('tryBuy')));
+    await _settle(t);
+    final p = c.placementOf('desk_pink')!;
+    expect(c.houseMap.roomAt(p.x, p.y)!.id, startRoomId);
+    expect(t.takeException(), isNull);
+    await t.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('가진 것만 보기(12-29)', (t) async {
     final c = await _c();
     await _open(t, c);

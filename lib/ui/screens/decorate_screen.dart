@@ -203,7 +203,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
   void _snack(String m) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(milliseconds: 1600)));
+      ..showSnackBar(SnackBar(content: Text(keepWords(m)), duration: const Duration(milliseconds: 1600)));
   }
 
   /// 고른 가구와 겹칠 수 없는 칸: 다른 가구가 차지한 칸(러그는 러그끼리만)과 문 앞.
@@ -299,17 +299,31 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (mounted) setState(() => _preview = null);
   }
 
+  /// 이 칸이 든 방(벽·문이면 고른 방).
+  int _roomAround((int, int) t) {
+    for (final r in houseRooms) {
+      if (c.roomOpen(r.id) && t.$1 >= r.left && t.$1 <= r.right && t.$2 >= r.y && t.$2 <= r.floorBottom) return r.id;
+    }
+    return _themeRoom;
+  }
+
   /// 아직 안 놓은 가구를 고르면 지금 보고 있는 곳에서 가장 가까운 빈자리에 먼저 놓는다(그다음 끌어서 옮긴다).
   /// 놓을 자리 찾기(놓지는 않음). under = 그 자리에 깔려면 넣어 둘 러그. 자리가 없으면 null.
   ((int, int), List<HousePlacement>)? _findSpot(String id) {
     final center = _stageKey.currentState?.viewCenterTile ?? houseRoomById(startRoomId).middle;
     final map = c.houseMap;
+    // 보고 있는 방부터 찾는다. 옆방이 더 비어 있다고 화면 밖에 놓이면 안 보인다(12-29 점검).
+    final here = _roomAround(center);
+    int far((int, int) t) => map.roomAt(t.$1, t.$2)?.id == here ? 0 : 1;
     final tiles = [
       for (final r in houseRooms)
         if (c.roomOpen(r.id))
           for (var x = r.left; x <= r.right; x++)
             for (var y = r.floorTop; y <= r.floorBottom; y++) (x, y),
-    ]..sort((a, b) => ((a.$1 - center.$1).abs() + (a.$2 - center.$2).abs()).compareTo((b.$1 - center.$1).abs() + (b.$2 - center.$2).abs()));
+    ]..sort((a, b) {
+        final f = far(a).compareTo(far(b));
+        return f != 0 ? f : ((a.$1 - center.$1).abs() + (a.$2 - center.$2).abs()).compareTo((b.$1 - center.$1).abs() + (b.$2 - center.$2).abs());
+      });
     // 먼저 다른 가구와 한 칸 띄운 자리(책상 앞 의자 자리 같은 쓰는 칸을 막지 않게), 없으면 아무 빈자리.
     // 가구 칸 + 그 앞 한 줄(펫이 서서 쓰는 자리, 책상 의자 자리).
     final solid = <(int, int)>{
@@ -331,6 +345,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     (int, int)? best;
     var bestScore = 1 << 30;
     for (final (x, y) in tiles) {
+      if (best != null && map.roomAt(best.$1, best.$2)?.id == here && far((x, y)) == 1) break;
       final p = HousePlacement.ofKey(id, x: x, y: y);
       if (!map.canPlace(p)) continue;
       final sc = crowd(p);
@@ -509,6 +524,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
       // 산 뒤 놓이는 방향과 같게(냉장고 등은 정면이 기본).
       _tryAt = HousePlacement(itemId: f.id, x: spot?.$1.$1 ?? center.$1, y: spot?.$1.$2 ?? center.$2, rot: houseDefaultRot(f.id));
     });
+    // 이 방에 자리가 없어 옆방에 놓였으면 그 방을 보여 준다.
+    if (_tryAt case final p?) _showPlaced(p);
   }
 
   Future<void> _buyTried() async {
@@ -554,7 +571,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       child: Row(children: [
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700))),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(enough ? note : tr('씨앗이 {p0}개 모자라요', {'p0': commas(price - c.state.seeds)}),
@@ -566,10 +583,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
           IconButton(
             key: const Key('tryRotate'),
             tooltip: tr('돌리기'),
+            visualDensity: VisualDensity.compact,
             onPressed: onRotate,
             icon: const Icon(Icons.rotate_90_degrees_ccw, size: 20),
           ),
-        TextButton(key: const Key('tryCancel'), onPressed: () => setState(_endTry), child: Text(tr('그만두기'))),
+        TextButton(key: const Key('tryCancel'), style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)), onPressed: () => setState(_endTry), child: Text(tr('그만두기'))),
         FilledButton.icon(
           key: const Key('tryBuy'),
           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -770,7 +788,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
               ),
             ]),
             Container(height: 2, color: inkColor),
-            SizedBox(
+            // 높이가 정해진 막대·탭은 글씨를 1.3배까지만 키운다(그보다 크면 글자가 잘렸음, 12-29). 아래 목록은 그대로 커진다.
+            MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: SizedBox(
               // 간식·알 탭은 안내가 없으니 빈 줄을 남기지 않는다.
               height: (_tab == ShopTab.snack || _tab == ShopTab.egg) && sel == null ? 0 : 52,
               // 가구를 고르면 어느 탭이든 넣기·돌리기 막대(12-22 사용자: 벽 장식 탭에선 가구를 눌러도 안 됨).
@@ -823,11 +842,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         ),
                       ]),
                     ),
-            ),
+            )),
             // 큰 묶음 탭 4개(서랍 탭) + 그 묶음의 작은 탭.
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-              child: SizedBox(
+              child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: SizedBox(
                 height: 58,
                 child: Stack(children: [
                   // 탭 아래 선반 윗선
@@ -849,10 +868,10 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       ),
                   ]),
                 ]),
-              ),
+              )),
             ),
             if (_ShopGroup.of(_tab).tabs.length > 1)
-              SizedBox(
+              MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: SizedBox(
                 height: 40,
                 // 탭을 모두 만들어 두어야 고른 탭으로 스크롤해 보여 줄 수 있다(ListView는 화면 밖 탭을 안 만듦).
                 child: SingleChildScrollView(
@@ -867,7 +886,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                       ),
                   ]),
                 ),
-              ),
+              )),
             Expanded(
               child: PageView(
                 key: const ValueKey('shopPager'),
@@ -1404,8 +1423,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     _cardName(w.name),
                     const SizedBox(height: 2),
                     if (owned)
-                      Text(tr('{p0}개 · 벽에 {p1}', {'p0': c.wallCount(w.id), 'p1': hung}),
-                          style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF2F7A38) : Colors.black54))
+                      // 영어·좁은 폰에서 두 줄로 넘어가지 않게 줄여 맞춘다(12-29).
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(tr('{p0}개 · 벽에 {p1}', {'p0': c.wallCount(w.id), 'p1': hung}),
+                              style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF2F7A38) : Colors.black54)))
                     else
                       _price(w.price),
                   ]),
@@ -1480,11 +1502,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
               _cardName(f.name),
               const SizedBox(height: 2),
               if (owned)
-                Text(
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
                     count > 1
                         ? tr('{p0}개 · 집에 {p1}', {'p0': count, 'p1': placedN})
                         : (placedN > 0 ? tr('집에 있음') : tr('가지고 있음')),
-                    style: TextStyle(fontSize: 12, color: placedN > 0 ? const Color(0xFF2F7A38) : Colors.black54))
+                    style: TextStyle(fontSize: 12, color: placedN > 0 ? const Color(0xFF2F7A38) : Colors.black54)))
               else
                 _price(f.price),
             ]),
@@ -1559,7 +1583,7 @@ class _GroupTab extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
           border: Border(top: side, left: side, right: side, bottom: selected ? BorderSide.none : side),
         ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Opacity(
             opacity: selected ? 1 : 0.75,
             child: Image.asset(group.icon, width: 24, height: 24, fit: BoxFit.contain, filterQuality: FilterQuality.none, excludeFromSemantics: true),
@@ -1575,7 +1599,7 @@ class _GroupTab extends StatelessWidget {
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
             ),
           ),
-        ]),
+        ])),
         ),
       ),
     ));

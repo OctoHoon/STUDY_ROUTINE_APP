@@ -200,8 +200,8 @@ class FakeFriendHub {
         );
     final a = bot(tr('토리'), Species.shihtzu, 4, TaskCategory.study, 32, 95, [
       HousePlacement(itemId: 'desk_wood', x: 21, y: 17),
-      HousePlacement(itemId: 'bookshelf', x: 14, y: 17),
-      HousePlacement(itemId: 'plant', x: 27, y: 17),
+      HousePlacement(itemId: 'bookshelf', x: 27, y: 17),
+      HousePlacement(itemId: 'plant', x: 16, y: 17),
       HousePlacement(itemId: 'rug_round', x: 18, y: 20),
     ], {
       startRoomId,

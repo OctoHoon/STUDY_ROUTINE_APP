@@ -71,9 +71,15 @@ abstract class FriendService extends ChangeNotifier {
   /// 차단: 친구·요청을 모두 끊고, 그 사람은 다시 요청할 수 없다(상대에겐 알리지 않는다).
   Future<void> block(String uid);
 
-  /// 계정과 올린 카드·친구 관계를 모두 지운다.
+  /// 신고: 관리자에게 그 사람과 까닭을 보내고 차단한다. 상대에겐 알리지 않는다.
+  Future<void> report(String uid, FriendReport why);
+
+  /// 계정과 올린 카드·친구 관계를 모두 지우고 연결을 끊는다. 다시 [start]하면 새 코드로 시작한다.
   Future<void> deleteAccount();
 }
+
+/// 신고 까닭.
+enum FriendReport { name, bully, spam, other }
 
 // ---------------------------------------------------------------------------
 // 체험·시험용: 기기 안의 가짜 서버.
@@ -85,6 +91,7 @@ class FakeFriendHub {
   final codes = <String, String>{}; // 코드 → uid
   final links = <String, Map<String, FriendLink>>{}; // uid → (상대 uid → 관계)
   final blocks = <String, Set<String>>{};
+  final reports = <(String, String, FriendReport)>[]; // (신고한 사람, 상대, 까닭)
   final _listeners = <VoidCallback>{};
 
   /// 요청을 받으면 잠시 뒤 스스로 수락하는 체험용 친구.
@@ -252,7 +259,7 @@ class FakeFriendService extends FriendService {
             card: switch (hub.cards[e.key]) {
               null => null,
               final c when e.value == FriendLink.friend => c,
-              final c => HouseCard(name: c.name, species: c.species, stage: c.stage),
+              final c => c.faceOnly,
             },
           ),
       ];
@@ -284,7 +291,8 @@ class FakeFriendService extends FriendService {
 
   @override
   Future<void> publish(HouseCard card) async {
-    hub.cards[uid] = card;
+    // 진짜 서버처럼 글로 바꿨다 읽는다(받는 쪽 다듬기도 함께 시험된다).
+    hub.cards[uid] = HouseCard.fromJson(card.toJson());
     hub.changed();
   }
 
@@ -305,9 +313,17 @@ class FakeFriendService extends FriendService {
   Future<void> block(String other) async => hub.block(uid, other);
 
   @override
+  Future<void> report(String other, FriendReport why) async {
+    hub.reports.add((uid, other, why));
+    hub.block(uid, other);
+  }
+
+  @override
   Future<void> deleteAccount() async {
     hub.delete(uid);
-    _code = hub.register(uid);
+    hub._listeners.remove(notifyListeners);
+    _code = null;
+    _ready = false;
     notifyListeners();
   }
 }

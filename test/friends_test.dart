@@ -1,3 +1,9 @@
+import 'package:flutter/material.dart';
+import 'package:haru_sprout/data/app_controller.dart';
+import 'package:haru_sprout/data/friend_sync.dart';
+import 'package:haru_sprout/data/storage.dart';
+import 'package:haru_sprout/domain/friend_words.dart';
+import 'package:haru_sprout/ui/screens/friends_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haru_sprout/data/friend_service.dart';
 import 'package:haru_sprout/domain/friends.dart';
@@ -75,6 +81,9 @@ void main() {
     await a.deleteAccount();
     expect(b.friends, isEmpty);
     expect(hub.cards['a'], isNull);
+    expect(a.ready, isFalse);
+    expect(a.myCode, isNull);
+    await a.start();
     expect(a.myCode, isNot(old));
   });
 
@@ -107,5 +116,85 @@ void main() {
     expect(back.day, '2026-12-21');
     expect(back.parts.single, (9.0, 10.5, TaskCategory.study));
     expect(back.goal, 0.5);
+  });
+
+  test('남이 올린 이상한 카드에도 멈추지 않고, 값은 범위 안으로 맞춘다', () {
+    final now = DateTime(2026, 12, 21, 21);
+    final k = HouseCard.fromJson({
+      'n': '가' * 500, 'sp': 'cat', 'st': 99, 'm': 7, 'h': ['x', {'id': 3}, {'id': 'desk_wood', 'x': 'a', 'y': 1}, {'id': 'desk_wood', 'x': 21, 'y': 17}],
+      'r': ['a', 777, 4], 'rt': 'x', 'w': [1], 'a': 5, 't': ['x'], 's': '언젠가', 'tm': -5, 'sk': 'x', 'd': 9,
+      'p': [[1, 2], [5.0, 3.0, 'study'], [-1, 2, 'study'], ['a', 'b', 'c'], [9, 10, 'study']], 'g': 40,
+    });
+    expect(k.name.length, 17);
+    expect(k.stage, Species.cat.lastStage);
+    expect(k.house, hasLength(1));
+    expect(k.rooms, {startRoomId, 4});
+    expect(k.todayMinutes, 0);
+    expect(k.parts, hasLength(1));
+    expect(k.goal, 1.0);
+    expect(k.busyAt(now), isFalse);
+    expect(HouseCard.fromJson({}).name, '');
+    // 친구 시계가 한 시간 빨라 '아직 오지 않은' 기록은 믿지 않고, 1분 빠른 것은 0분째로 본다.
+    HouseCard at(Duration d) => HouseCard(name: 'a', species: Species.cat, stage: 1, activity: TaskCategory.study, since: now.add(d));
+    expect(at(const Duration(hours: 1)).busyAt(now), isFalse);
+    expect(at(const Duration(minutes: 1)).statusLine(now), '학습 중 · 0분째');
+  });
+
+  test('거친 말은 가리고 보통 말은 그대로 둔다', () {
+    expect(softenWords('병 신 토끼'), isNot(contains('병')));
+    expect(softenWords('F.u.c.k you'), isNot(contains('u.c')));
+    for (final ok in ['시발점 찾기', '새끼 고양이', 'Scunthorpe', '영어 단어 외우기', '걸레질', 'Shiitake', '합격하기!']) {
+      expect(softenWords(ok), ok);
+    }
+  });
+
+  test('신고하면 까닭이 남고 차단된다', () async {
+    final hub = FakeFriendHub();
+    final a = FakeFriendService(hub: hub, uid: 'a', demo: false);
+    final b = FakeFriendService(hub: hub, uid: 'b', demo: false);
+    await a.start();
+    await b.start();
+    await b.request(a.myCode!);
+    await a.report('b', FriendReport.spam);
+    expect(hub.reports.single, ('a', 'b', FriendReport.spam));
+    expect(a.incoming, isEmpty);
+    expect(await b.request(a.myCode!), FriendAddResult.unavailable);
+  });
+
+  testWidgets('시작하기 전에는 연결하지 않고, 그만두면 계정이 지워진다', (t) async {
+    final c = AppController(storage: MemoryStorage(), clock: () => DateTime(2026, 12, 21, 12));
+    await c.load();
+    await c.onboard(goal: 'g', species: Species.cat, petName: '나비');
+    final hub = FakeFriendHub();
+    final f = FakeFriendService(hub: hub, uid: 'a', demo: false);
+    final sync = FriendSync(c, f);
+    await t.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => TextButton(onPressed: () => openFriends(ctx, c, f), child: const Text('열기')))));
+    await t.tap(find.text('열기'));
+    await t.pumpAndSettle();
+    expect(f.ready, isFalse);
+    expect(hub.cards, isEmpty);
+    await t.tap(find.byKey(const Key('friendBegin')));
+    await t.pumpAndSettle();
+    expect(f.ready, isTrue);
+    expect(hub.cards['a']!.name, '나비');
+    expect(hub.cards['a']!.motto, isNull);
+    // 다음에 앱을 켜면 친구 화면을 안 열어도 이어서 연결한다.
+    final f2 = FakeFriendService(hub: hub, uid: 'a', demo: false);
+    final sync2 = FriendSync(c, f2);
+    await t.pump();
+    expect(f2.ready, isTrue);
+    sync2.dispose();
+
+    await t.scrollUntilVisible(find.byKey(const Key('friendQuit')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('friendQuit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('friendQuitConfirm')));
+    await t.pumpAndSettle();
+    expect(find.text('열기'), findsOneWidget);
+    expect(c.friendsOn, isFalse);
+    expect(hub.cards, isEmpty);
+    expect(hub.codes, isEmpty);
+    sync.dispose();
+    await t.pumpWidget(const SizedBox());
   });
 }

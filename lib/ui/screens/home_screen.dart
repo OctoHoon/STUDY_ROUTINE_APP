@@ -462,7 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             // 친구: 받은 요청이 있으면 빨간 점.
-            Positioned(
+            if (friendsAvailable) Positioned(
               left: 102,
               bottom: 6,
               child: ListenableBuilder(

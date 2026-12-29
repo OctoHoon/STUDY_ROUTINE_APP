@@ -3,6 +3,7 @@
 // 방명록·좋아요·놀러 가기처럼 글이나 주고받기가 생기는 건 업데이트로 미룬다.
 
 import '../l10n/tr.dart';
+import 'friend_words.dart';
 import 'house.dart';
 import 'models.dart';
 import 'species.dart';
@@ -90,36 +91,59 @@ class HouseCard {
 
   static double _r(double v) => (v * 100).round() / 100;
 
+  /// 친구가 아직 아닌 사람에게 보일 만큼만(이름·펫).
+  HouseCard get faceOnly => HouseCard(name: name, species: species, stage: stage);
+
+  /// 친구에게 보일 글: 줄바꿈을 없애고 [max]글자에서 자르고, 거친 말은 가린다.
+  static String _text(Object? v, int max) {
+    final s = '${v ?? ''}'.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final chars = s.runes.toList();
+    return softenWords(chars.length > max ? '${String.fromCharCodes(chars.take(max))}…' : s);
+  }
+
   /// 서버에서 받은 카드. 내 앱에 아직 없는 가구는 빼고 보여 준다(친구가 새 판을 먼저 받았을 때).
+  /// 남이 올린 내용이라 믿지 않는다: 이상한 값은 버리거나 범위 안으로 맞추고, 긴 글은 자른다.
   static HouseCard fromJson(Map<String, dynamic> j) {
     Map<int, String> intMap(Object? m) =>
-        {for (final e in ((m as Map?) ?? {}).entries) int.tryParse('${e.key}') ?? -1: '${e.value}'}..remove(-1);
+        {for (final e in (m is Map ? m : const {}).entries) int.tryParse('${e.key}') ?? -1: '${e.value}'}..remove(-1);
+    List list(String k) => j[k] is List ? j[k] as List : const [];
+    int count(String k) => j[k] is num ? (j[k] as num).toInt().clamp(0, 100000) : 0;
+    DateTime? time(String k) => j[k] is String ? DateTime.tryParse(j[k] as String)?.toLocal() : null;
+    HousePlacement? piece(Object? p) {
+      try {
+        return HousePlacement.fromJson((p as Map).cast<String, dynamic>());
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final species = Species.fromName('${j['sp'] ?? 'sprout'}');
+    final motto = _text(j['m'], 40), title = _text(j['t'], 24);
     return HouseCard(
-      name: (j['n'] as String?) ?? '',
-      species: Species.fromName((j['sp'] as String?) ?? 'sprout'),
-      stage: (j['st'] as num?)?.toInt() ?? 0,
-      motto: j['m'] as String?,
-      house: [
-        for (final p in (j['h'] as List?) ?? const [])
-          if (p is Map) ?HousePlacement.fromJson(p.cast<String, dynamic>()),
-      ],
-      rooms: {startRoomId, for (final r in (j['r'] as List?) ?? const []) (r as num).toInt()},
+      name: _text(j['n'], 16),
+      species: species,
+      stage: count('st').clamp(0, species.lastStage),
+      motto: motto.isEmpty ? null : motto,
+      house: [for (final p in list('h').take(300)) ?piece(p)],
+      rooms: {startRoomId, for (final r in list('r')) if (r is num && houseRooms.any((x) => x.id == r.toInt())) r.toInt()},
       roomThemes: intMap(j['rt']),
       roomFloors: intMap(j['rf']),
-      wall: {for (final e in ((j['w'] as Map?) ?? {}).entries) '${e.key}': '${e.value}'},
-      activity: j['a'] == null ? null : TaskCategory.fromName(j['a'] as String),
-      title: j['t'] as String?,
-      since: j['s'] == null ? null : DateTime.tryParse(j['s'] as String)?.toLocal(),
-      todayMinutes: (j['tm'] as num?)?.toInt() ?? 0,
-      streak: (j['sk'] as num?)?.toInt() ?? 0,
-      updated: j['u'] == null ? null : DateTime.tryParse(j['u'] as String)?.toLocal(),
-      day: j['d'] as String?,
+      wall: {
+        for (final e in (j['w'] is Map ? j['w'] as Map : const {}).entries.take(200)) '${e.key}': '${e.value}',
+      },
+      activity: j['a'] == null ? null : TaskCategory.fromName('${j['a']}'),
+      title: title.isEmpty ? null : title,
+      since: time('s'),
+      todayMinutes: count('tm').clamp(0, 24 * 60),
+      streak: count('sk'),
+      updated: time('u'),
+      day: j['d'] is String ? j['d'] as String : null,
       parts: [
-        for (final p in (j['p'] as List?) ?? const [])
-          if (p is List && p.length == 3)
-            ((p[0] as num).toDouble(), (p[1] as num).toDouble(), TaskCategory.fromName('${p[2]}')),
+        for (final p in list('p').take(200))
+          if (p case [num a, num b, Object k] when a >= 0 && b <= 24 && a < b)
+            (a.toDouble(), b.toDouble(), TaskCategory.fromName('$k')),
       ],
-      goal: (j['g'] as num?)?.toDouble(),
+      goal: j['g'] is num ? (j['g'] as num).toDouble().clamp(0.0, 1.0) : null,
     );
   }
 
@@ -127,12 +151,17 @@ class HouseCard {
   static const staleAfter = Duration(hours: 6);
 
   /// 지금 기록 중인가([now] 기준).
-  bool busyAt(DateTime now) => activity != null && since != null && now.difference(since!) < staleAfter;
+  /// 친구 휴대폰 시계가 조금 빠른 것은 봐주되, 한참 뒤 시각이면 믿지 않는다.
+  bool busyAt(DateTime now) {
+    if (activity == null || since == null) return false;
+    final d = now.difference(since!);
+    return d < staleAfter && d > const Duration(minutes: -5);
+  }
 
   /// 친구 목록에 보일 한 줄: "학습 중 · 32분째" / "쉬는 중 · 오늘 1시간 10분".
   String statusLine(DateTime now) {
     if (busyAt(now)) {
-      final m = now.difference(since!).inMinutes;
+      final m = now.difference(since!).inMinutes.clamp(0, 24 * 60);
       final what = title ?? activity!.label;
       return tr('{p0} 중 · {p1}째', {'p0': what, 'p1': _hm(m)});
     }

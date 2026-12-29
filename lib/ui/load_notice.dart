@@ -63,7 +63,7 @@ class _StorageNoticeState extends State<StorageNotice> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(tr('저장된 기록이 일부 깨져 있었어요')),
+        title: Text(tr('기록 일부가 깨져 있었어요')),
         content: Text(keepWords(switch (o) {
           LoadOutcome.trimmed => tr('읽을 수 없는 몇 줄만 빼고 모두 불러왔어요.'),
           LoadOutcome.fromCopy => tr('하루 한 번 남기는 자동 사본으로 되돌렸어요. 마지막에 한 기록이 빠졌을 수 있어요.'),

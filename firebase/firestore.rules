@@ -1,0 +1,86 @@
+rules_version = '2';
+
+// 하루새싹 친구 서버 규칙. 시험: firebase/test (README.md 참고).
+//
+// cards/{uid}   내 집 카드(지금 하는 일·오늘 시계·가구). 나와 서로 친구인 사람만 읽는다.
+// faces/{uid}   이름과 펫만. 요청을 주고받은 사이까지 읽는다.
+// codes/{code}  친구 코드 → uid. 코드를 정확히 알 때만 읽고, 목록은 못 본다.
+// links/{쌍}    두 사람 사이. 문서 이름은 두 uid를 글자 순으로 '_'로 이은 것이라 한 쌍에 하나뿐이다.
+// blocks/{uid}/who/{상대}  내가 차단한 사람. 나만 읽는다(상대는 막혔다는 것만 안다).
+// reports/{id}  신고. 쓰기만 되고 앱에서는 아무도 못 읽는다.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function linkOf(a, b) { return /databases/$(db)/documents/links/$(pair(a, b)); }
+    function blocked(owner, other) { return exists(/databases/$(db)/documents/blocks/$(owner)/who/$(other)); }
+
+    match /cards/{uid} {
+      allow read: if signedIn() && (me() == uid
+        || (exists(linkOf(me(), uid)) && get(linkOf(me(), uid)).data.state == 'friend'));
+      // 카드 하나는 20KB 안팎이다. 칸 수를 막아 엉뚱한 자료를 쌓지 못하게 한다.
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['card', 'at'])
+        && request.resource.data.card is string && request.resource.data.card.size() < 60000
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    match /faces/{uid} {
+      allow get: if signedIn() && (me() == uid || exists(linkOf(me(), uid)));
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['n', 'sp', 'st'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 24
+        && request.resource.data.sp is string && request.resource.data.sp.size() <= 24
+        && request.resource.data.st is int;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && code.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    match /links/{id} {
+      allow read: if signedIn() && me() in resource.data.uids;
+      // 요청은 내 이름으로만, 상대가 나를(내가 상대를) 차단하지 않았을 때만.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uids', 'from', 'state', 'at'])
+        && request.resource.data.from == me()
+        && request.resource.data.state == 'asked'
+        && request.resource.data.at == request.time
+        && request.resource.data.uids.size() == 2
+        && request.resource.data.uids[0] < request.resource.data.uids[1]
+        && me() in request.resource.data.uids
+        && id == request.resource.data.uids[0] + '_' + request.resource.data.uids[1]
+        && !blocked(request.resource.data.uids[0], request.resource.data.uids[1])
+        && !blocked(request.resource.data.uids[1], request.resource.data.uids[0]);
+      // 수락은 요청을 받은 쪽만.
+      allow update: if signedIn() && me() in resource.data.uids && me() != resource.data.from
+        && resource.data.state == 'asked' && request.resource.data.state == 'friend'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'at'])
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && me() in resource.data.uids;
+    }
+
+    match /blocks/{uid}/who/{other} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid && other != uid
+        && request.resource.data.keys().hasOnly(['at']);
+    }
+
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'about', 'why', 'name', 'motto', 'at'])
+        && request.resource.data.from == me() && request.resource.data.about != me()
+        && request.resource.data.why in ['name', 'bully', 'spam', 'other']
+        && request.resource.data.name is string && request.resource.data.name.size() <= 64
+        && request.resource.data.motto is string && request.resource.data.motto.size() <= 200
+        && request.resource.data.at == request.time;
+    }
+  }
+}

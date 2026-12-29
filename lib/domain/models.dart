@@ -119,19 +119,20 @@ class ActiveSession {
 
   Map<String, dynamic> toJson() => {
         'taskId': taskId,
-        'start': start.toIso8601String(),
+        // 기록 중에 시간대가 바뀌어도(해외 이동·서머타임) 지난 시간이 틀리지 않게 세계 표준시로 적는다.
+        'start': start.toUtc().toIso8601String(),
         if (pomodoro) 'pomo': true,
         if (pausedSeconds > 0) 'paused': pausedSeconds,
-        if (breakStart != null) 'breakAt': breakStart!.toIso8601String(),
+        if (breakStart != null) 'breakAt': breakStart!.toUtc().toIso8601String(),
         if (pomoDone > 0) 'pomoDone': pomoDone,
       };
 
   factory ActiveSession.fromJson(Map<String, dynamic> j) => ActiveSession(
         taskId: j['taskId'] as String,
-        start: DateTime.parse(j['start'] as String),
+        start: DateTime.parse(j['start'] as String).toLocal(),
         pomodoro: (j['pomo'] as bool?) ?? false,
         pausedSeconds: (j['paused'] as int?) ?? 0,
-        breakStart: j['breakAt'] == null ? null : DateTime.parse(j['breakAt'] as String),
+        breakStart: j['breakAt'] == null ? null : DateTime.parse(j['breakAt'] as String).toLocal(),
         pomoDone: (j['pomoDone'] as int?) ?? 0,
       );
 }
@@ -139,11 +140,26 @@ class ActiveSession {
 /// 하루가 바뀌는 시각. 새벽 4시 전 기록은 전날로 친다(밤샘 공부를 끊지 않으려고).
 const dayStartHour = 4;
 
+/// 달력에서 [n]일 뒤(음수면 앞)의 같은 시각. 하루를 24시간으로 더하면 서머타임이 있는 나라에서
+/// 봄·가을 하루씩 날짜를 건너뛰거나 겹치므로, 날짜 계산은 꼭 이 함수로 한다.
+DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.hour, d.minute, d.second);
+
+/// 달력으로 며칠 차이인가([to] - [from], 시각은 무시).
+int daysBetween(DateTime from, DateTime to) =>
+    DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+/// [day] 자정부터 센 시계 시각(시간 단위). 다음 날 새벽 2시는 26.
+double clockHoursFrom(DateTime day, DateTime t) =>
+    daysBetween(day, t) * 24 + t.hour + t.minute / 60 + t.second / 3600;
+
 /// 어떤 순간이 속한 '하루'(yyyy-MM-dd). 새벽 4시 전이면 전날.
-String logicalDayKey(DateTime t) => dayKey(t.subtract(const Duration(hours: dayStartHour)));
+String logicalDayKey(DateTime t) => dayKey(t.hour < dayStartHour ? DateTime(t.year, t.month, t.day - 1) : t);
 
 /// 하루 [day]가 시작하는 순간(그날 새벽 4시).
-DateTime dayStartOf(String day) => DateTime.parse(day).add(const Duration(hours: dayStartHour));
+DateTime dayStartOf(String day) {
+  final d = DateTime.parse(day);
+  return DateTime(d.year, d.month, d.day, dayStartHour);
+}
 
 /// 달력 날짜(자정 기준)를 yyyy-MM-dd로.
 String dayKey(DateTime t) =>

@@ -27,7 +27,7 @@ class ClockPart {
   final TaskCategory category;
   final bool running;
 
-  static double hourOf(DateTime t, DateTime day0) => t.difference(day0).inSeconds / 3600.0;
+  static double hourOf(DateTime t, DateTime day0) => clockHoursFrom(day0, t);
 }
 
 /// 24시간 하루 시계. 0시가 위, 12시가 아래. 기록한 시간대만 활동 색으로 칠하고,

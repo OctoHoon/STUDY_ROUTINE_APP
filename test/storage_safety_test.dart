@@ -168,7 +168,7 @@ void main() {
     await c.load();
     await t.pumpWidget(MaterialApp(home: StorageNotice(controller: c, child: const Scaffold())));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('저장된 기록이 일부 깨져 있었어요'), findsOneWidget);
+    expect(find.text('기록 일부가 깨져 있었어요'), findsOneWidget);
     await t.tap(find.text('확인'));
     await t.pump(const Duration(milliseconds: 500));
     expect(find.byType(AlertDialog), findsNothing);

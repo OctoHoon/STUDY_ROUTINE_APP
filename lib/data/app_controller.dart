@@ -426,8 +426,12 @@ class AppController extends ChangeNotifier {
     return changed;
   }
 
-  Iterable<SessionRecord> sessionsOn(String day) =>
-      state.sessions.where((s) => logicalDayKey(s.end) == day);
+  /// 그날(새벽 4시~다음 날 새벽 4시)에 끝낸 기록. 화면을 그릴 때마다 여러 번 불리고 몇 년 치 기록을 훑으므로,
+  /// 기록마다 날짜 글자를 만들지 않고 시각만 견준다.
+  Iterable<SessionRecord> sessionsOn(String day) {
+    final from = dayStartOf(day), to = addDays(from, 1);
+    return state.sessions.where((s) => !s.end.isBefore(from) && s.end.isBefore(to));
+  }
 
   int creditedOn(String day) =>
       sessionsOn(day).fold(0, (a, s) => a + s.creditedMinutes);
@@ -1842,6 +1846,14 @@ class AppController extends ChangeNotifier {
     state.lang = code;
     applyLang();
     await _commit();
+  }
+
+  /// 친구 기능을 시작했나(무엇이 보이는지 읽고 '시작하기'를 누른 뒤).
+  bool get friendsOn => hintSeen('friendsOn');
+
+  Future<void> setFriendsOn(bool on) async {
+    if (on) return markHint('friendsOn');
+    if (state.owned.remove('hint:friendsOn')) await _commit();
   }
 
   Future<void> setFriendShareTitle(bool on) async {

@@ -1887,20 +1887,6 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
             child: ClipRect(
             child: Stack(clipBehavior: Clip.hardEdge, children: [
               Positioned.fill(child: Container(color: const Color(0xFF2A1E1C))),
-              // 집 그림 밖(전체 보기 양옆 등)도 풀밭이 이어지게(12-29: 검은 띠가 보였음).
-              if (!_roomMode)
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: const AssetImage('assets/house/grass.png'),
-                        repeat: ImageRepeat.repeat,
-                        scale: 32 / houseTile / z,
-                        filterQuality: FilterQuality.none,
-                      ),
-                    ),
-                  ),
-                ),
               Positioned(
                 left: 0,
                 top: 0,

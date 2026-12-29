@@ -37,6 +37,13 @@ class AppState {
     List<Map<String, String>>? goalsDone,
     Set<String>? eventsClaimed,
     Set<String>? doneEarly,
+    Map<String, List<int>>? bonusLog,
+    Map<String, List<int>>? perfectReady,
+    Map<String, List<int>>? goalLog,
+    Set<String>? restDays,
+    List<TaskItem>? retired,
+    this.lastDay,
+    this.seedDebt = 0,
     this.birthday,
     this.petSince,
     this.goalSince,
@@ -76,7 +83,12 @@ class AppState {
         goalsDone = goalsDone ?? [],
         petLog = petLog ?? [],
         eventsClaimed = eventsClaimed ?? {},
-        doneEarly = doneEarly ?? {};
+        doneEarly = doneEarly ?? {},
+        bonusLog = bonusLog ?? {},
+        perfectReady = perfectReady ?? {},
+        goalLog = goalLog ?? {},
+        restDays = restDays ?? {},
+        retired = retired ?? [];
 
   String? goal;
   Species? species;
@@ -141,6 +153,28 @@ class AppState {
 
   /// 목표보다 일찍 끝내 '다 했어요'로 달성한 할 일('날|할 일 id', 12-20).
   final Set<String> doneEarly;
+
+  /// 준 보너스 기록: '날|할 일 id'(목표 보너스)·'날|*'(완벽한 하루)·'날|!'(복귀 선물) → [씨앗, 햇살].
+  /// 하루에 한 번씩만 주고, 기록을 지우면 준 만큼만 돌려받으려고 둔다(12-24). 최근 며칠만 남긴다.
+  final Map<String, List<int>> bonusLog;
+
+  /// 할 일을 모두 해서 하루 마감 때 받을 보너스: 날 → [씨앗, 햇살]. 마감을 잊으면 다음에 열 때 준다.
+  final Map<String, List<int>> perfectReady;
+
+  /// 기록한 날의 목표: 날 → [목표 분, 목표에 쓴 분]. 나중에 할 일을 고쳐도 지난 달성은 그대로 둔다.
+  final Map<String, List<int>> goalLog;
+
+  /// 할 일은 있지만 그 요일에 하는 것이 없어 쉰 날. 휴가처럼 연속 출석을 끊지 않는다.
+  final Set<String> restDays;
+
+  /// 지운 할 일 중 기록이 남은 것(지난 기록에 이름과 분류를 보여 주려고).
+  final List<TaskItem> retired;
+
+  /// 앱이 마지막으로 본 하루.
+  String? lastDay;
+
+  /// 이미 쓴 씨앗이라 기록을 지울 때 못 돌려받은 몫. 다음에 받는 씨앗에서 뺀다.
+  int seedDebt;
 
   /// 내 생일('MM-DD', 선택).
   String? birthday;
@@ -236,6 +270,13 @@ class AppState {
         if (goalsDone.isNotEmpty) 'goalsDone': goalsDone,
         if (eventsClaimed.isNotEmpty) 'events': eventsClaimed.toList(),
         if (doneEarly.isNotEmpty) 'doneEarly': doneEarly.toList(),
+        if (bonusLog.isNotEmpty) 'bonusLog': bonusLog,
+        if (perfectReady.isNotEmpty) 'perfectReady': perfectReady,
+        if (goalLog.isNotEmpty) 'goalLog': goalLog,
+        if (restDays.isNotEmpty) 'restDays': restDays.toList(),
+        if (retired.isNotEmpty) 'retired': retired.map((t) => t.toJson()).toList(),
+        if (lastDay != null) 'lastDay': lastDay,
+        if (seedDebt > 0) 'seedDebt': seedDebt,
         if (birthday != null) 'birthday': birthday,
         if (petSince != null) 'petSince': petSince,
         if (goalSince != null) 'goalSince': goalSince,
@@ -336,6 +377,13 @@ class AppState {
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
       eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
       doneEarly: j['doneEarly'] == null ? null : {...(j['doneEarly'] as List).cast<String>()},
+      bonusLog: ((j['bonusLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      perfectReady: ((j['perfectReady'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      goalLog: ((j['goalLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      restDays: set('restDays'),
+      retired: list('retired', TaskItem.fromJson),
+      lastDay: j['lastDay'] as String?,
+      seedDebt: (j['seedDebt'] as int?) ?? 0,
       birthday: j['birthday'] as String?,
       petSince: j['petSince'] as String?,
       goalSince: j['goalSince'] as String?,

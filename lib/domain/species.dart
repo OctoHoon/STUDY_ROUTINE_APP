@@ -77,10 +77,15 @@ enum Species {
 
   /// 지금까지 지난 작은 변화 수(0~12). 장기 알이 아니면 0.
   int longStepFor(int sunshine) =>
-      hasLongSteps ? (sunshine * longSteps ~/ thresholds.last).clamp(0, longSteps) : 0;
+      isLong ? (sunshine * longSteps ~/ thresholds.last).clamp(0, longSteps) : 0;
 
-  /// 큰 단계 사이에 작은 변화가 있는 장기 알(9단계로 자라는 나무 정령은 단계가 많아 작은 변화가 없다).
-  bool get hasLongSteps => isLong && thresholds.length <= 4;
+  /// 이미 지난 단계·작은 변화의 시작 햇살. 기록을 지워도 이 아래로는 내리지 않는다(같은 선물을 또 받지 않게).
+  int floorFor(int sunshine) {
+    final stage = stageFor(sunshine);
+    final stageFloor = stage == 0 ? 0 : thresholds[stage - 1];
+    final stepFloor = (longStepFor(sunshine) * thresholds.last / longSteps).ceil();
+    return stageFloor > stepFloor ? stageFloor : stepFloor;
+  }
 
   /// 이 단계에 처음 오를 때 진화 갈래가 정해진다(어린이 → 청소년).
   static const int branchStage = 3;

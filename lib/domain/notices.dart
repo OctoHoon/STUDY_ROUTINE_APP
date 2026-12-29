@@ -1,7 +1,6 @@
 import '../l10n/tr.dart';
 import '../data/app_controller.dart';
 import 'models.dart';
-import 'rules.dart';
 
 /// 예약할 휴대폰 알림 하나(12-29). 언제·무슨 글로 띄울지만 정하고, 거는 일은 ui/reminder.dart 가 한다.
 class Notice {
@@ -71,10 +70,11 @@ List<Notice> _recordingNotices(AppController c) {
           tr('여기까지 해도 좋고, 더 해도 좋아.'), recording: true));
     }
   }
-  const check = Duration(minutes: Rules.sessionCheckMinutes);
+  // '계속 하는 중'을 누르면 묻는 때가 뒤로 밀리고, 알림도 따라간다.
+  final check = Duration(minutes: a.askAfterMinutes);
   if (check > done) {
     out.add(Notice(stillNoticeId, _sec(now.add(check - done)), tr('아직 {p0} 하고 있어?', {'p0': title}),
-        tr('{p0}시간째 기록 중이야. 끝났다면 앱에서 멈춰 줘.', {'p0': Rules.sessionCheckMinutes ~/ 60}), recording: true));
+        tr('{p0}시간째 기록 중이야. 끝났다면 앱에서 멈춰 줘.', {'p0': a.askAfterMinutes ~/ 60}), recording: true));
   }
   return out;
 }

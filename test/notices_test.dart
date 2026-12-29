@@ -76,6 +76,16 @@ void main() {
     expect(planNotices(c, recordingOn: false).any((n) => n.recording), isFalse);
   });
 
+  test("'계속 하는 중'을 누르면 다음 확인 알림이 3시간 뒤로 밀린다", () async {
+    await begin();
+    await c.start((c.state.tasks.first..targetMinutes = 60).id);
+    now = now.add(const Duration(hours: 3, minutes: 10));
+    expect(rec(), isEmpty);
+    await c.keepGoing();
+    expect(rec().single.id, stillNoticeId);
+    expect(rec().single.at, now.add(const Duration(hours: 3)));
+  });
+
   test('쉬는 중엔 기록 알림이 없고, 이어 하면 쉰 만큼 밀린다', () async {
     await begin();
     await c.start((c.state.tasks.first..targetMinutes = 60).id);

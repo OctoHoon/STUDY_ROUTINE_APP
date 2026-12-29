@@ -117,7 +117,7 @@ class TasksScreen extends StatelessWidget {
     var cat = t?.category ?? TaskCategory.study;
     var minutes = (t?.targetMinutes ?? 30).clamp(10, 240);
     var days = t?.days ?? TaskItem.everyDay;
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFFFFAF2),
@@ -145,7 +145,7 @@ class TasksScreen extends StatelessWidget {
                   if (t != null)
                     TextButton(
                       key: const Key('deleteTask'),
-                      onPressed: controller.state.active?.taskId == t.id ? null : () => Navigator.pop(ctx, null),
+                      onPressed: controller.state.active?.taskId == t.id ? null : () => Navigator.pop(ctx, 'delete'),
                       style: TextButton.styleFrom(foregroundColor: const Color(0xFFC0392B)),
                       child: Text(tr('지우기')),
                     ),
@@ -167,6 +167,7 @@ class TasksScreen extends StatelessWidget {
                   key: const Key('taskTitle'),
                   controller: title,
                   autofocus: t == null,
+                  onChanged: (_) => set(() {}),
                   maxLength: Rules.maxTaskTitleChars,
                   decoration: InputDecoration(
                     hintText: tr('예: {p0}', {'p0': _hints[cat]}),
@@ -256,7 +257,8 @@ class TasksScreen extends StatelessWidget {
                     foregroundColor: inkColor,
                     side: const BorderSide(color: inkColor, width: 2),
                   ),
-                  onPressed: () => Navigator.pop(ctx, true),
+                  // 이름이 비면 저장할 수 없다(누르면 말없이 사라지던 것).
+                  onPressed: title.text.trim().isEmpty ? null : () => Navigator.pop(ctx, 'save'),
                   child: Text(t == null ? tr('추가하기') : tr('저장하기'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ],
@@ -265,11 +267,13 @@ class TasksScreen extends StatelessWidget {
         ),
       ),
     );
-    if (t != null && ok == null && context.mounted) {
+    // 바깥을 눌러 닫은 것(null)은 그만두기다. 지우기 확인은 '지우기'를 눌렀을 때만 묻는다.
+    if (t != null && ok == 'delete') {
+      if (!context.mounted) return;
       if (await _confirmDelete(context, t)) await controller.removeTask(t.id);
       return;
     }
-    if (ok != true || title.text.trim().isEmpty) return;
+    if (ok != 'save' || title.text.trim().isEmpty) return;
     if (t == null) {
       await controller.addTask(title.text, cat, minutes, days: days);
     } else {
@@ -383,7 +387,7 @@ class _TaskCard extends StatelessWidget {
                     Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: inkColor)),
                     const SizedBox(height: 3),
                     Text(
-                      tr('{p0}{p1} · {p2} / {p3}분{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': done, 'p3': task.targetMinutes, 'p4': p >= 1 ? tr(' · 달성!') : ''}),
+                      tr('{p0}{p1} · {p2} / {p3}{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': fmtHm(done), 'p3': fmtHm(task.targetMinutes), 'p4': p >= 1 ? tr(' · 달성!') : ''}),
                       style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF2F7A38) : const Color(0xFF6F6152)),
                     ),
                     const SizedBox(height: 7),

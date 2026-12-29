@@ -5,6 +5,7 @@ import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
+import 'package:haru_sprout/ui/screens/evolve_scene.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 /// 작은 폰(아이폰 SE 크기)과 큰 글씨에서도 화면이 넘치지 않는지 탭을 다 돌아본다.
@@ -92,6 +93,16 @@ void main() {
       await t.ensureVisible(find.byKey(const Key('fortuneKeep')));
       await t.pump();
       await t.tap(find.byKey(const Key('fortuneKeep')));
+      await t.pump(const Duration(milliseconds: 600));
+      // 도장 햇살 60으로 첫 진화: 눌러서 건너뛰고 닫는다.
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(EvolveScene), findsOneWidget);
+      await t.tapAt(const Offset(20, 200));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      expect(t.takeException(), isNull, reason: '진화');
+      await t.tap(find.byKey(const Key('evolveOk')));
       await t.pump(const Duration(milliseconds: 600));
       // 기록 탭 날짜 시트, 도감 시트, 상점 모든 탭
       await t.tap(find.byKey(const Key('page-1')));

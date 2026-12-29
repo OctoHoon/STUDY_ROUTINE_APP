@@ -115,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted || e == null) return;
       final seeds = await c.claimEvent();
       if (!mounted) return;
-      await showEventGift(context, e, seeds, petStageAsset(c.state.species!, c.stage));
+      await showEventGift(context, e, seeds, c.state.species!, c.stage);
       _eventOpen = false;
     });
   }

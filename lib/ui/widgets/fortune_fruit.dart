@@ -221,7 +221,10 @@ class _FruitPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     // 꼭지와 잎(쪼개지면 위에 남는다).
-    canvas.drawLine(Offset(c.dx, 0), Offset(c.dx, c.dy - r + 4), ink..strokeWidth = 3);
+    // 어두운 바탕에서도 가지에 달린 게 보이게 가지와 같은 갈색으로.
+    canvas.drawLine(Offset(c.dx, 0), Offset(c.dx, c.dy - r + 4), Paint()
+      ..color = const Color(0xFF8A5A36)
+      ..strokeWidth = 5);
     final leaf = Path()
       ..moveTo(c.dx, c.dy - r + 2)
       ..quadraticBezierTo(c.dx + 30, c.dy - r - 22, c.dx + 44, c.dy - r - 6)

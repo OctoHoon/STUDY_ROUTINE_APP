@@ -77,12 +77,11 @@ class _FeedDialogState extends State<_FeedDialog> {
   }
 
   String _petFrame(Species s, int st) {
-    final hop = (_tick ~/ 2) % 2 == 0;
     final after = _tick - _biteEvery * 3 - 3;
     if (_done && hasAnim(s, st, 'cheer')) return petAnimFrame(s, st, 'cheer', after);
     if (_done && hasAnim(s, st, 'rest')) return petAnimFrame(s, st, 'rest', after);
     if (!_done && hasAnim(s, st, 'eat')) return petAnimFrame(s, st, 'eat', _tick);
-    if (hasRigFor(s, st)) return petFacingAsset(s, st, hop ? 'south' : 'south');
+    if (hasRigFor(s, st)) return petFacingAsset(s, st, 'south');
     return petStageAsset(s, st);
   }
 
@@ -91,6 +90,7 @@ class _FeedDialogState extends State<_FeedDialog> {
     final r = widget.r;
     final s = widget.c.state.species!;
     final st = r.stageBefore; // 자란 모습은 진화 장면에서 공개
+    final rig = hasRigFor(s, st);
     final left = 1 - _bites / 3;
     final chew = !_done && (_tick % _biteEvery) < 2 && _tick >= _biteEvery;
     return AlertDialog(
@@ -100,17 +100,18 @@ class _FeedDialogState extends State<_FeedDialog> {
           : tr('{p0} 냠냠…', {'p0': r.snack.name})),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(
-          width: 200,
-          height: 170,
-          child: Stack(alignment: Alignment.bottomCenter, children: [
+          width: 230,
+          height: 150,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
             Positioned(
-              bottom: chew ? 4 : 0,
-              child: PixelImage(_petFrame(s, st), size: 150),
+              // 동작 그림은 상자 아래쪽에 8/96만큼 빈 곳이 있어 그만큼 내려 발을 바닥에 맞춘다.
+              bottom: (chew ? 4 : 0) - (rig ? 200 * (rigBox - rigFeet) / rigBox : 0),
+              child: PixelImage(_petFrame(s, st), size: rig ? 200 : 130),
             ),
             if (left > 0)
               Positioned(
-                bottom: 10,
-                right: 18,
+                bottom: 2,
+                right: 4,
                 child: AnimatedScale(
                   scale: left,
                   duration: const Duration(milliseconds: 180),
@@ -119,8 +120,8 @@ class _FeedDialogState extends State<_FeedDialog> {
               ),
             if (chew)
               Positioned(
-                top: 6,
-                right: 10,
+                top: 20,
+                right: 14,
                 child: Text(tr('냠!'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFE0703A))),
               ),
           ]),

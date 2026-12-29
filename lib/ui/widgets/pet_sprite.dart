@@ -37,6 +37,24 @@ String petAnimFrame(Species s, int stage, String anim, int i) {
   return '${_rigDir(s, stage)}/${anim}_${k.toString().padLeft(3, '0')}.png';
 }
 
+String? _warmed;
+
+/// 집에서 쓰는 동작 그림을 자주 쓰는 것부터 차례로 불러 둔다(처음 하는 동작에서 펫이 잠깐 안 보이거나 끊기지 않게).
+Future<void> warmPetFrames(BuildContext context, Species s, int stage) async {
+  final key = '${s.name}$stage', rig = _rig(s, stage);
+  if (_warmed == key || rig == null) return;
+  _warmed = key;
+  const first = ['wobble', 'rest', 'walk_south', 'walk_east', 'walk_north', 'cheer'];
+  final anims = [...first.where(rig.containsKey), ...rig.keys.where((a) => !first.contains(a))];
+  for (final a in anims) {
+    if (_warmed != key || !context.mounted) return;
+    await Future.wait([
+      for (var i = 0; i < rig[a]!; i++)
+        precacheImage(AssetImage('${_rigDir(s, stage)}/${a}_${i.toString().padLeft(3, '0')}.png'), context, onError: (_, _) {}),
+    ]);
+  }
+}
+
 /// 도트를 흐리지 않게 그리는 그림.
 class PixelImage extends StatelessWidget {
   const PixelImage(this.asset, {super.key, required this.size});

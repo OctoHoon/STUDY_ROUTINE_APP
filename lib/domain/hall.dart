@@ -1,3 +1,6 @@
+import 'package:intl/intl.dart';
+
+import '../l10n/tr.dart';
 import 'models.dart';
 import 'species.dart';
 
@@ -69,5 +72,8 @@ class PetMark {
 int? doneIndexOf(String wallValue) =>
     wallValue.startsWith('done#') ? int.tryParse(wallValue.substring(5)) : null;
 
-/// 'yyyy-MM-dd' → 'yyyy.MM.dd'.
-String dotDate(String key) => key.replaceAll('-', '.');
+/// 'yyyy-MM-dd' → 한국어 'yyyy.MM.dd', 영어 'Dec 29, 2026'.
+String dotDate(String key) {
+  final d = appLang == AppLang.ko ? null : DateTime.tryParse(key);
+  return d == null ? key.replaceAll('-', '.') : DateFormat.yMMMd(appLang.name).format(d);
+}

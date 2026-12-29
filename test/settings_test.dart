@@ -48,7 +48,7 @@ void main() {
     expect(find.byKey(const Key('onboardRestore')).hitTestable(), findsOneWidget);
     await t.tap(find.byKey(const Key('onboardLang')));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('What goal do you want to reach?'), findsOneWidget);
+    expect(find.text("What's your goal?"), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

@@ -302,7 +302,7 @@ class WeekSummaryCard extends StatelessWidget {
     final line = total == 0
         ? tr('이번 주는 아직 조용하네. 오늘 5분만 같이 해 볼까?')
         : top != null
-            ? tr('요즘 일주일은 {p0}{p1} 제일 많이 했네! {p2}', {'p0': top.label, 'p1': _eulReul(top.label), 'p2': !hasPrev ? tr('이대로 쭉 가 보자!') : diff >= 0 ? tr('그 전 일주일보다 더 해냈어.') : tr('천천히 가도 괜찮아.')})
+            ? tr('요즘 일주일은 {p0}{p1} 제일 많이 했네! {p2}', {'p0': top.label, 'p1': _eulReul(top.label), 'p2': !hasPrev || diff == 0 ? tr('이대로 쭉 가 보자!') : diff > 0 ? tr('그 전 일주일보다 더 해냈어.') : tr('천천히 가도 괜찮아.')})
             : '';
     const sub = Color(0xFF6F6152);
     return Container(
@@ -316,7 +316,7 @@ class WeekSummaryCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text(tr('최근 7일'), style: TextStyle(fontSize: 16, color: inkColor, fontWeight: FontWeight.bold)),
-          Text('${DateFormat('M/d').format(days.first)} ~ ${DateFormat('M/d').format(days.last)}',
+          Text('${DateFormat('M/d').format(days.first)}${appLang == AppLang.ko ? ' ~ ' : ' – '}${DateFormat('M/d').format(days.last)}',
               style: const TextStyle(fontSize: 12, color: sub)),
         ]),
         const SizedBox(height: 6),

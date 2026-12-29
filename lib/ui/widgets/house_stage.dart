@@ -14,6 +14,7 @@ import '../../domain/house.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../../domain/wall.dart';
+import 'pet_bounds.dart';
 import 'pet_scale.dart';
 import '../keep_words.dart';
 import '../sfx.dart';
@@ -28,6 +29,19 @@ const housePetScale = 1.0;
 
 /// 단계 그림만 있는 펫의 발 높이(상자 위에서부터).
 const _stageFeet = 60.0;
+
+/// 책상 의자에 뒤돌아 앉은 펫을 얼마나 올려 앉힐까. 의자 등받이는 38px이라 작은 새싹이·알은 잎만 보이고
+/// 통째로 가려졌다(12-30, 첫 기록에서 펫이 안 보임). 몸의 55%는 등받이 위로 나오게 한다.
+double houseSeatLift(Species s, int stage) {
+  if (!hasRigFor(s, stage)) return 0;
+  final top = (petClockBounds['${s.name}/s${stage + 1}'] ?? const [24, 30, 72, 88])[1];
+  final body = (88 - top) * housePetScale * petSizeScale(s, stage) * rigBox / 96;
+  final chair = houseFurnitureSizes['chair_back']!.$2;
+  return math.max(0, chair - _seatUp - body * 0.45);
+}
+
+/// 앉은 펫 발이 의자 바닥보다 올라온 높이.
+const _seatUp = 12.0;
 
 /// 집에서 같이 사는 다른 펫(자라지 않고 돌아다니기만 함).
 class HouseBuddy {
@@ -45,7 +59,7 @@ class HousePreview {
 
 class _Spot {
   const _Spot(this.tile, this.pos, this.anim, this.dir,
-      {this.onTop = false, this.mirror = false, this.over});
+      {this.onTop = false, this.mirror = false, this.over, this.lift = 0});
   final (int, int) tile; // 걸어갈 칸
   final Offset pos; // 마지막 발 위치(집 그림 좌표)
   final String? anim;
@@ -55,6 +69,9 @@ class _Spot {
 
   /// 이 가구 위에 올라가 있다(가구보다 앞에 그린다).
   final HousePlacement? over;
+
+  /// 그릴 때만 이만큼 올린다(앞뒤 순서는 [pos] 그대로).
+  final double lift;
 
   @override
   bool operator ==(Object o) => o is _Spot && o.pos == pos && o.anim == anim && o.tile == tile;
@@ -775,7 +792,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
             }
             final f = _front(p);
             final ch = _chairFor(p);
-            return _Spot(f, ch == null ? Offset(b.dx, b.dy + 18) : ch.base - const Offset(0, 12), anim, 'north');
+            return _Spot(f, ch == null ? Offset(b.dx, b.dy + 18) : ch.base - const Offset(0, _seatUp), anim, 'north', lift: ch == null ? 0 : houseSeatLift(widget.species, widget.stage));
           default:
             final f = _front(p);
             // 바로 앞에 서면 가구 가운데에 맞춘다(폭이 짝수 칸이면 앞 칸 가운데는 반 칸 치우친다).
@@ -1531,7 +1548,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
       final dropping = _frame < _dropUntil;
       final breathe = _me.moving || (arrivedSpot?.anim != null) || _drag != null ? 1.0 : 1 + 0.03 * math.sin(_frame * math.pi / 9);
       final squash = dropping ? 0.82 + 0.18 * (1 - (_dropUntil - _frame) / 5) : breathe;
-      final feet = _drag != null ? _drag! + const Offset(0, 30) : _me.pos;
+      final feet = _drag != null ? _drag! + const Offset(0, 30) : _me.pos - Offset(0, arrivedSpot?.lift ?? 0);
 
       final pv = widget.preview;
       final items = [

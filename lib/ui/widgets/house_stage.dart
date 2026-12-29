@@ -2193,7 +2193,7 @@ class _Bubble extends StatelessWidget {
         final tp = TextPainter(
           text: TextSpan(text: bubbleLines(text), style: _style),
           textDirection: TextDirection.ltr,
-          maxLines: 2,
+          maxLines: 3, // 긴 말(영어)은 세 줄까지
           textWidthBasis: TextWidthBasis.longestLine,
         )..layout(maxWidth: _maxText);
         return tp.width.ceilToDouble() + 24; // 여백 10+10, 테두리 2+2
@@ -2214,7 +2214,7 @@ class _Bubble extends StatelessWidget {
           ),
           // 줄이 바뀌어도 가장 긴 줄만큼만 넓게(기본값은 최대 폭을 다 차지해 말풍선이 쓸데없이 커짐).
           child: Text(bubbleLines(text),
-              maxLines: 2,
+              maxLines: 3, // 긴 말(영어)은 세 줄까지
               overflow: TextOverflow.ellipsis,
               textWidthBasis: TextWidthBasis.longestLine,
               style: _style),

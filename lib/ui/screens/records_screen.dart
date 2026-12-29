@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -214,6 +216,7 @@ class _MonthTasks extends StatelessWidget {
     }
     final rows = by.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final top = rows.first.value;
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     return Container(
       key: const Key('monthTasks'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -229,8 +232,9 @@ class _MonthTasks extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
+                // 글자를 키우면 이름·시간 칸도 넓어지고 막대가 짧아진다.
                 SizedBox(
-                  width: 96,
+                  width: math.min(96 * scale, 130),
                   child: Text(e.key.isEmpty ? tr('지운 할 일') : e.key,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                 ),
@@ -246,7 +250,7 @@ class _MonthTasks extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 70,
+                  width: math.min(70 * scale, 110),
                   child: Text(fmtHm(e.value), textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
                 ),
               ]),
@@ -310,16 +314,15 @@ class WeekSummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
+        Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text(tr('최근 7일'), style: TextStyle(fontSize: 16, color: inkColor, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 6),
           Text('${DateFormat('M/d').format(days.first)}${appLang == AppLang.ko ? ' ~ ' : ' – '}${DateFormat('M/d').format(days.last)}',
               style: const TextStyle(fontSize: 12, color: sub)),
         ]),
         const SizedBox(height: 6),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        // 길면 비교 글을 다음 줄로 내린다.
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.end, children: [
           Text(fmtHm(total), key: const Key('weekTotal'), style: const TextStyle(fontSize: 26, color: inkColor, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 8),
           if (hasPrev && (lastWeek > 0 || total > 0))
             Padding(
               padding: const EdgeInsets.only(bottom: 5),
@@ -337,7 +340,7 @@ class WeekSummaryCard extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         SizedBox(
-          height: 100,
+          height: math.max(100, 78 + MediaQuery.textScalerOf(context).scale(12) * 1.5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (final d in days)
               Expanded(child: _bar(c, d, perDay[dayKey(d)]!, maxDay, goal)),
@@ -348,7 +351,7 @@ class WeekSummaryCard extends StatelessWidget {
           Row(children: [
             if (c.state.species != null) PixelImage(petStageAsset(c.state.species!, c.stage), size: 32),
             const SizedBox(width: 6),
-            Expanded(child: Text(name.isEmpty ? line : '$name: $line', style: const TextStyle(fontSize: 13, color: inkColor))),
+            Expanded(child: Text(keepWords(name.isEmpty ? line : '$name: $line'), style: const TextStyle(fontSize: 13, color: inkColor))),
           ]),
         ],
       ]),
@@ -358,12 +361,12 @@ class WeekSummaryCard extends StatelessWidget {
   Widget _stat(String label, String value, Color? dot) => Expanded(
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 3),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           decoration: BoxDecoration(color: const Color(0xFFF6EEDD), borderRadius: BorderRadius.circular(10)),
           child: Column(children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)))),
             const SizedBox(height: 2),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (dot != null)
                 Container(
                   width: 10,
@@ -372,7 +375,7 @@ class WeekSummaryCard extends StatelessWidget {
                   decoration: BoxDecoration(color: dot, border: Border.all(color: inkColor, width: 1.5), borderRadius: BorderRadius.circular(3)),
                 ),
               Text(value, style: const TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.bold)),
-            ]),
+            ])),
           ]),
         ),
       );
@@ -408,8 +411,12 @@ class WeekSummaryCard extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 4),
-      Text(DateFormat('E', appLang.name).format(d),
-          style: TextStyle(fontSize: 12, color: isToday ? inkColor : const Color(0xFF6F6152), fontWeight: isToday ? FontWeight.bold : null)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(DateFormat('E', appLang.name).format(d),
+            maxLines: 1,
+            style: TextStyle(fontSize: 12, color: isToday ? inkColor : const Color(0xFF6F6152), fontWeight: isToday ? FontWeight.bold : null)),
+      ),
       SizedBox(
         height: 12,
         child: stamped ? const Icon(Icons.circle, size: 7, color: _stampInk) : null,
@@ -466,6 +473,10 @@ class _DaySheetState extends State<_DaySheet> {
     final isToday = _key == c.todayKey;
     final species = c.state.species;
     final t = Theme.of(context).textTheme;
+    // 글자를 많이 키우면 시각을 이름 아래 줄로 내린다(한 줄에 다 안 들어가서).
+    final bigText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    Widget clock(SessionRecord s) =>
+        Text('${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}', style: t.bodySmall);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -522,8 +533,13 @@ class _DaySheetState extends State<_DaySheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(c.recordTask(s.taskId)?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge)),
-                Text('${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}', style: t.bodySmall),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(c.recordTask(s.taskId)?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge),
+                    if (bigText) clock(s),
+                  ]),
+                ),
+                if (!bigText) clock(s),
                 const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 52),

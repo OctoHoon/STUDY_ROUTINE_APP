@@ -204,7 +204,8 @@ class _ForgotSheetState extends State<_ForgotSheet> {
     final gone = widget.edit == null || c.taskById(widget.edit!.taskId) != null ? null : c.recordTask(widget.edit!.taskId);
     final t = Theme.of(context).textTheme;
     return SafeArea(
-      child: Padding(
+      // 할 일이 많거나 글자를 키우면 창보다 길어진다. 아래 단추까지 밀어 볼 수 있게.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(widget.edit == null ? tr('기록 추가') : tr('기록 고치기'), textAlign: TextAlign.center, style: t.titleLarge),
@@ -246,8 +247,7 @@ class _ForgotSheetState extends State<_ForgotSheet> {
             onChanged: (v) => setState(() => _minutes = v.round()),
           ),
           Row(children: [
-            Text(tr('끝난 시각'), style: t.titleSmall),
-            const Spacer(),
+            Expanded(child: Text(tr('끝난 시각'), style: t.titleSmall)),
             OutlinedButton(
               key: const Key('forgotEnd'),
               onPressed: () async {

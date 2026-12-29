@@ -297,7 +297,11 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
           final text = ((t - 0.4) / 0.25).clamp(0.0, 1.0);
           return Material(
             color: Colors.transparent,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // 글자를 키우면 카드가 화면보다 길어질 수 있어 밀어 볼 수 있게 한다.
+            child: SafeArea(child: SingleChildScrollView(
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.all(12),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
               Opacity(
                 opacity: drop.clamp(0.2, 1.0),
                 child: Transform.scale(scale: scale, child: PetStamp(asset: widget.petAsset, turn: -0.06, size: 130)),
@@ -319,17 +323,15 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       Text(keepWords(widget.note ?? tr('출석 도장 쾅!')), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: stampInk)),
                       const SizedBox(height: 4),
                       Text(widget.broken ? tr('그날까지 연속 {p0}일', {'p0': r.streak}) : tr('연속 출석 {p0}일째', {'p0': r.streak}),
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                               fontSize: r.milestone ? 34 : 28, color: inkColor, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
                       Text(keepWords(_cheerLine), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: inkColor)),
                       const SizedBox(height: 10),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
+                      Wrap(spacing: 6, runSpacing: 6, children: [
                         CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: tr('씨앗'), prefix: '+'),
-                        if (r.totalSunshine > 0) ...[
-                          const SizedBox(width: 6),
-                          CurrencyChip(icon: sunIcon, value: r.totalSunshine, label: tr('햇살'), prefix: '+'),
-                        ],
+                        if (r.totalSunshine > 0) CurrencyChip(icon: sunIcon, value: r.totalSunshine, label: tr('햇살'), prefix: '+'),
                       ]),
                       if (r.streakSeeds > 0) ...[
                         const SizedBox(height: 4),
@@ -343,13 +345,14 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       ],
                       if (widget.stamps != null) ...[
                         const SizedBox(height: 12),
-                        _WeekStrip(day: r.day, stamps: widget.stamps!, vacations: widget.vacations ?? const {}, pop: t),
+                        FittedBox(fit: BoxFit.scaleDown, child: _WeekStrip(day: r.day, stamps: widget.stamps!, vacations: widget.vacations ?? const {}, pop: t)),
                       ],
                       if (!widget.broken && Rules.streakMilestones.keys.any((m) => m > r.streak)) ...[
                         const SizedBox(height: 8),
                         Builder(builder: (_) {
                           final next = Rules.streakMilestones.keys.firstWhere((m) => m > r.streak);
                           return Text(keepWords(tr('{p0}일 더 이어 가면 {p1}일 선물 씨앗 +{p2}', {'p0': next - r.streak, 'p1': next, 'p2': Rules.streakMilestones[next]})),
+                              textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)));
                         }),
                       ],
@@ -373,7 +376,7 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       child: Text(tr('좋아!'), style: TextStyle(fontSize: 16))),
                 ),
               ),
-            ]),
+            ]))),
           );
         },
       ),

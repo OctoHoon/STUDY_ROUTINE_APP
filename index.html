@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -83,6 +83,23 @@
     <div class="dots"><span></span><span></span><span></span></div>
   </div>
   <script>
+    // 앱과 같은 규칙으로 로딩 화면 말을 고른다: 앱에서 고른 언어 → 기기 언어(한국어가 아니면 영어).
+    (function () {
+      var lang = null;
+      try {
+        var m = /\\?"lang\\?":\\?"(ko|en)\\?"/.exec(localStorage.getItem('flutter.app_state_v1') || '');
+        if (m) lang = m[1];
+      } catch (e) {}
+      var q = /[?&]lang=(ko|en)/.exec(location.search);
+      if (q) lang = q[1];
+      if (!lang) lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en';
+      if (lang === 'ko') return;
+      document.documentElement.lang = 'en';
+      document.title = 'Haru Sprout';
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Haru Sprout';
+      document.querySelector('#splash .name').textContent = 'Haru Sprout';
+      document.querySelector('#splash .sub').textContent = 'Growing a little every day';
+    })();
     window.addEventListener('flutter-first-frame', function () {
       var s = document.getElementById('splash');
       if (!s) return;

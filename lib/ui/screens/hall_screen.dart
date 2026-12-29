@@ -40,7 +40,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
     Widget seg(int i, String label, IconData icon) {
       final on = _tab == i;
       return Expanded(
-        child: GestureDetector(
+        child: Semantics(button: true, selected: on, child: GestureDetector(
           key: Key('album-$i'),
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -67,7 +67,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
               ),
             ]),
           ),
-        ),
+        )),
       );
     }
 

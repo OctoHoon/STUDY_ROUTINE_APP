@@ -146,7 +146,8 @@ class _DayClockState extends State<DayClock> {
         ? math.max(c + r + 8, hasPet ? vy + bh / 2 + 4 : 0)
         : (hasPet ? math.max(size + 10, vy + bh / 2 + 6) : size + 10);
     final dy = -top;
-    return SizedBox(
+    // 글자 크기는 시계 크기에 맞춰 정하므로 기기 글자 크기 설정은 따르지 않는다.
+    return MediaQuery.withNoTextScaling(child: SizedBox(
       width: size,
       height: bottom - top,
       child: Stack(clipBehavior: Clip.none, children: [
@@ -188,7 +189,7 @@ class _DayClockState extends State<DayClock> {
           child: IgnorePointer(child: pet),
         ),
       ]),
-    );
+    ));
   }
 }
 

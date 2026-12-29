@@ -45,6 +45,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
         Row(children: [
           IconButton(
             key: const Key('prevMonth'),
+            tooltip: tr('지난달'),
             onPressed: () => setState(() => _monthOffset--),
             icon: const Icon(Icons.chevron_left),
           ),
@@ -54,6 +55,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           ),
           IconButton(
             key: const Key('nextMonth'),
+            tooltip: tr('다음 달'),
             onPressed: _monthOffset < 0 ? () => setState(() => _monthOffset++) : null,
             icon: const Icon(Icons.chevron_right),
           ),
@@ -105,7 +107,15 @@ class _RecordsScreenState extends State<RecordsScreen> {
       key: Key('day-$k'),
       onTap: future ? null : () => showDaySheet(context, c, d),
       onLongPress: () => _toggleVacation(context, c, d),
-      child: Container(
+      child: Semantics(
+        label: [
+          DateFormat.MMMMd(appLang.name).format(d),
+          if (stamped) tr('도장'),
+          if (vacation) tr('휴가'),
+          if (!future && c.creditedOn(k) > 0) fmtHm(c.creditedOn(k)),
+        ].join(', '),
+        excludeSemantics: true,
+        child: Container(
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: vacation ? const Color(0xFFE3EEFF) : const Color(0xFFFFFBF2),
@@ -166,6 +176,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           if (hasNote)
             const Positioned(right: 3, top: 3, child: Icon(Icons.edit_note, size: 13, color: Colors.black45)),
         ]),
+      ),
       ),
     );
   }
@@ -461,7 +472,6 @@ class _DaySheetState extends State<_DaySheet> {
     final vacation = c.state.vacations.contains(_key);
     final species = c.state.species;
     final t = Theme.of(context).textTheme;
-    final hm = DateFormat('HH:mm');
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -513,7 +523,7 @@ class _DaySheetState extends State<_DaySheet> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(c.taskById(s.taskId)?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge)),
-                Text('${hm.format(s.start)}–${hm.format(s.end)}', style: t.bodySmall),
+                Text('${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}', style: t.bodySmall),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 52),
                   child: Text(tr('{p0}분', {'p0': s.creditedMinutes}), maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: t.bodyLarge),

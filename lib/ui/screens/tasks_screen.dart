@@ -221,7 +221,7 @@ class TasksScreen extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: GestureDetector(
+                        child: Semantics(button: true, selected: days & (1 << i) != 0, child: GestureDetector(
                           key: Key('taskDay-$i'),
                           onTap: () => set(() {
                             final nd = days ^ (1 << i);
@@ -238,7 +238,7 @@ class TasksScreen extends StatelessWidget {
                             child: Text(tr('월화수목금토일')[i],
                                 style: TextStyle(fontWeight: FontWeight.w700, color: days & (1 << i) != 0 ? Colors.white : inkColor)),
                           ),
-                        ),
+                        )),
                       ),
                     ),
                 ]),
@@ -284,7 +284,7 @@ class TasksScreen extends StatelessWidget {
   }
 }
 
-final _hints = {
+Map<TaskCategory, String> get _hints => {
   TaskCategory.study: tr('영어 단어 외우기'),
   TaskCategory.exercise: tr('저녁 스트레칭'),
   TaskCategory.hobby: tr('기타 연습'),
@@ -292,7 +292,8 @@ final _hints = {
 };
 
 /// 분류마다 어떤 일을 넣으면 되는지 예시(분류 = 펫 동작·가구·성장 갈래와 이어짐).
-final _examples = {
+// 언어를 바꾸면 따라 바뀌게 부를 때마다 만든다.
+Map<TaskCategory, String> get _examples => {
   TaskCategory.study: tr('공부, 독서, 강의, 자격증'),
   TaskCategory.exercise: tr('헬스, 달리기, 스트레칭, 요가'),
   TaskCategory.hobby: tr('그림, 악기, 글쓰기, 만들기'),
@@ -318,7 +319,7 @@ class _CategoryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final col = categoryColors[cat]!;
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       key: Key('cat-${cat.name}'),
       onTap: onTap,
       child: AnimatedContainer(
@@ -340,7 +341,7 @@ class _CategoryButton extends StatelessWidget {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -398,6 +399,7 @@ class _TaskCard extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 12),
                   child: IconButton.filled(
                     key: Key('play-${task.id}'),
+                    tooltip: tr('기록 시작'),
                     onPressed: onPlay,
                     iconSize: 30,
                     style: IconButton.styleFrom(

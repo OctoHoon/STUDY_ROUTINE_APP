@@ -95,7 +95,7 @@ Future<void> showTodayRecords(BuildContext context, AppController c) {
 }
 
 String _hmLabel(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
-String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String _clock(DateTime t) => fmtClock(t.hour, t.minute);
 
 class _RecordRow extends StatelessWidget {
   const _RecordRow({super.key, required this.c, required this.s, this.onTap});
@@ -187,7 +187,7 @@ class _ForgotSheetState extends State<_ForgotSheet> {
 
   static DateTime _roundDown(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % 5);
 
-  String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String _hm(DateTime t) => fmtClock(t.hour, t.minute);
 
   @override
   Widget build(BuildContext context) {

@@ -43,9 +43,10 @@ class HaruApp extends StatelessWidget {
       theme: haruTheme(),
       // 태블릿·컴퓨터처럼 넓은 화면에선 폰 폭(최대 560)으로 가운데에 보여 준다(집·시계가 너무 커지지 않게).
       builder: (context, child) {
-        final mq = MediaQuery.of(context);
+        // 글자는 두 배까지 키운다. 그 위로는 단추와 칸에 글이 들어가지 않는다.
+        final mq = MediaQuery.of(context).copyWith(textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 2));
         const maxW = 560.0;
-        if (mq.size.width <= maxW) return child!;
+        if (mq.size.width <= maxW) return MediaQuery(data: mq, child: child!);
         return ColoredBox(
           color: const Color(0xFF2A1E1C),
           child: Center(

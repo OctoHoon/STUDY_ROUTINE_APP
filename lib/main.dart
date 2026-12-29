@@ -9,10 +9,12 @@ import 'data/friend_sync.dart';
 import 'data/storage.dart';
 import 'ui/app.dart';
 import 'ui/music.dart';
+// 웹 엔진은 읽어 주기 받는 쪽 모양이 달라 폰 앱에서만 쓴다.
+import 'ui/plain_semantics_web.dart' if (dart.library.ffi) 'ui/plain_semantics.dart';
 import 'ui/reminder.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  HaruBinding.ensureInitialized();
   // 사용 기록·오류 수집: 기기에 최근 것을 남기고, 처리 못 한 오류를 모은다.
   Analytics.persist = true;
   Analytics.catchErrors();

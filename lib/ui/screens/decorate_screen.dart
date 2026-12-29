@@ -520,7 +520,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           key: const Key('tryBuy'),
           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
           onPressed: enough ? _buyTried : null,
-          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
           label: Text(tr('{p0} 사기', {'p0': commas(f.price)})),
         ),
       ]),
@@ -554,7 +554,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   }
                 }
               : null,
-          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
           label: Text(tr('{p0} 사기', {'p0': commas(sk.price)})),
         ),
       ]),
@@ -803,11 +803,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
                 if (s.free)
                   Text(c.freeSnackReady ? tr('무료') : tr('내일 또'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3E8E46)))
                 else ...[
-                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                   Text(' ${commas(s.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ],
                 const SizedBox(width: 6),
-                Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                Image.asset(sunIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('햇살')),
                 Text(' +${s.sunshine}', style: const TextStyle(fontSize: 12)),
               ]),
             ),
@@ -884,7 +884,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               Text(tr('데려오기'), style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
             else
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                 const SizedBox(width: 3),
                 Text('${commas(sp.eggPrice)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ]),
@@ -1034,7 +1034,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
               FilledButton.icon(
                 key: Key('buySkin-${sk.ownKey}'),
                 onPressed: () => _buySkin(sk),
-                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                 label: Text('${commas(sk.price)}'),
               ),
           ]),
@@ -1204,7 +1204,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
                     else
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                        Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                         const SizedBox(width: 3),
                         Text('${commas(w.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ]),
@@ -1285,7 +1285,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                     style: TextStyle(fontSize: 12, color: placedN > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
               else
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
                   const SizedBox(width: 3),
                   Text('${commas(f.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ]),
@@ -1347,7 +1347,7 @@ class _GroupTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const side = BorderSide(color: inkColor, width: 2);
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
@@ -1362,7 +1362,7 @@ class _GroupTab extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Opacity(
             opacity: selected ? 1 : 0.75,
-            child: Image.asset(group.icon, width: 24, height: 24, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+            child: Image.asset(group.icon, width: 24, height: 24, fit: BoxFit.contain, filterQuality: FilterQuality.none, excludeFromSemantics: true),
           ),
           const SizedBox(width: 3),
           Flexible(
@@ -1377,7 +1377,7 @@ class _GroupTab extends StatelessWidget {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -1390,7 +1390,7 @@ class _SubTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
@@ -1407,7 +1407,7 @@ class _SubTab extends StatelessWidget {
                 color: selected ? inkColor : const Color(0xFF9A8A78),
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
       ),
-    );
+    ));
   }
 }
 

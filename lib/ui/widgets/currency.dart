@@ -10,7 +10,7 @@ class CurrencyChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
+    return MergeSemantics(child: Tooltip(
       message: label,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -21,12 +21,12 @@ class CurrencyChip extends StatelessWidget {
           boxShadow: const [BoxShadow(offset: Offset(0, 2), color: inkColor)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(icon, width: 18, height: 18, filterQuality: FilterQuality.none),
+          Image.asset(icon, width: 18, height: 18, filterQuality: FilterQuality.none, excludeFromSemantics: true),
           const SizedBox(width: 4),
           Text('$prefix${commas(value)}', style: const TextStyle(fontSize: 13, color: inkColor)),
         ]),
       ),
-    );
+    ));
   }
 }
 

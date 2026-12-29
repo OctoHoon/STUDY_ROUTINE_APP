@@ -85,9 +85,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             const SizedBox(height: 8),
             // 막막하면 눌러서 채운다. 목표가 비어 있으면 시작할 수 없어서(12-29).
-            SizedBox(
-              height: 38,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
                 for (final (i, g) in [tr('자격증 합격하기'), tr('매일 운동하기'), tr('책 열두 권 읽기'), tr('규칙적으로 살기')].indexed)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),

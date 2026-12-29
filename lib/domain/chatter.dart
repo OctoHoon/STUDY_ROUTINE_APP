@@ -1,5 +1,6 @@
 import '../l10n/tr.dart';
 import 'mood.dart';
+import 'species.dart';
 
 /// 펫이 번갈아 하는 말. 시간대·기분·목표·단계에 따라 고른다(벌칙·잔소리 없이 다정하게).
 class ChatterContext {
@@ -16,7 +17,11 @@ class ChatterContext {
     required this.snacksLeft,
     this.freeSnack = false,
     this.seed = false,
+    this.species,
   });
+
+  /// 종마다 다른 말을 고르는 데 쓴다.
+  final Species? species;
 
   /// 0단계가 알이 아니라 씨앗(새싹이).
   final bool seed;
@@ -83,6 +88,7 @@ List<String> petLines(ChatterContext c) {
   if (c.snacksLeft > 0 && h >= 15 && h < 18) out.add(tr('배고파… 간식 하나 줄래?'));
   if (c.freeSnack && h >= 6) out.add(tr('오늘 새싹 비스킷 공짜래! 상점에 있어~'));
   if (c.stage == c.lastStage) out.add(tr('다 자랐어도 너랑 노는 게 제일 좋아!'));
+  if (c.species case final sp?) out.addAll(speciesLines(sp));
   // 아무 때나 하는 다정한 말(같은 말만 되풀이하지 않게).
   out.addAll([
     tr('물 한 잔 마시고 하자!'),
@@ -101,5 +107,59 @@ List<String> petLines(ChatterContext c) {
 String idlePlayLine(String kind) => switch (kind) {
       'study' => tr('심심해서 책상에서 공부 놀이 중!'),
       'exercise' => tr('혼자 운동 중이야. 영차영차!'),
-      _ => tr('책 좀 읽어야지~'),
+      _ => tr('흥얼흥얼~ 혼자서도 신나!'),
+    };
+
+/// 쓰다듬을 때 번갈아 하는 말.
+List<String> petTapLines() => [
+      tr('헤헤, 좋아!'),
+      tr('간지러워~'),
+      tr('한 번만 더!'),
+      tr('손이 따뜻해!'),
+      tr('나도 네가 좋아!'),
+      tr('오늘도 와 줬구나!'),
+    ];
+
+/// 너무 많이 찔렀을 때.
+String get sulkLine => tr('흥! 그만 찔러…');
+
+/// 알(씨앗)을 톡톡 두드렸을 때.
+List<String> eggTapLines({bool seed = false}) => seed
+    ? [tr('(흙이 살짝 들썩였어요)'), tr('(뿌리를 꼼지락꼼지락…)'), tr('(간질간질한가 봐요)')]
+    : [tr('(안에서 톡톡! 대답이 왔어요)'), tr('(알이 따뜻해졌어요)'), tr('(귀를 대니 콩닥콩닥…)')];
+
+/// 기록하는 동안 하는 말. 몇 분째인지에 따라 바뀌고, 30분마다 한 번 칭찬한다.
+String activityLine(String kind, int minutes) {
+  if (minutes >= 30 && minutes % 30 < 2) {
+    return tr('벌써 {p0}째야! 대단해!', {'p0': _hm(minutes - minutes % 30)});
+  }
+  final lines = switch (kind) {
+    'study' => [tr('집중 중… 방해 금지!'), tr('사각사각… 잘 되고 있어!'), tr('모르는 건 천천히, 괜찮아.'), tr('나도 옆에서 열심히 할게!')],
+    'exercise' => [tr('헉헉, 같이 운동해요!'), tr('하나 둘, 하나 둘!'), tr('땀 나는 만큼 튼튼해져!'), tr('숨 고르고, 물도 한 모금!')],
+    'hobby' => [tr('오늘도 즐겁게!'), tr('흥얼흥얼~ 이 시간이 좋아!'), tr('좋아하는 걸 하는 얼굴, 멋져!'), tr('조금씩 느는 게 보여!')],
+    _ => [tr('하나씩 해치우자!'), tr('착착! 손이 빠른걸?'), tr('끝나면 개운할 거야~'), tr('네 덕분에 하루가 반짝해!')],
+  };
+  return lines[(minutes ~/ 4) % lines.length];
+}
+
+/// 종마다 다른 말.
+List<String> speciesLines(Species s) => switch (s) {
+      Species.rabbit => [tr('당근 케이크도 채소 맞지?'), tr('귀를 쫑긋! 네 발소리 들었어.')],
+      Species.cat => [tr('아이스크림은 녹기 전에, 할 일은 미루기 전에!'), tr('골골골… 여기가 제일 편해.')],
+      Species.shihtzu => [tr('꼬리가 멋대로 흔들려! 네가 와서 그래.'), tr('산책 갈까? 집 안 한 바퀴도 좋아!')],
+      Species.octopus => [tr('다리가 많아도 할 일은 하나씩!'), tr('먹물로 네 이름을 써 볼까?')],
+      Species.snowman => [tr('난 시원한 게 좋아. 창문 열까?'), tr('눈덩이도 굴리다 보면 커지더라!')],
+      Species.frog => [tr('폴짝! 오늘도 한 뼘 더 뛰었어.'), tr('비 오는 날은 노래 부르는 날이야.')],
+      Species.tree => [tr('나이테가 하나 더 생긴 것 같아!'), tr('반짝이는 하루를 하나씩 걸어 두자.')],
+      Species.jelly => [tr('둥실둥실… 급할 땐 힘을 빼 봐.'), tr('비눗방울 안에 소원을 넣어 뒀어!')],
+      Species.reindeer => [tr('길이 어두우면 내 코를 봐!'), tr('선물은 매일 조금씩 준비하는 거야.')],
+      Species.penguin => [tr('뒤뚱뒤뚱, 그래도 앞으로 가고 있어!'), tr('따뜻한 코코아 한 잔 어때?')],
+      Species.bear => [tr('흥, 네가 온 걸 기다린 건 아니거든?'), tr('공주도 할 일은 스스로 한단다!')],
+      Species.witch => [tr('수리수리… 미루는 마음아, 사라져라!'), tr('내 마법의 비밀은 매일 연습이야.')],
+      Species.turtle => [tr('느려도 멈추지 않으면 돼.')],
+      Species.seasons => [tr('계절은 서두르지 않아도 꼭 와.'), tr('잎사귀마다 네 하루가 담겨 있어.')],
+      Species.star => [tr('작아도 반짝이고 있어.')],
+      Species.dragon => [tr('폭포도 한 물결씩 오르는 거야.'), tr('비늘이 하나 더 반짝이는 것 같아!')],
+      Species.tiger => [tr('어흥! …아니, 에헴. 글공부 중이라네.'), tr('배우고 때때로 익히니 즐겁구나!')],
+      Species.sprout => [tr('햇살이 좋아서 잎이 쭉쭉!'), tr('물 한 모금, 햇살 한 줌이면 충분해.')],
     };

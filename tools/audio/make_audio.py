@@ -173,8 +173,12 @@ def focus_track():
     write_m4a('focus', norm(x, 0.45))
 
 # ---------------- 효과음 ----------------
+# 12-29: 손짓 소리(들기·찌르기·삐짐)가 진화·환호보다 훨씬 커서 낮추고, 끝을 짧게 줄여 '틱' 소리를 없앴다.
+PEAK = {'lift': 0.4, 'poke': 0.48, 'sulk': 0.48}
+
 def sfx(name, x):
-    p = os.path.join(ROOT, f'assets/sfx/{name}.wav'); write_wav(p, norm(x, 0.8)); print('sfx', p)
+    k = int(0.012 * SR); x = x.copy(); x[-k:] *= np.linspace(1, 0, k)
+    p = os.path.join(ROOT, f'assets/sfx/{name}.wav'); write_wav(p, norm(x, PEAK.get(name, 0.8))); print('sfx', p)
 
 def sweep(f0, f1, dur, kind='sine', vol=1.0, curve='exp'):
     n = int(dur * SR); t = np.arange(n) / SR

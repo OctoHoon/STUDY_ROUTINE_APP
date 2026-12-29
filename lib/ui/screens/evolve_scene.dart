@@ -137,7 +137,10 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
       colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
       child: PixelImage(showNew ? newAsset : oldAsset, size: petSize),
     );
-    Widget pet = PixelImage(revealed ? newAsset : oldAsset, size: petSize);
+    // 새 모습은 나타나자마자 기뻐서 폴짝폴짝 뛴다.
+    Widget pet = revealed
+        ? PetMotion(species: s, stage: widget.to, size: petSize, loops: 4)
+        : PixelImage(oldAsset, size: petSize);
     if (!revealed && glow >= 1) {
       pet = white; // 하얀 실루엣만
     } else if (!revealed && glow > 0) {
@@ -203,7 +206,7 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
                       shadows: const [Shadow(blurRadius: 8, color: Color(0xAA000000))],
                     )),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 48), // 폴짝 뛸 때 뿔·귀가 글을 가리지 않게
               Transform.rotate(angle: shake, alignment: Alignment.bottomCenter, child: Transform.scale(scale: pulse, child: pet)),
               const SizedBox(height: 24),
               AnimatedOpacity(

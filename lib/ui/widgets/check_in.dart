@@ -75,7 +75,7 @@ class _CheckInDialogState extends State<_CheckInDialog> {
   /// 켠 때: 오늘이면 시각만, 어제면 '어제', 더 지났으면 날짜까지.
   String get _when {
     final c = widget.c;
-    final t = DateFormat('HH:mm').format(_a.start);
+    final t = fmtClock(_a.start.hour, _a.start.minute);
     final day = logicalDayKey(_a.start);
     if (day == c.todayKey) return tr('오늘 {p0}', {'p0': t});
     final gap = daysBetween(DateTime.parse(day), DateTime.parse(c.todayKey));
@@ -88,7 +88,6 @@ class _CheckInDialogState extends State<_CheckInDialog> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
-    final hm = DateFormat('HH:mm');
     final name = _task?.title ?? tr('기록');
     final species = c.state.species;
     final color = categoryColors[_task?.category ?? TaskCategory.life]!;
@@ -119,7 +118,7 @@ class _CheckInDialogState extends State<_CheckInDialog> {
           ),
           if (!_tooShort) ...[
             const SizedBox(height: 14),
-            Text(tr('얼마나 했나요?'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+            Text(tr('얼마나 했나요?'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
             Row(children: [
               IconButton(
                 key: const Key('checkInMinus'),
@@ -154,10 +153,10 @@ class _CheckInDialogState extends State<_CheckInDialog> {
                 onChanged: (v) => _set(v >= _max - 2 ? _max : (v / 5).round() * 5),
               ),
             Text(
-              '${hm.format(_a.start)} – ${hm.format(end!)}',
+              '${fmtClock(_a.start.hour, _a.start.minute)} – ${fmtClock(end!.hour, end.minute)}',
               key: const Key('checkInRange'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152)),
             ),
           ],
           const SizedBox(height: 14),
@@ -185,7 +184,7 @@ class _CheckInDialogState extends State<_CheckInDialog> {
           TextButton(
             key: const Key('checkInDiscard'),
             onPressed: () => Navigator.pop(context, const CheckInDiscard()),
-            child: Text(_tooShort ? tr('기록 지우기') : tr('안 했어요, 기록 지우기'), style: const TextStyle(color: Color(0xFF8A7A6A))),
+            child: Text(_tooShort ? tr('기록 지우기') : tr('안 했어요, 기록 지우기'), style: const TextStyle(color: Color(0xFF6F6152))),
           ),
         ]),
       ),

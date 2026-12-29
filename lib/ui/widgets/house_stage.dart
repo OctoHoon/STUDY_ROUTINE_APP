@@ -471,7 +471,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   Timer? _camToastTimer;
 
   static const camModes = ['room', 'follow', 'free'];
-  static final camLabels = {'room': tr('방 하나씩 보기'), 'follow': tr('펫 따라가기'), 'free': tr('손가락으로 둘러보기')};
+  static Map<String, String> get camLabels => {'room': tr('방 하나씩 보기'), 'follow': tr('펫 따라가기'), 'free': tr('손가락으로 둘러보기')};
 
   void _nextCam() {
     final i = camModes.indexOf(widget.camMode);
@@ -612,8 +612,6 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   /// 벽 자리(줄 장식 자리는 지금 지은 방에 맞춰 늘이고, 이어져 안 쓰는 자리는 뺀다).
   Iterable<HouseWallSlot> get _slots => houseWallSlots.map((s) => houseGarlandSlot(s, widget.rooms)).whereType<HouseWallSlot>();
   HouseWallSlot? _slotById(String id) => switch (houseWallSlotById(id)) { final s? => houseGarlandSlot(s, widget.rooms), _ => null };
-
-  double get _pickW => widget.wallPickId == null ? houseWallArt : houseWallWidth(widget.wallPickId!);
 
   /// 고른 장식이 이 자리에 들어가나(이미 걸린 자리는 떼려고 누를 수 있게 보여 준다).
   /// 같은 장식이 이미 다 걸려 있으면 하나는 옮겨 가니, 그 장식들은 비켜 있다고 본다.
@@ -1908,7 +1906,9 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   transform: Matrix4.identity()
                     ..translateByDouble(vw / 2 - cam.dx * z, vh / 2 - cam.dy * z, 0, 1)
                     ..scaleByDouble(z, z, 1, 1),
-                  child: world,
+                  // 집 그림은 글자 크기 설정과 상관없이 그대로 두고(팻말·액자 글이 잘려서), 화면 읽어 주기에는
+                  // 그림 수십 장 대신 '○○네 집' 하나로 알린다.
+                  child: MediaQuery.withNoTextScaling(child: widget.interactive && widget.showPet ? ExcludeSemantics(child: world) : world),
                 ),
               ),
               if (widget.skyClock != null) Positioned.fill(child: RoomTint(clock: widget.skyClock!, lightsOn: !widget.sleeping || widget.activity != null)),
@@ -1951,6 +1951,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                       'free' => Icons.open_with,
                       _ => Icons.meeting_room_outlined,
                     },
+                    label: tr('보기 바꾸기'),
                     onTap: _nextCam,
                   ),
                 ),
@@ -1977,12 +1978,17 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                 child: _RoundButton(
                   key: const Key('houseOverview'),
                   icon: overview ? Icons.zoom_in : Icons.zoom_out_map,
+                  label: overview ? tr('가까이 보기') : tr('집 전체 보기'),
                   onTap: toggleOverview,
                 ),
               ),
               if (widget.interactive && widget.showPet)
                 Positioned.fill(
-                  child: RawGestureDetector(
+                  child: Semantics(
+                    label: widget.doorPlate ?? tr('펫'),
+                    hint: tr('쓰다듬기'),
+                    onTap: _onPet,
+                    child: RawGestureDetector(
                     behavior: HitTestBehavior.translucent,
                     gestures: {
                       _PetGrab: GestureRecognizerFactoryWithHandlers<_PetGrab>(
@@ -1995,6 +2001,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                           ..onDrop = _onDrop,
                       ),
                     },
+                  ),
                   ),
                 ),
             ]),
@@ -2120,8 +2127,9 @@ class _GridPainter extends CustomPainter {
 
 /// 바깥 화면: 집 겉모습(지은 방만큼 넓어짐)과 마당. 펫과 친구들이 마당을 거닐고, 현관문을 누르면 들어간다.
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({super.key, required this.icon, required this.onTap});
+  const _RoundButton({super.key, required this.icon, required this.label, required this.onTap});
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -2132,7 +2140,7 @@ class _RoundButton extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(7), child: Icon(icon, size: 20, color: inkColor)),
+        child: Padding(padding: const EdgeInsets.all(7), child: Icon(icon, size: 20, color: inkColor, semanticLabel: label)),
       ),
     );
   }

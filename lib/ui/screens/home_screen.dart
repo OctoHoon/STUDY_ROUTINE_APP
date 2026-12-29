@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
           else if (t.targetMinutes > 0 && !c.taskDoneToday(t.id))
             ListTile(
               key: const Key('menuDoneEarly'),
-              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF3E8E46)),
+              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF2F7A38)),
               title: Text(tr('오늘은 다 했어요')),
               subtitle: Text(tr('목표보다 일찍 끝났을 때 달성으로 해요')),
               onTap: () => Navigator.pop(ctx, 'done'),
@@ -169,9 +169,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         Text(
                           sub,
+                          // 점 그림 대신 단계 숫자로 읽어 준다.
+                          semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
                         ),
                       ],
                     ),
@@ -227,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(tr('오늘 기록'), style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
                         SizedBox(width: 4),
-                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF8A7A6A)),
+                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF6F6152)),
                       ]),
                     ),
                   ),
@@ -240,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Text(
                     dayOff ? (c.isVacationToday ? tr('오늘은 휴가예요') : tr('오늘은 할 일이 없는 날이에요')) : done ? tr('오늘 목표 {p0} 달성!', {'p0': fmtHm(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': fmtHm(math.max(0, c.todayGoalMinutes - goalMin))}),
                     key: const Key('goalLeft'),
-                    style: TextStyle(fontSize: 13, color: done || dayOff ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
+                    style: TextStyle(fontSize: 13, color: done || dayOff ? const Color(0xFF2F7A38) : const Color(0xFF6F6152), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),
                       ),
                     ),
@@ -277,11 +279,9 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Flexible(
                 flex: 2,
-                child: Text(
-                  tr('오늘 할 일'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, color: inkColor),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(tr('오늘 할 일'), maxLines: 1, style: TextStyle(fontSize: 15, color: inkColor)),
                 ),
               ),
               // 좁은 폰·영어에선 단추 글자를 줄여 한 줄에 맞춘다.
@@ -346,8 +346,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(keepWords(tr('오늘 쉬는 할 일 {p0}개', {'p0': rest})), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
-                      const Icon(Icons.chevron_right, size: 16, color: Color(0xFF8A7A6A)),
+                      Text(keepWords(tr('오늘 쉬는 할 일 {p0}개', {'p0': rest})), style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
+                      const Icon(Icons.chevron_right, size: 16, color: Color(0xFF6F6152)),
                     ]),
                   ),
                 ),
@@ -546,7 +546,7 @@ class _TaskChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final col = categoryColors[task.category]!;
     final complete = doneMinutes >= task.targetMinutes || early;
-    return Material(
+    return MergeSemantics(child: Semantics(button: true, onTapHint: tr('기록 시작'), child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -593,11 +593,11 @@ class _TaskChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF8A7A6A),
+                      color: Color(0xFF6F6152),
                     ),
                   ),
                   const SizedBox(height: 3),
-                  ClipRRect(
+                  ExcludeSemantics(child: ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       key: Key('taskPct-${task.id}'),
@@ -606,7 +606,7 @@ class _TaskChip extends StatelessWidget {
                       color: complete ? const Color(0xFFFFC533) : col,
                       backgroundColor: const Color(0xFFF0E8D8),
                     ),
-                  ),
+                  )),
                 ],
               ),
               ),
@@ -623,7 +623,7 @@ class _TaskChip extends StatelessWidget {
           ),
         ),
       ),
-    );
+    )));
   }
 }
 
@@ -637,7 +637,7 @@ class EvolveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 이름 옆에 놓는 작은 막대: ☀ + 막대, 아래에 남은 시간.
-    return Column(
+    return Semantics(container: true, label: tr('다음 모습까지'), child: MergeSemantics(child: Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -666,9 +666,9 @@ class EvolveBar extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 2),
-        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
       ],
-    );
+    )));
   }
 }
 
@@ -683,7 +683,7 @@ class _PageSwitch extends StatelessWidget {
     Widget seg(int i, String label, IconData icon) {
       final on = index == i;
       return Expanded(
-        child: GestureDetector(
+        child: Semantics(button: true, selected: on, child: GestureDetector(
           key: Key('page-$i'),
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -699,12 +699,12 @@ class _PageSwitch extends StatelessWidget {
               border: on ? Border.all(color: inkColor, width: 2) : null,
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF8A7A6A)),
+              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF6F6152)),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF8A7A6A))),
+              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF6F6152))),
             ]),
           ),
-        ),
+        )),
       );
     }
 

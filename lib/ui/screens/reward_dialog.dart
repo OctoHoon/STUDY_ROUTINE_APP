@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/species.dart';
+import '../reminder.dart';
 import '../sfx.dart';
 import 'evolve_scene.dart';
 import '../widgets/currency.dart';
@@ -64,4 +65,6 @@ Future<void> showRewardDialog(
       ],
     ),
   );
+  // 첫 기록을 마치면 한 번 알림을 허용할지 묻는다.
+  Reminder.askOnce();
 }

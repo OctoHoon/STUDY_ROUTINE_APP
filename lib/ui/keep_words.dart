@@ -1,14 +1,20 @@
 /// 한글은 글자마다 줄이 바뀔 수 있어 "부탁 / 해!"처럼 낱말이 끊긴다.
 /// 낱말 안 글자 사이에 줄 바꿈 막는 보이지 않는 글자(U+2060)를 넣어 띄어쓰기에서만 줄이 바뀌게 한다.
+/// 영어처럼 원래 띄어쓰기에서만 줄이 바뀌는 글에는 넣지 않는다.
 String keepWords(String s) {
   final b = StringBuffer();
   final runes = s.runes.toList();
   for (var i = 0; i < runes.length; i++) {
     b.writeCharCode(runes[i]);
-    if (i + 1 < runes.length && !_space(runes[i]) && !_space(runes[i + 1])) b.write('\u2060');
+    if (i + 1 < runes.length && !_space(runes[i]) && !_space(runes[i + 1]) && (_hangul(runes[i]) || _hangul(runes[i + 1]))) b.write('\u2060');
   }
   return b.toString();
 }
+
+/// [keepWords]가 넣은 보이지 않는 글자를 뺀 글(화면 읽어 주기용).
+String plainWords(String s) => s.replaceAll('\u2060', '');
+
+bool _hangul(int c) => (c >= 0xAC00 && c <= 0xD7A3) || (c >= 0x3131 && c <= 0x318E);
 
 bool _space(int c) => c == 0x20 || c == 0x0A || c == 0x09;
 

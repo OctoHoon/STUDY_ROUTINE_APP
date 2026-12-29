@@ -51,6 +51,15 @@ class TaskItem {
       );
 }
 
+/// 쉰 구간들을 저장용 글로(시작·끝 시각 짝의 목록).
+List<List<String>> _breaksToJson(List<(DateTime, DateTime)> b) =>
+    [for (final (s, e) in b) [s.toIso8601String(), e.toIso8601String()]];
+
+List<(DateTime, DateTime)> _breaksFromJson(Object? j) => [
+      for (final e in (j as List?) ?? const [])
+        (DateTime.parse((e as List)[0] as String), DateTime.parse(e[1] as String)),
+    ];
+
 class SessionRecord {
   SessionRecord({
     required this.taskId,
@@ -60,6 +69,7 @@ class SessionRecord {
     required this.seeds,
     this.restMinutes = 0,
     this.pet,
+    this.breaks = const [],
   });
 
   final String taskId;
@@ -74,6 +84,12 @@ class SessionRecord {
   /// 이 기록의 햇살을 받은 펫(종 이름). 예전 기록에는 없다.
   final String? pet;
 
+  /// 하루 시계에 빈칸으로 남길 만큼 길게 쉰 구간들(5분 이상).
+  final List<(DateTime, DateTime)> breaks;
+
+  /// 이 기록이 들어가는 하루(끝난 시각 기준). 기록이 많아지면 자주 세므로 한 번만 셈한다.
+  late final String day = logicalDayKey(end);
+
   int get rawMinutes => end.difference(start).inMinutes;
 
   Map<String, dynamic> toJson() => {
@@ -84,6 +100,7 @@ class SessionRecord {
         'seeds': seeds,
         if (restMinutes > 0) 'rest': restMinutes,
         if (pet != null) 'pet': pet,
+        if (breaks.isNotEmpty) 'breaks': _breaksToJson(breaks),
       };
 
   factory SessionRecord.fromJson(Map<String, dynamic> j) => SessionRecord(
@@ -94,6 +111,7 @@ class SessionRecord {
         seeds: j['seeds'] as int,
         restMinutes: (j['rest'] as int?) ?? 0,
         pet: j['pet'] as String?,
+        breaks: _breaksFromJson(j['breaks']),
       );
 }
 
@@ -105,7 +123,13 @@ class ActiveSession {
     this.pausedSeconds = 0,
     this.breakStart,
     this.pomoDone = 0,
-  });
+    this.askAfterMinutes = defaultAskAfter,
+    List<(DateTime, DateTime)>? breaks,
+  }) : breaks = breaks ?? [];
+
+  /// 이만큼(집중 분) 지나면 아직 하고 있는지 묻는다.
+  static const defaultAskAfter = 180;
+
   final String taskId;
 
   /// 시작 시각을 저장하므로 앱을 꺼도 경과 시간이 정확하다.
@@ -123,6 +147,12 @@ class ActiveSession {
   /// 끝낸 집중 묶음 수.
   int pomoDone;
 
+  /// 집중 시간이 이만큼(분) 되면 아직 하고 있는지 묻는다. '계속 하는 중'을 누르면 뒤로 미룬다.
+  int askAfterMinutes;
+
+  /// 끝난 쉬는 구간들.
+  final List<(DateTime, DateTime)> breaks;
+
   Map<String, dynamic> toJson() => {
         'taskId': taskId,
         'start': start.toIso8601String(),
@@ -130,6 +160,8 @@ class ActiveSession {
         if (pausedSeconds > 0) 'paused': pausedSeconds,
         if (breakStart != null) 'breakAt': breakStart!.toIso8601String(),
         if (pomoDone > 0) 'pomoDone': pomoDone,
+        if (askAfterMinutes != defaultAskAfter) 'askAt': askAfterMinutes,
+        if (breaks.isNotEmpty) 'breaks': _breaksToJson(breaks),
       };
 
   factory ActiveSession.fromJson(Map<String, dynamic> j) => ActiveSession(
@@ -139,6 +171,8 @@ class ActiveSession {
         pausedSeconds: (j['paused'] as int?) ?? 0,
         breakStart: j['breakAt'] == null ? null : DateTime.parse(j['breakAt'] as String),
         pomoDone: (j['pomoDone'] as int?) ?? 0,
+        askAfterMinutes: (j['askAt'] as int?) ?? defaultAskAfter,
+        breaks: _breaksFromJson(j['breaks']),
       );
 }
 

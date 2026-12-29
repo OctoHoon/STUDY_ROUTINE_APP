@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
+import '../../domain/rules.dart';
 import '../keep_words.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
@@ -105,7 +106,7 @@ class _RecordRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final task = c.taskById(s.taskId);
+    final task = c.recordTask(s.taskId);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -151,11 +152,14 @@ class _ForgotSheet extends StatefulWidget {
 
 class _ForgotSheetState extends State<_ForgotSheet> {
   late String? _task = widget.edit?.taskId ?? widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
-  late int _minutes = widget.edit == null ? 30 : (widget.edit!.creditedMinutes > 0 ? widget.edit!.creditedMinutes : widget.edit!.rawMinutes).clamp(5, 240);
+  late int _minutes = widget.edit == null ? 30 : (widget.edit!.creditedMinutes > 0 ? widget.edit!.creditedMinutes : widget.edit!.rawMinutes).clamp(5, Rules.dailyCapMinutes);
   late DateTime _end = widget.edit?.end ?? _freeEnd(_roundDown(widget.c.clock()));
 
-  bool _overlaps(DateTime start, DateTime end) =>
-      widget.c.state.sessions.any((x) => !identical(x, widget.edit) && x.start.isBefore(end) && start.isBefore(x.end));
+  /// 고치는 기록에서 쉰 시간. 고쳐도 그대로 빼 둔다.
+  int get _rest => widget.edit?.restMinutes ?? 0;
+
+  /// 막대 끝: 보통 4시간, 그보다 긴 기록을 고칠 때는 그 길이까지.
+  late final double _maxMinutes = (_minutes > 240 ? (_minutes / 5).ceil() * 5 : 240).toDouble();
 
   Future<void> _delete() async {
     final s = widget.edit!;
@@ -195,7 +199,9 @@ class _ForgotSheetState extends State<_ForgotSheet> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
-    final start = _end.subtract(Duration(minutes: _minutes));
+    final start = _end.subtract(Duration(minutes: _minutes + _rest));
+    final err = c.recordTimeError(start, _end, ignore: widget.edit);
+    final gone = widget.edit == null || c.taskById(widget.edit!.taskId) != null ? null : c.recordTask(widget.edit!.taskId);
     final t = Theme.of(context).textTheme;
     return SafeArea(
       child: Padding(
@@ -208,7 +214,7 @@ class _ForgotSheetState extends State<_ForgotSheet> {
           const SizedBox(height: 14),
           if (widget.taskId == null || widget.edit != null) ...[
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final k in c.state.tasks)
+              for (final k in [?gone, ...c.state.tasks])
                 ChoiceChip(
                   key: Key('forgotTask-${k.id}'),
                   label: Text(k.title),
@@ -234,9 +240,9 @@ class _ForgotSheetState extends State<_ForgotSheet> {
           Slider(
             value: _minutes.toDouble(),
             min: 5,
-            max: 240,
-            divisions: 47,
-            label: tr('{p0}분', {'p0': _minutes}),
+            max: _maxMinutes,
+            divisions: (_maxMinutes - 5) ~/ 5,
+            label: fmtHm(_minutes),
             onChanged: (v) => setState(() => _minutes = v.round()),
           ),
           Row(children: [
@@ -257,17 +263,18 @@ class _ForgotSheetState extends State<_ForgotSheet> {
             ),
           ]),
           const SizedBox(height: 6),
-          Text(tr('{p0} – {p1} · {p2}분', {'p0': _hm(start), 'p1': _hm(_end), 'p2': _minutes}), textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
-          if (_overlaps(start, _end))
+          Text('${_hm(start)} – ${_hm(_end)} · ${fmtHm(_minutes)}${_rest > 0 ? tr(' (휴식 {p0})', {'p0': fmtHm(_rest)}) : ''}', textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: inkColor)),
+          if (err != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(tr('그 시간엔 이미 다른 기록이 있어요. 끝난 시각을 바꿔 주세요.'),
+              child: Text(keepWords(err),
+                  key: const Key('forgotError'),
                   textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: const Color(0xFFD64545))),
             ),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('forgotSave'),
-            onPressed: _task == null || _overlaps(start, _end) ? null : () => Navigator.pop(context, (_task!, start, _end)),
+            onPressed: _task == null || err != null ? null : () => Navigator.pop(context, (_task!, start, _end)),
             child: Padding(padding: const EdgeInsets.all(10), child: Text(widget.edit == null ? tr('넣기') : tr('고치기'))),
           ),
           if (widget.edit != null)

@@ -26,7 +26,7 @@ Future<void> showRewardDialog(
       r.rawMinutes < Rules.minCreditedMinutes
           ? tr('{p0}분 이상 기록하면 보상을 받아요.', {'p0': Rules.minCreditedMinutes})
           : tr('오늘은 보상 한도({p0}시간)를 다 채웠어요. 기록은 남겨 둘게요.', {'p0': Rules.dailyCapMinutes ~/ 60}),
-    if (r.reward.creditedMinutes > 0) tr('기록 {p0}분', {'p0': r.reward.creditedMinutes}),
+    if (r.reward.creditedMinutes > 0) tr('기록 {p0}', {'p0': fmtHm(r.reward.creditedMinutes)}),
     if (r.reward.goalBonusSeeds > 0)
       tr('목표 달성 보너스 씨앗 {p0}{p1}', {'p0': r.reward.goalBonusSeeds, 'p1': r.reward.goalBonusSunshine > 0 && !c.grownUp ? tr(' · 햇살 {p0}', {'p0': r.reward.goalBonusSunshine}) : ''}),
     if (r.reward.sunshineSlowed && !c.grownUp) tr('오래 해서 햇살은 조금씩 쌓여요'),

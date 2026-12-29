@@ -144,20 +144,17 @@ class AppController extends ChangeNotifier {
       'tasks': state.tasks.length,
     });
     _fillBonusLog();
+    _freezeDays();
     final gap = daysSinceLastRecord;
     autoStamped = await stampMissedDays();
+    _seenDay = todayKey;
     _recordDex();
     // 예전 저장본: 펫을 맞은 날을 첫 기록 날로 어림한다.
     if (state.species != null && state.petSince == null) {
       final first = state.sessions.isEmpty ? null : state.sessions.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b);
       state.petSince = dayKey(first ?? clock());
     }
-    if (gap != null && gap >= 2 && state.species != null) _greeting = tr('왔구나! 정말 보고 싶었어!');
-    // 어제 기록하고 오늘 처음 열면 어제 한 만큼 알아봐 준다.
-    if (gap == 1 && state.species != null && creditedToday == 0) {
-      final y = creditedOn(dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 1))));
-      if (y > 0) _greeting = tr('어제 {p0} 했지! 오늘도 같이 하자!', {'p0': y < 60 ? tr('{p0}분', {'p0': y}) : tr('{p0}시간{p1}', {'p0': y ~/ 60, 'p1': y % 60 == 0 ? '' : tr(' {p0}분', {'p0': y % 60})})});
-    }
+    _greetNewDay(gap);
     _hangFirstMotto();
     _makeTrophyWall();
     _widenHouse();
@@ -173,6 +170,56 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 새 하루에 처음 만났을 때 펫의 인사. [gap]은 마지막 기록 뒤 지난 날 수. 못 한 날은 탓하지 않는다.
+  void _greetNewDay(int? gap) {
+    if (state.species == null || creditedToday > 0) return;
+    if (gap == null) {
+      // 할 일만 만들어 두고 아직 한 번도 기록하지 않은 채 며칠 만에 왔을 때.
+      final since = state.petSince;
+      if (since != null && DateTime.parse(todayKey).difference(DateTime.parse(since)).inDays >= 2) {
+        _greeting = tr('왔구나! 우리 5분만 같이 해 볼까?');
+      }
+    } else if (gap >= Rules.welcomeBackAfterDays) {
+      _greeting = tr('왔구나! 보고 싶었어! 오늘 기록하면 선물 씨앗 {p0}개 줄게!', {'p0': Rules.welcomeBackSeeds});
+    } else if (gap == 2) {
+      _greeting = tr('왔구나! 정말 보고 싶었어!');
+    } else if (gap == 1) {
+      // 어제 기록하고 오늘 처음 열면 어제 한 만큼 알아봐 준다.
+      final y = creditedOn(dayKey(DateTime.parse(todayKey).subtract(const Duration(days: 1))));
+      if (y > 0) _greeting = tr('어제 {p0} 했지! 오늘도 같이 하자!', {'p0': fmtHm(y)});
+    }
+  }
+
+  /// 지난 날을 굳혀 둔다: 쉰 요일을 적고, 예전 저장본은 지난 날의 목표를 지금 할 일로 어림해 적는다.
+  /// 그 뒤로는 할 일을 고치거나 지워도 지난 달성 표시가 바뀌지 않는다.
+  void _freezeDays() {
+    final today = todayKey;
+    final last = state.lastDay;
+    if (last != null && state.tasks.isNotEmpty) {
+      var d = DateTime.parse(last);
+      for (var i = 0; i < 400 && dayKey(d).compareTo(today) < 0; i++) {
+        final k = dayKey(d);
+        if (tasksOn(k).isEmpty && !state.stamps.contains(k)) state.restDays.add(k);
+        d = DateTime(d.year, d.month, d.day + 1);
+      }
+    }
+    if (last == null) {
+      for (final k in {for (final x in state.sessions) if (x.creditedMinutes > 0) x.day}) {
+        if (k.compareTo(today) < 0) _noteGoal(k);
+      }
+    }
+    if (last == null || last.compareTo(today) < 0) state.lastDay = today;
+  }
+
+  /// 그날의 목표와 목표에 쓴 분을 적어 둔다(기록이 있는 날만).
+  void _noteGoal(String day) {
+    if (creditedOn(day) <= 0) {
+      state.goalLog.remove(day);
+      return;
+    }
+    state.goalLog[day] = [goalMinutesOn(day), goalCreditedOn(day)];
+  }
+
   /// 펫이 한 번만 반겨 줄 말(오랜만에 왔을 때, 기록을 끝내고 왔을 때). 꺼내면 비워진다.
   String? _greeting;
   String? takeGreeting() {
@@ -181,8 +228,11 @@ class AppController extends ChangeNotifier {
     return g;
   }
 
-  /// 앱을 열 때 대신 찍어 준 지난 날 도장(화면에 한 번 알린 뒤 비운다).
+  /// 앱을 열거나 날이 바뀔 때 대신 찍어 준 지난 날 도장(화면에 한 번 알린 뒤 비운다).
   List<StampResult> autoStamped = [];
+
+  /// 켜 둔 기록을 정리하는 동안은 지난 도장 알림을 미룬다(보상 창과 겹치지 않게).
+  bool holdMissed = false;
 
   /// 한 번 본 안내는 다시 띄우지 않는다(owned에 'hint:<이름>'으로 남김).
   bool hintSeen(String name) => state.owned.contains('hint:$name');
@@ -193,6 +243,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> _commit() async {
     _notePerfectDay(todayKey);
+    _noteGoal(todayKey);
     _recordDex();
     notifyListeners();
     await storage.save(state);
@@ -294,7 +345,7 @@ class AppController extends ChangeNotifier {
 
   /// [from]~[to](하루 키, 둘 다 포함) 사이에 인정된 기록.
   Iterable<SessionRecord> sessionsBetween(String from, String to) => state.sessions.where((x) {
-        final d = logicalDayKey(x.end);
+        final d = x.day;
         return d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
       });
 
@@ -328,7 +379,7 @@ class AppController extends ChangeNotifier {
     if (state.goalsDone.isNotEmpty && state.goalsDone.last['goal'] == g && state.goalsDone.last['since'] == since) return;
     final by = <TaskCategory, int>{};
     for (final x in sessionsBetween(since, today)) {
-      final cat = taskById(x.taskId)?.category ?? TaskCategory.life;
+      final cat = recordTask(x.taskId)?.category ?? TaskCategory.life;
       by[cat] = (by[cat] ?? 0) + x.creditedMinutes;
     }
     final top = by.entries.where((e) => e.value > 0).fold<MapEntry<TaskCategory, int>?>(
@@ -392,7 +443,10 @@ class AppController extends ChangeNotifier {
 
   Future<void> removeTask(String id) async {
     if (state.active?.taskId == id) return;
-    state.tasks.removeWhere((t) => t.id == id);
+    final t = taskById(id);
+    if (t == null) return;
+    state.tasks.remove(t);
+    if (state.sessions.any((s) => s.taskId == id)) state.retired.add(t);
     await _commit();
   }
 
@@ -411,22 +465,43 @@ class AppController extends ChangeNotifier {
     return null;
   }
 
+  /// 기록에 보여 줄 할 일: 지운 할 일이어도 이름과 분류를 찾아 준다.
+  TaskItem? recordTask(String id) {
+    final t = taskById(id);
+    if (t != null) return t;
+    for (final r in state.retired) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  /// 할 일은 있지만 오늘 요일에 하는 것이 없는 날.
+  bool get restDayToday => state.tasks.isNotEmpty && tasksToday.isEmpty;
+
   // ---------- 집계 ----------
   String get todayKey => logicalDayKey(clock());
 
   String? _seenDay;
 
-  /// 앱을 켜 둔 채 새벽 4시가 지나면 화면을 새 하루로 다시 그린다(12-20 점검).
+  /// 앱을 켜 둔 채 새벽 4시가 지나면 새 하루로 넘긴다(12-20 점검).
+  /// 앱을 새로 열 때처럼 마감을 잊은 날의 도장을 찍고 펫이 인사한다(폰에서는 앱이 며칠씩 켜져 있다).
   bool checkDayChange() {
     final k = todayKey;
     final changed = _seenDay != null && _seenDay != k;
     _seenDay = k;
-    if (changed) notifyListeners();
+    if (changed) {
+      _freezeDays();
+      final gap = daysSinceLastRecord;
+      autoStamped = [...autoStamped, ..._stampMissed()];
+      _greetNewDay(gap);
+      notifyListeners();
+      unawaited(storage.save(state));
+    }
     return changed;
   }
 
   Iterable<SessionRecord> sessionsOn(String day) =>
-      state.sessions.where((s) => logicalDayKey(s.end) == day);
+      state.sessions.where((s) => s.day == day);
 
   int creditedOn(String day) =>
       sessionsOn(day).fold(0, (a, s) => a + s.creditedMinutes);
@@ -440,7 +515,7 @@ class AppController extends ChangeNotifier {
     for (final s in state.sessions) {
       if (s.taskId != taskId || s.creditedMinutes <= 0) continue;
       m += s.creditedMinutes;
-      days.add(logicalDayKey(s.end));
+      days.add(s.day);
     }
     return (m, days.length);
   }
@@ -452,7 +527,7 @@ class AppController extends ChangeNotifier {
       .fold(0, (a, s) => a + s.creditedMinutes);
 
   int? get daysSinceLastRecord {
-    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) logicalDayKey(s.end), ...state.stamps];
+    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) s.day, ...state.stamps];
     if (days.isEmpty) return null;
     final last = days.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
     final today = DateTime.parse(todayKey);
@@ -465,7 +540,7 @@ class AppController extends ChangeNotifier {
   Map<TaskCategory, int> minutesByCategory() {
     final m = <TaskCategory, int>{};
     for (final s in state.sessions) {
-      final c = taskById(s.taskId)?.category ?? TaskCategory.life;
+      final c = recordTask(s.taskId)?.category ?? TaskCategory.life;
       m[c] = (m[c] ?? 0) + s.creditedMinutes;
     }
     return m;
@@ -507,7 +582,11 @@ class AppController extends ChangeNotifier {
   }
 
   /// 그날 목표 합계(할 일 목표 분의 합, 목표가 하나도 없으면 60분). 홈 시계의 목표 %가 된다.
+  /// 지난 날은 그날 적어 둔 값을 쓴다.
   int goalMinutesOn(String day) {
+    if (day.compareTo(todayKey) < 0) {
+      if (state.goalLog[day] case final g?) return g[0];
+    }
     final sum = tasksOn(day).fold<int>(0, (a, t) => a + t.targetMinutes);
     return sum > 0 ? sum : 60;
   }
@@ -517,6 +596,14 @@ class AppController extends ChangeNotifier {
   /// 그날 목표 고리에 쓸 분. 할 일마다 자기 목표까지만 센다(한 가지만 오래 해도 다 차지 않게).
   /// '다 했어요'로 끝낸 할 일은 목표만큼 친다. 목표 있는 할 일이 없으면 모든 기록을 센다.
   int goalCreditedOn(String day) {
+    final live = _goalCredited(day);
+    if (day.compareTo(todayKey) < 0) {
+      if (state.goalLog[day] case final g?) return math.max(g[1], live);
+    }
+    return live;
+  }
+
+  int _goalCredited(String day) {
     final ts = tasksOn(day).where((t) => t.targetMinutes > 0).toList();
     if (ts.isEmpty) return creditedOn(day);
     var m = 0;
@@ -544,7 +631,7 @@ class AppController extends ChangeNotifier {
   /// 그날 하루 시계 조각 (분류, 분).
   List<(TaskCategory, int)> segmentsOn(String day) => [
         for (final s in sortedSessionsOn(day))
-          if (s.creditedMinutes > 0) (taskById(s.taskId)?.category ?? TaskCategory.life, s.creditedMinutes),
+          if (s.creditedMinutes > 0) (recordTask(s.taskId)?.category ?? TaskCategory.life, s.creditedMinutes),
       ];
 
   /// 그날 실제로 기록한 시간대 (시작, 끝, 분류). 24시간 하루 시계에 칠한다.
@@ -557,16 +644,30 @@ class AppController extends ChangeNotifier {
       final s = a.isBefore(d0) ? d0 : a;
       final e = b.isAfter(d1) ? d1 : b;
       if (!e.isAfter(s)) return;
-      out.add((s, e, taskById(taskId)?.category ?? TaskCategory.life, running));
+      out.add((s, e, recordTask(taskId)?.category ?? TaskCategory.life, running));
     }
+    // 길게 쉰 구간은 빈칸으로 남긴다.
+    void addSplit(DateTime from, DateTime to, List<(DateTime, DateTime)> breaks, String taskId, bool running) {
+      var at = from;
+      for (final (s, e) in breaks) {
+        if (e.difference(s).inMinutes < _longBreakMinutes || !s.isAfter(at) || !e.isBefore(to)) continue;
+        add(at, s, taskId, running);
+        at = e;
+      }
+      add(at, to, taskId, running);
+    }
+
     for (final r in state.sessions) {
-      add(r.start, r.end, r.taskId, false);
+      addSplit(r.start, r.end, r.breaks, r.taskId, false);
     }
     final a = state.active;
-    if (withActive && a != null) add(a.start, clock(), a.taskId, true);
+    if (withActive && a != null) addSplit(a.start, a.breakStart ?? clock(), a.breaks, a.taskId, true);
     out.sort((x, y) => x.$1.compareTo(y.$1));
     return out;
   }
+
+  /// 이만큼(분) 넘게 쉬면 하루 시계에 빈칸으로 남긴다.
+  static const _longBreakMinutes = 5;
 
   String noteOn(String day) => state.notes[day] ?? '';
 
@@ -583,6 +684,9 @@ class AppController extends ChangeNotifier {
 
   bool get isVacationToday => state.vacations.contains(todayKey);
 
+  /// 휴가나, 할 일이 없는 요일이라 쉰 날. '못 한 날'로 치지 않는다.
+  bool _isDayOff(String day) => state.vacations.contains(day) || state.restDays.contains(day);
+
   /// 마지막 기록 뒤 지난 날 수에서 휴가일을 뺀 값. 휴가는 '못 한 날'로 치지 않는다.
   int? get daysSinceLastRecordExcludingVacations {
     final gap = daysSinceLastRecord;
@@ -590,7 +694,7 @@ class AppController extends ChangeNotifier {
     final today = DateTime.parse(todayKey);
     var n = gap;
     for (var i = 1; i < gap; i++) {
-      if (state.vacations.contains(dayKey(today.subtract(Duration(days: i))))) n--;
+      if (_isDayOff(dayKey(today.subtract(Duration(days: i))))) n--;
     }
     return n;
   }
@@ -612,7 +716,7 @@ class AppController extends ChangeNotifier {
       final k = dayKey(d);
       if (state.stamps.contains(k)) {
         n++;
-      } else if (!state.vacations.contains(k)) {
+      } else if (!_isDayOff(k)) {
         break;
       }
       d = d.subtract(const Duration(days: 1));
@@ -639,12 +743,50 @@ class AppController extends ChangeNotifier {
 
   Duration get activeElapsed => state.active == null ? Duration.zero : _focusTime(state.active!, clock());
 
-  /// 시작부터 [at]까지 중 쉰 시간을 뺀 실제 집중 시간.
+  /// 시작부터 [at]까지 중 쉰 시간을 뺀 실제 집중 시간. [at] 뒤에 쉰 시간은 빼지 않는다.
   Duration _focusTime(ActiveSession a, DateTime at) {
-    var paused = a.pausedSeconds;
-    if (a.breakStart != null && at.isAfter(a.breakStart!)) paused += at.difference(a.breakStart!).inSeconds;
-    final d = at.difference(a.start) - Duration(seconds: paused);
+    var paused = Duration(seconds: _unlistedPause(a));
+    for (final (s, e) in [...a.breaks, if (a.breakStart != null) (a.breakStart!, at)]) {
+      if (!at.isAfter(s)) continue;
+      paused += (e.isBefore(at) ? e : at).difference(s);
+    }
+    final d = at.difference(a.start) - paused;
     return d.isNegative ? Duration.zero : d;
+  }
+
+  /// 언제 쉬었는지는 적혀 있지 않은 쉰 시간(초). 예전 저장본에서 이어진 기록에만 있다.
+  int _unlistedPause(ActiveSession a) =>
+      math.max(0, a.pausedSeconds - a.breaks.fold<int>(0, (n, b) => n + b.$2.difference(b.$1).inSeconds));
+
+  /// 지금 기록에서 집중 시간이 [minutes]분이 된 시각(쉰 시간을 건너뛰어 센다).
+  DateTime activeEndAt(int minutes) {
+    final a = state.active!;
+    var t = a.start.add(Duration(minutes: minutes, seconds: _unlistedPause(a)));
+    for (final (s, e) in a.breaks) {
+      if (s.isBefore(t)) t = t.add(e.difference(s));
+    }
+    final last = a.breakStart ?? clock();
+    return t.isAfter(last) ? last : t;
+  }
+
+  /// 켜 둔 채 잊었을 수 있어 언제까지 했는지 물어볼 때인가: 집중 3시간마다, 또는 3시간 넘게 쉬는 중일 때.
+  bool get needsCheckIn {
+    final a = state.active;
+    if (a == null) return false;
+    return activeElapsed.inMinutes >= a.askAfterMinutes || breakElapsed.inMinutes >= Rules.sessionCheckMinutes;
+  }
+
+  /// 켠 지 한참(12시간) 지난 기록. 계속하고 있었을 리 없다.
+  bool get activeForgotten =>
+      state.active != null && clock().difference(state.active!.start).inHours >= Rules.forgottenAfterHours;
+
+  /// '계속 하는 중': 쉬고 있었으면 이어서 하고, 3시간 뒤에 다시 묻는다.
+  Future<void> keepGoing() async {
+    final a = state.active;
+    if (a == null) return;
+    if (a.breakStart != null) _endBreak(a);
+    a.askAfterMinutes = activeElapsed.inMinutes + Rules.sessionCheckMinutes;
+    await _commit();
   }
 
   /// 뽀모도로 켜고 끄기(공부 기록 중).
@@ -660,7 +802,12 @@ class AppController extends ChangeNotifier {
   bool get onBreak => state.active?.breakStart != null;
 
   void _endBreak(ActiveSession a) {
-    a.pausedSeconds += clock().difference(a.breakStart!).inSeconds;
+    _closeBreak(a, clock());
+  }
+
+  void _closeBreak(ActiveSession a, DateTime at) {
+    a.pausedSeconds += at.difference(a.breakStart!).inSeconds;
+    a.breaks.add((a.breakStart!, at));
     a.breakStart = null;
   }
 
@@ -723,8 +870,7 @@ class AppController extends ChangeNotifier {
         return 'break';
       }
     } else if (now.difference(a.breakStart!) >= const Duration(minutes: Rules.pomoBreakMinutes)) {
-      a.pausedSeconds += Rules.pomoBreakMinutes * 60;
-      a.breakStart = null;
+      _closeBreak(a, a.breakStart!.add(const Duration(minutes: Rules.pomoBreakMinutes)));
       await _commit();
       return 'focus';
     }
@@ -735,10 +881,12 @@ class AppController extends ChangeNotifier {
   Future<StopResult?> stop({DateTime? endAt}) async {
     final a = state.active;
     if (a == null) return null;
-    final end = endAt ?? clock();
+    // 쉬는 중에 끝내면 쉬기 시작한 때가 끝난 시각이다.
+    var end = endAt ?? clock();
+    if (a.breakStart != null && end.isAfter(a.breakStart!)) end = a.breakStart!;
     final rawMinutes = _focusTime(a, end).inMinutes;
-    final task = taskById(a.taskId);
-    final today = logicalDayKey(end);
+    final task = recordTask(a.taskId);
+    final today = logicalDayKey(end); // 끝난 날(잊고 있던 기록이면 지난 날)
     final stageBefore = stage;
 
     final reward = computeSessionReward(
@@ -753,7 +901,7 @@ class AppController extends ChangeNotifier {
     // 출석 도장은 하루 마감 때 찍는다(closeDay). 여기서는 오래 쉬었다 돌아온 첫 기록만 반긴다.
     const attendance = 0, streakBonus = 0;
     var welcome = 0;
-    if (reward.creditedMinutes > 0 && creditedOn(today) == 0) {
+    if (reward.creditedMinutes > 0 && today == todayKey && creditedOn(today) == 0) {
       final gap = daysSinceLastRecord;
       if (gap != null && gap >= Rules.welcomeBackAfterDays && !state.bonusLog.containsKey('$today|!')) {
         welcome = Rules.welcomeBackSeeds;
@@ -771,6 +919,10 @@ class AppController extends ChangeNotifier {
       creditedMinutes: reward.creditedMinutes,
       seeds: reward.seeds,
       pet: state.species?.name,
+      breaks: [
+        for (final (s, e) in a.breaks)
+          if (e.difference(s).inMinutes >= _longBreakMinutes && e.isBefore(end)) (s, e),
+      ],
       restMinutes: ((end.difference(a.start) - _focusTime(a, end)).inSeconds / 60).round(),
     ));
     final stepBefore = state.species?.longStepFor(state.sunshine) ?? 0;
@@ -779,6 +931,7 @@ class AppController extends ChangeNotifier {
     state.sunshine += reward.sunshine;
     state.active = null;
     _notePerfectDay(today);
+    _noteGoal(today);
 
     final longStep = _passLongSteps(stepBefore);
 
@@ -794,7 +947,7 @@ class AppController extends ChangeNotifier {
       'seeds': reward.seeds,
       'rest': state.sessions.last.restMinutes,
       'late': endAt != null,
-      'goal_hit': (task?.targetMinutes ?? 0) > 0 && taskCreditedToday(a.taskId) >= task!.targetMinutes,
+      'goal_hit': (task?.targetMinutes ?? 0) > 0 && taskCreditedOn(today, a.taskId) >= task!.targetMinutes,
     });
     if (stage > stageBefore) Analytics.log('evolve', {'species': state.species?.name, 'stage': stage});
     await _commit();
@@ -814,16 +967,32 @@ class AppController extends ChangeNotifier {
 
   /// 깜빡하고 안 켠 기록을 오늘 안에 넣는다(12-20 사용자 점검). 보상은 보통 기록과 같다.
   /// 실패하면 이유 문구를, 성공하면 null과 보상을 돌려준다.
-  Future<(StopResult?, String?)> addForgotten(String taskId, DateTime start, DateTime end) async {
-    if (state.active != null) return (null, tr('기록 중일 때는 넣을 수 없어요.'));
-    if (taskById(taskId) == null) return (null, tr('할 일을 골라 주세요.'));
-    if (!end.isAfter(start)) return (null, tr('끝난 시각이 시작보다 늦어야 해요.'));
-    if (end.isAfter(clock().add(const Duration(minutes: 1)))) return (null, tr('아직 오지 않은 시각이에요.'));
-    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return (null, tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.'));
+  Future<(StopResult?, String?)> addForgotten(String taskId, DateTime start, DateTime end) => _addRecord(taskId, start, end);
+
+  /// 이 시간으로 오늘 기록을 넣을 수 없는 까닭(넣을 수 있으면 null). [ignore]는 고치는 중인 기록.
+  String? recordTimeError(DateTime start, DateTime end, {SessionRecord? ignore}) {
+    if (!end.isAfter(start)) return tr('끝난 시각이 시작보다 늦어야 해요.');
+    if (end.isAfter(clock().add(const Duration(minutes: 1)))) return tr('아직 오지 않은 시각이에요.');
+    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
     for (final x in state.sessions) {
-      if (x.start.isBefore(end) && start.isBefore(x.end)) return (null, tr('그 시간에 이미 다른 기록이 있어요.'));
+      if (!identical(x, ignore) && x.start.isBefore(end) && start.isBefore(x.end)) return tr('그 시간에 이미 다른 기록이 있어요.');
     }
-    state.active = ActiveSession(taskId: taskId, start: start);
+    return null;
+  }
+
+  /// [from]은 고치기 전 기록: 쉰 시간을 그대로 옮긴다.
+  Future<(StopResult?, String?)> _addRecord(String taskId, DateTime start, DateTime end, {SessionRecord? from}) async {
+    if (state.active != null) return (null, tr('기록 중일 때는 넣을 수 없어요.'));
+    if (taskById(taskId) == null && (from == null || from.taskId != taskId || recordTask(taskId) == null)) {
+      return (null, tr('할 일을 골라 주세요.'));
+    }
+    if (recordTimeError(start, end) case final err?) return (null, err);
+    final a = ActiveSession(taskId: taskId, start: start);
+    if (from != null && from.restMinutes > 0 && end.difference(start).inMinutes > from.restMinutes) {
+      a.pausedSeconds = from.restMinutes * 60;
+      a.breaks.addAll(from.breaks.where((b) => b.$1.isAfter(start) && b.$2.isBefore(end)));
+    }
+    state.active = a;
     final r = await stop(endAt: end);
     return (r, null);
   }
@@ -851,7 +1020,7 @@ class AppController extends ChangeNotifier {
   /// 지금 기록으로 이 할 일이 그날 받을 수 있는 목표 보너스.
   int _goalBonusOn(String day, String taskId) => Rules.goalBonusFor(
         creditedMinutes: taskCreditedOn(day, taskId),
-        targetMinutes: taskById(taskId)?.targetMinutes ?? 0,
+        targetMinutes: recordTask(taskId)?.targetMinutes ?? 0,
         doneEarly: state.doneEarly.contains('$day|$taskId'),
       );
 
@@ -923,7 +1092,7 @@ class AppController extends ChangeNotifier {
 
   /// 이 기록을 지우면 함께 돌려놓을 보너스(bonusLog 키 → [씨앗, 햇살]). 남은 기록만으로도 받을 몫은 그대로 둔다.
   Map<String, List<int>> _bonusesLostWithout(SessionRecord s) {
-    final day = logicalDayKey(s.end);
+    final day = s.day;
     final task = '$day|${s.taskId}', perfect = '$day|*';
     final perfectBefore = _perfectDayOn(day) != null;
     final i = state.sessions.indexOf(s);
@@ -949,7 +1118,7 @@ class AppController extends ChangeNotifier {
   /// 씨앗을 이미 써서 모자라면 다음에 받을 때 뺀다.
   /// 이 기록으로 받은 '오늘 할 일 다 함' 보너스도 함께 돌려놓는다(지우고 다시 넣어 보너스를 또 받지 않게).
   Future<bool> deleteSession(SessionRecord s, {bool save = true}) async {
-    final day = logicalDayKey(s.end);
+    final day = s.day;
     if (day != todayKey) return false;
     if (!state.sessions.contains(s)) return false;
     final dayMinutes = creditedOn(day);
@@ -985,14 +1154,14 @@ class AppController extends ChangeNotifier {
 
   /// 오늘 기록 하나를 고친다(할 일·시작·끝). 보상은 지웠다 다시 넣은 것처럼 다시 셈한다. 실패하면 그대로 둔다.
   Future<(StopResult?, String?)> editSession(SessionRecord old, String taskId, DateTime start, DateTime end) async {
-    if (logicalDayKey(old.end) != todayKey) return (null, tr('오늘 기록만 고칠 수 있어요.'));
+    if (old.day != todayKey) return (null, tr('오늘 기록만 고칠 수 있어요.'));
     final idx = state.sessions.indexOf(old);
     if (idx < 0) return (null, tr('기록을 찾지 못했어요.'));
     final seeds0 = state.seeds, sun0 = state.sunshine, debt0 = state.seedDebt;
     final bonus0 = Map.of(state.bonusLog);
     final parked0 = {for (final e in state.parked.entries) e.key: Map.of(e.value)};
     await deleteSession(old, save: false);
-    final (r, err) = await addForgotten(taskId, start, end);
+    final (r, err) = await _addRecord(taskId, start, end, from: old);
     // 이미 마감하고 받은 보너스는 고친 뒤에도 자격이 되면 바로 다시 넣는다.
     if (err == null && bonus0.containsKey('$todayKey|*')) _payPerfectDay(todayKey);
     Analytics.log('record_edit', {'ok': err == null, 'min_before': old.creditedMinutes, 'min_after': r?.reward.creditedMinutes});
@@ -1137,16 +1306,26 @@ class AppController extends ChangeNotifier {
 
   /// 마감을 잊은 지난 날의 도장과 '모두 달성' 보너스를 대신 챙겨 준다. 연속 출석이 끊기지 않게.
   Future<List<StampResult>> stampMissedDays() async {
+    final out = _stampMissed();
+    if (out.isNotEmpty) await storage.save(state);
+    return out;
+  }
+
+  /// 잊고 있던 기록을 지난 날에 넣은 뒤: 그날 도장을 찍고 화면에 알린다.
+  Future<void> settleMissedDays() async {
+    autoStamped = [...autoStamped, ..._stampMissed()];
+    if (autoStamped.isNotEmpty) await _commit();
+  }
+
+  List<StampResult> _stampMissed() {
     final today = todayKey;
     final days = {
       for (final s in state.sessions)
-        if (s.creditedMinutes > 0 && !state.stamps.contains(logicalDayKey(s.end))) logicalDayKey(s.end),
+        if (s.creditedMinutes > 0 && !state.stamps.contains(s.day)) s.day,
       ...state.perfectReady.keys,
     }.where((d) => d.compareTo(today) < 0).toList()
       ..sort();
-    final out = [for (final d in days) _close(d)];
-    if (out.isNotEmpty) await storage.save(state);
-    return out;
+    return [for (final d in days) _close(d)];
   }
 
   Future<void> setReminder({bool? on, int? minutes}) async {
@@ -1199,6 +1378,7 @@ class AppController extends ChangeNotifier {
     Analytics.log('backup_restore');
     state = st;
     _fillBonusLog();
+    _freezeDays();
     autoStamped = await stampMissedDays();
     await _commit();
   }
@@ -1210,9 +1390,9 @@ class AppController extends ChangeNotifier {
     final sorted = [...state.sessions]..sort((a, b) => a.start.compareTo(b.start));
     String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     for (final s in sorted) {
-      final t = taskById(s.taskId);
+      final t = recordTask(s.taskId);
       b.writeln([
-        logicalDayKey(s.end), hm(s.start), hm(s.end), q(t?.title ?? tr('(지운 할 일)')),
+        s.day, hm(s.start), hm(s.end), q(t?.title ?? tr('(지운 할 일)')),
         t?.category.label ?? '', s.creditedMinutes, s.seeds,
       ].join(','));
     }

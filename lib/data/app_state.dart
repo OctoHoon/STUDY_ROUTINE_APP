@@ -39,6 +39,10 @@ class AppState {
     Set<String>? doneEarly,
     Map<String, List<int>>? bonusLog,
     Map<String, List<int>>? perfectReady,
+    Map<String, List<int>>? goalLog,
+    Set<String>? restDays,
+    List<TaskItem>? retired,
+    this.lastDay,
     this.seedDebt = 0,
     this.birthday,
     this.petSince,
@@ -81,7 +85,10 @@ class AppState {
         eventsClaimed = eventsClaimed ?? {},
         doneEarly = doneEarly ?? {},
         bonusLog = bonusLog ?? {},
-        perfectReady = perfectReady ?? {};
+        perfectReady = perfectReady ?? {},
+        goalLog = goalLog ?? {},
+        restDays = restDays ?? {},
+        retired = retired ?? [];
 
   String? goal;
   Species? species;
@@ -153,6 +160,18 @@ class AppState {
 
   /// 할 일을 모두 해서 하루 마감 때 받을 보너스: 날 → [씨앗, 햇살]. 마감을 잊으면 다음에 열 때 준다.
   final Map<String, List<int>> perfectReady;
+
+  /// 기록한 날의 목표: 날 → [목표 분, 목표에 쓴 분]. 나중에 할 일을 고쳐도 지난 달성은 그대로 둔다.
+  final Map<String, List<int>> goalLog;
+
+  /// 할 일은 있지만 그 요일에 하는 것이 없어 쉰 날. 휴가처럼 연속 출석을 끊지 않는다.
+  final Set<String> restDays;
+
+  /// 지운 할 일 중 기록이 남은 것(지난 기록에 이름과 분류를 보여 주려고).
+  final List<TaskItem> retired;
+
+  /// 앱이 마지막으로 본 하루.
+  String? lastDay;
 
   /// 이미 쓴 씨앗이라 기록을 지울 때 못 돌려받은 몫. 다음에 받는 씨앗에서 뺀다.
   int seedDebt;
@@ -250,6 +269,10 @@ class AppState {
         if (doneEarly.isNotEmpty) 'doneEarly': doneEarly.toList(),
         if (bonusLog.isNotEmpty) 'bonusLog': bonusLog,
         if (perfectReady.isNotEmpty) 'perfectReady': perfectReady,
+        if (goalLog.isNotEmpty) 'goalLog': goalLog,
+        if (restDays.isNotEmpty) 'restDays': restDays.toList(),
+        if (retired.isNotEmpty) 'retired': retired.map((t) => t.toJson()).toList(),
+        if (lastDay != null) 'lastDay': lastDay,
         if (seedDebt > 0) 'seedDebt': seedDebt,
         if (birthday != null) 'birthday': birthday,
         if (petSince != null) 'petSince': petSince,
@@ -339,6 +362,10 @@ class AppState {
       doneEarly: j['doneEarly'] == null ? null : {...(j['doneEarly'] as List).cast<String>()},
       bonusLog: ((j['bonusLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
       perfectReady: ((j['perfectReady'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      goalLog: ((j['goalLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      restDays: set('restDays'),
+      retired: list('retired', TaskItem.fromJson),
+      lastDay: j['lastDay'] as String?,
       seedDebt: (j['seedDebt'] as int?) ?? 0,
       birthday: j['birthday'] as String?,
       petSince: j['petSince'] as String?,

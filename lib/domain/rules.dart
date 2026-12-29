@@ -74,6 +74,9 @@ class Rules {
   /// 한 번 기록이 이 시간을 넘으면 계속 하고 있는지 확인한다.
   static const int sessionCheckMinutes = 180;
 
+  /// 켠 지 이만큼(시간) 지났으면 '계속 하는 중'은 묻지 않는다(잊고 있던 기록).
+  static const int forgottenAfterHours = 12;
+
 }
 
 /// 한 번의 기록에 대한 보상.

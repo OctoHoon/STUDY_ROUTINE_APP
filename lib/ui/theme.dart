@@ -10,7 +10,7 @@ class HaruColors {
   static const yellow = Color(0xFFFFD24A);
   static const yellowSoft = Color(0xFFFFF1B8);
   static const green = Color(0xFF7BC47F);
-  static const brown = Color(0xFF8A7A6A);
+  static const brown = Color(0xFF6F6152);
   static const line = Color(0xFFEADFCB);
   static const stamp = Color(0xFFE05A4E);
 }

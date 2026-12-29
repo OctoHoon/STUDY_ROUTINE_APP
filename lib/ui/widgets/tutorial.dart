@@ -249,7 +249,7 @@ class _Card extends StatelessWidget {
             TextButton(
               key: const Key('tutorialSkip'),
               onPressed: onSkip,
-              child: Text(tr('건너뛰기'), style: TextStyle(color: Color(0xFF8A7A6A))),
+              child: Text(tr('건너뛰기'), style: TextStyle(color: Color(0xFF6F6152))),
             ),
           const SizedBox(width: 4),
           FilledButton(

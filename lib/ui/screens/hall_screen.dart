@@ -12,7 +12,7 @@ import 'dex_screen.dart';
 import 'fruit_screen.dart';
 import '../keep_words.dart';
 
-const _sub = Color(0xFF8A7A6A);
+const _sub = Color(0xFF6F6152);
 const _gold = Color(0xFFE0A800);
 const _red = Color(0xFFD94A3A);
 
@@ -232,7 +232,7 @@ class _DoneCard extends StatelessWidget {
                   PixelImage(petStageAsset(p.species, p.stage.clamp(0, p.species.lastStage)), size: 48),
                   Text(p.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   Text(_dots(p.species, p.stage.clamp(0, p.species.lastStage)),
-                      style: const TextStyle(fontSize: 9, color: _sub)),
+                      style: const TextStyle(fontSize: 10.5, color: _sub)),
                 ]),
             ]),
           ],

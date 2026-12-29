@@ -101,7 +101,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
           ]),
           const SizedBox(height: 12),
           Text(tr('오늘 기록 {p0}분{p1}', {'p0': c.creditedToday, 'p1': c.streak > 0 ? tr(' · 연속 출석 {p0}일', {'p0': c.streak}) : ''}),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
           for (final (t, m) in rows)
             ListTile(
               dense: true,
@@ -284,7 +284,7 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                         if (r.streakSeeds > 0) ...[
                           const SizedBox(width: 6),
                           Text(tr('(연속 보너스 {p0} 포함)', {'p0': r.streakSeeds}),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
                         ],
                       ]),
                       if (widget.stamps != null) ...[
@@ -296,7 +296,7 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                         Builder(builder: (_) {
                           final next = Rules.streakMilestones.keys.firstWhere((m) => m > r.streak);
                           return Text(keepWords(tr('{p0}일 더 이어 가면 {p1}일 선물 씨앗 +{p2}', {'p0': next - r.streak, 'p1': next, 'p2': Rules.streakMilestones[next]})),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)));
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)));
                         }),
                       ],
                     ]),
@@ -382,7 +382,7 @@ class _WeekStrip extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(names[d.weekday - 1],
-                  style: TextStyle(fontSize: 12, color: today ? inkColor : const Color(0xFF8A7A6A))),
+                  style: TextStyle(fontSize: 12, color: today ? inkColor : const Color(0xFF6F6152))),
             ]),
           );
         }),

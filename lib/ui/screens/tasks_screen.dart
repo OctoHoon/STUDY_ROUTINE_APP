@@ -158,7 +158,7 @@ class TasksScreen extends StatelessWidget {
                       child: Text(
                         tr('지금까지 모두 {p0} · {p1}일', {'p0': m < 60 ? tr('{p0}분', {'p0': m}) : tr('{p0}시간{p1}', {'p0': m ~/ 60, 'p1': m % 60 == 0 ? '' : tr(' {p0}분', {'p0': m % 60})}), 'p1': d}),
                         key: const Key('taskTotal'),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF3E8E46), fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF2F7A38), fontWeight: FontWeight.w700),
                       ),
                     ),
                 const SizedBox(height: 8),
@@ -245,7 +245,7 @@ class TasksScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(days == TaskItem.everyDay ? tr('매일 해요') : tr('고른 요일에만 홈에 나오고, 그날 목표에 들어가요'),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
@@ -306,7 +306,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 6),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF8A7A6A))),
+        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF6F6152))),
       );
 }
 
@@ -336,7 +336,7 @@ class _CategoryButton extends StatelessWidget {
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(cat.label, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: inkColor)),
-              Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+              Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
             ]),
           ),
         ]),
@@ -384,7 +384,7 @@ class _TaskCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       tr('{p0}{p1} · {p2} / {p3}분{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': done, 'p3': task.targetMinutes, 'p4': p >= 1 ? tr(' · 달성!') : ''}),
-                      style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A)),
+                      style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF2F7A38) : const Color(0xFF6F6152)),
                     ),
                     const SizedBox(height: 7),
                     ClipRRect(

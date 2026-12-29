@@ -177,7 +177,7 @@ class _DayClockState extends State<DayClock> {
                       fontSize: size * 0.062,
                       fontWeight: FontWeight.w600,
                       shadows: _halo,
-                      color: widget.done ? const Color(0xFFC98A00) : const Color(0xFF8A7A6A))),
+                      color: widget.done ? const Color(0xFFC98A00) : const Color(0xFF6F6152))),
             ),
           ]),
         ),
@@ -275,7 +275,7 @@ class _ClockPainter extends CustomPainter {
             text: hh == 12 ? '☀' : (hh == 0 ? '☾' : '6'),
             style: TextStyle(
                 fontSize: s.width * (hh % 12 == 0 ? 0.065 : 0.055),
-                color: hh == 12 ? const Color(0xFFF0A020) : (hh == 0 ? const Color(0xFF7A68C4) : const Color(0xFF8A7A6A)),
+                color: hh == 12 ? const Color(0xFFF0A020) : (hh == 0 ? const Color(0xFF7A68C4) : const Color(0xFF6F6152)),
                 fontWeight: FontWeight.w800,
                 // 띠 위에 얹히는 6은 기록 색 위에서도 읽히게 흰 테두리.
                 shadows: hh % 12 == 0 ? null : const [Shadow(color: Colors.white, blurRadius: 2), Shadow(color: Colors.white, blurRadius: 4)])),

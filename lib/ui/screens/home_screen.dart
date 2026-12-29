@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
           else if (t.targetMinutes > 0 && !c.taskDoneToday(t.id))
             ListTile(
               key: const Key('menuDoneEarly'),
-              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF3E8E46)),
+              leading: const Icon(Icons.check_circle_outline, color: Color(0xFF2F7A38)),
               title: Text(tr('오늘은 다 했어요')),
               subtitle: Text(tr('목표보다 일찍 끝났을 때 달성으로 해요')),
               onTap: () => Navigator.pop(ctx, 'done'),
@@ -174,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
                         ),
                       ],
                     ),
@@ -228,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(tr('오늘 기록'), style: TextStyle(fontSize: 15, color: inkColor, fontWeight: FontWeight.w700, shadows: [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)])),
                         SizedBox(width: 4),
-                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF8A7A6A)),
+                        Icon(Icons.edit_outlined, size: 16, color: Color(0xFF6F6152)),
                       ]),
                     ),
                   ),
@@ -241,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Text(
                     done ? tr('오늘 목표 {p0} 달성!', {'p0': hmL(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': hmL(math.max(0, c.todayGoalMinutes - goalMin))}),
                     key: const Key('goalLeft'),
-                    style: TextStyle(fontSize: 13, color: done ? const Color(0xFF3E8E46) : const Color(0xFF8A7A6A), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
+                    style: TextStyle(fontSize: 13, color: done ? const Color(0xFF2F7A38) : const Color(0xFF6F6152), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),
                       ),
                     ),
@@ -341,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.only(left: 4, top: 2),
                   child: Text(keepWords(tr('오늘 쉬는 할 일 {p0}개', {'p0': rest})),
-                      key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                      key: const Key('restTasks'), style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
                 ),
             ]);
           }),
@@ -574,7 +574,7 @@ class _TaskChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF8A7A6A),
+                      color: Color(0xFF6F6152),
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -647,7 +647,7 @@ class EvolveBar extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 2),
-        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+        Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
       ],
     )));
   }
@@ -680,9 +680,9 @@ class _PageSwitch extends StatelessWidget {
               border: on ? Border.all(color: inkColor, width: 2) : null,
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF8A7A6A)),
+              Icon(icon, size: 16, color: on ? inkColor : const Color(0xFF6F6152)),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF8A7A6A))),
+              Text(label, style: TextStyle(fontSize: 14, color: on ? inkColor : const Color(0xFF6F6152))),
             ]),
           ),
         )),

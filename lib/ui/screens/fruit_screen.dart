@@ -5,7 +5,7 @@ import '../keep_words.dart';
 import '../../data/app_controller.dart';
 import '../widgets/currency.dart';
 
-const _sub = Color(0xFF8A7A6A);
+const _sub = Color(0xFF6F6152);
 
 /// 앨범 '열매 글귀': 하루를 마감할 때 열매에서 나온 글귀를 모아 본다(새것이 위).
 class FruitScreen extends StatelessWidget {

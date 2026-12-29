@@ -5,6 +5,7 @@ import '../keep_words.dart';
 
 import '../sfx.dart';
 import '../../data/app_controller.dart';
+import '../../data/house_layout.dart';
 import '../../domain/furniture.dart';
 import '../../domain/wall.dart';
 import '../../domain/snacks.dart';
@@ -105,6 +106,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
       case ShopTab.rooms:
         return _roomList();
       default:
+        final list = [for (final f in furnitureCatalog) if (f.tab == t && hasHouseArt(f.id) && (!_ownedOnly || c.owns(f.id))) f];
+        if (list.isEmpty) return _emptyOwned();
         return GridView.count(
           crossAxisCount: 3,
           padding: const EdgeInsets.all(10),
@@ -112,12 +115,59 @@ class _DecorateScreenState extends State<DecorateScreen> {
           crossAxisSpacing: 8,
           childAspectRatio: 0.78,
           children: [
-            for (final f in furnitureCatalog.where((f) => f.tab == t && hasHouseArt(f.id))) _card(f),
+            for (final f in list) _card(f),
           ],
         );
     }
   }
   String? _wallSel; // 고른 벽 장식
+
+  /// 가진 것만 보기(물건이 150가지라 산 걸 다시 찾기 어려움, 12-29).
+  bool _ownedOnly = false;
+
+  /// 되돌리기용 이전 모습(가구·벽 장식·벽지·바닥). 방을 새로 지으면 비운다.
+  final _undo = <HouseLayout>[];
+
+  /// 집 모습을 바꾸는 일은 모두 여기를 거쳐, 바뀌었으면 앞 모습을 적어 둔다.
+  Future<T> _edit<T>(Future<T> Function() change) async {
+    final before = c.houseLayout();
+    final r = await change();
+    if (!before.same(c.houseLayout())) {
+      _undo.add(before);
+      if (_undo.length > 30) _undo.removeAt(0);
+      if (mounted) setState(() {});
+    }
+    return r;
+  }
+
+  Future<void> _undoOnce() async {
+    if (_undo.isEmpty) return;
+    final l = _undo.removeLast();
+    await c.restoreHouseLayout(l);
+    SfxPlayer.play(Sfx.tap);
+    if (!mounted) return;
+    setState(() {
+      _endTry();
+      _preview = null;
+      // 되돌려서 집에서 빠진 가구는 고른 것도 푼다.
+      if (_selected != null && c.placementOf(_selected!) == null) _selected = null;
+    });
+  }
+
+  /// 이 방을 화면에 보여 준다(벽지·벽 장식도 이 방 기준).
+  void _showRoom(int id) {
+    setState(() => _themeRoom = id);
+    _stageKey.currentState?.lookAt(_themeFocus(houseRoomById(id)));
+  }
+
+  /// 고른 가구가 다른 방에 있으면 그 방으로 간다.
+  void _showPlaced(HousePlacement p) {
+    final r = c.houseMap.roomAt(p.x, p.y);
+    if (r == null) return;
+    final at = _stageKey.currentState?.viewCenterTile;
+    if (at != null && at.$1 >= r.left && at.$1 <= r.right && at.$2 >= r.y && at.$2 <= r.floorBottom) return;
+    _showRoom(r.id);
+  }
   HousePreview? _preview;
 
   /// 사기 전에 집에 놓아 보는 가구(12-23 사용자: 사기 전에 미리 보기). 집엔 반투명으로 보이고 끌어서 옮길 수 있다.
@@ -128,7 +178,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
   /// 사기 전에 방에 발라 보는 벽지·바닥.
   HouseSkin? _trySkin;
 
+  /// 사기 전에 벽에 걸어 보는 장식과 그 자리.
+  WallItem? _tryWall;
+  String? _tryWallSlot;
+
   void _endTry() {
+    _tryWall = null;
+    _tryWallSlot = null;
     _trying = null;
     _tryAt = null;
     _trySkin = null;
@@ -175,31 +231,33 @@ class _DecorateScreenState extends State<DecorateScreen> {
   /// 끄는 가구와 손가락이 잡은 칸의 차이(가구 왼쪽 위 기준).
   (int, int)? _grab;
 
+  /// 이 칸이 가구 그림에 닿나: 차지한 칸, 또는 그림이 위로 솟은 만큼(낮은 가구 위 빈 바닥은 아님).
+  bool _hits(HousePlacement p, int tx, int ty) {
+    if (p.tiles.contains((tx, ty))) return true;
+    if (p.item.flat || tx < p.x || tx >= p.x + p.w) return false;
+    final (_, ah) = houseFurnitureSizes[p.artId] ?? houseFurnitureSizes[p.itemId] ?? (houseTile.toInt(), houseTile.toInt());
+    final top = p.y + p.h - (ah / houseTile - 0.35).ceil();
+    return ty >= top && ty < p.y;
+  }
+
   /// 이 칸에 놓인 가구(가구 먼저, 키 큰 가구는 그림이 솟은 위 칸도, 없으면 러그).
   HousePlacement? _furnitureAt(int tx, int ty) {
-    for (final p in c.state.house.reversed) {
-      if (p.tiles.contains((tx, ty)) && !p.item.flat) return p;
-    }
-    for (final p in c.state.house.reversed) {
-      if (p.item.flat) continue;
-      if ([1, 2, 3].any((k) => p.tiles.contains((tx, ty + k)))) return p;
-    }
-    for (final p in c.state.house) {
-      if (p.tiles.contains((tx, ty))) return p;
-    }
-    return null;
+    final solid = [for (final p in c.state.house) if (!p.item.flat) p]..sort((a, b) => b.depth.compareTo(a.depth));
+    return solid.where((p) => p.tiles.contains((tx, ty))).firstOrNull ??
+        solid.where((p) => _hits(p, tx, ty)).firstOrNull ??
+        c.state.house.where((p) => p.item.flat && p.tiles.contains((tx, ty))).firstOrNull;
   }
 
   bool _dragStart(int tx, int ty) {
     if (_tryAt case final t?) {
-      if (!t.tiles.contains((tx, ty)) && !(!t.item.flat && [1, 2, 3].any((k) => t.tiles.contains((tx, ty + k))))) return false;
+      if (!_hits(t, tx, ty)) return false;
       _grab = (tx - t.x, ty - t.y);
       return true;
     }
     final sel = _selected == null ? null : c.placementOf(_selected!);
     // 고른 가구를 잡았으면 그 가구, 아니면 손가락 밑 가구를 골라 끈다.
     HousePlacement? p;
-    if (sel != null && (sel.tiles.contains((tx, ty)) || (!sel.item.flat && [1, 2, 3].any((k) => sel.tiles.contains((tx, ty + k)))))) {
+    if (sel != null && _hits(sel, tx, ty)) {
       p = sel;
     } else {
       p = _furnitureAt(tx, ty);
@@ -233,7 +291,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     }
     _grab = null;
     if (ok && (p.x != cur.x || p.y != cur.y)) {
-      await c.place(id!, p.x, p.y);
+      await _edit(() => c.place(id!, p.x, p.y));
       SfxPlayer.play(Sfx.drop);
     } else if (!ok) {
       _snack(tr('빨간 칸과 겹쳐서 놓을 수 없어요. 원래 자리로 돌아갔어요.'));
@@ -317,11 +375,13 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   /// [under] 러그를 넣어 두고 (x, y)에 놓는다. 안내를 띄웠으면 true.
-  Future<bool> _placeAt(String id, (int, int) at, List<HousePlacement> under) async {
-    for (final o in under) {
-      await c.putAway(o.key);
-    }
-    await c.place(id, at.$1, at.$2);
+  Future<bool> _placeAt(String id, (int, int) at, List<HousePlacement> under, {int? rot}) async {
+    await _edit(() async {
+      for (final o in under) {
+        await c.putAway(o.key);
+      }
+      await c.place(id, at.$1, at.$2, rot: rot);
+    });
     SfxPlayer.play(Sfx.drop);
     if (under.isNotEmpty) {
       _snack(tr('{p0|은} 넣어 두고 깔았어요. 꾸미기 칸에서 언제든 다시 놓을 수 있어요.', {'p0': under.map((o) => o.item.name).join(', ')}));
@@ -339,45 +399,32 @@ class _DecorateScreenState extends State<DecorateScreen> {
       return;
     }
     final id = _selected;
+    final hit = _furnitureAt(tx, ty);
     if (id == null) {
-      // 고른 가구가 없으면 누른 칸의 가구를 고른다(가구 먼저, 없으면 러그).
-      for (final p in c.state.house.reversed) {
-        if (p.tiles.contains((tx, ty)) && !p.item.flat) {
-          setState(() {
-            _selected = p.key;
-            _wallSel = null;
-          });
-          return;
-        }
-      }
-      // 키 큰 가구(책장 등)는 그림이 위 칸까지 솟아 있어, 그 그림을 눌러도 고른다.
-      for (final p in c.state.house.reversed) {
-        if (p.item.flat) continue;
-        if ([1, 2, 3].any((k) => p.tiles.contains((tx, ty + k)))) {
-          setState(() {
-            _selected = p.key;
-            _wallSel = null;
-          });
-          return;
-        }
-      }
-      for (final p in c.state.house) {
-        if (p.tiles.contains((tx, ty))) {
-          setState(() {
-            _selected = p.key;
-            _wallSel = null;
-          });
-          return;
-        }
+      if (hit != null) {
+        setState(() {
+          _selected = hit.key;
+          _wallSel = null;
+        });
       }
       return;
+    }
+    // 이미 놓인 가구를 고른 채 다른 가구를 누르면 그 가구로 바꿔 고른다(12-29: 전에는 '놓을 수 없어요'만 떴음).
+    // 고른 가구 자신을 누르면 그대로 둔다(누른 칸으로 조금씩 밀리지 않게). 러그 위에는 놓을 수 있다.
+    final placed = c.placementOf(id);
+    if (placed != null) {
+      if (_hits(placed, tx, ty) && (hit == null || hit.key == id || placed.item.flat == false)) return;
+      if (hit != null && hit.key != id && (!hit.item.flat || placed.item.flat)) {
+        setState(() => _selected = hit.key);
+        return;
+      }
     }
     final cur = c.placementOf(id);
     final (w, h) = HousePlacement.ofKey(id, x: 0, y: 0, rot: cur?.rot ?? houseDefaultRot(furnitureKeyParts(id).$1)).size;
     // 누른 칸이 가구 아래 가운데쯤 오도록 맞춘다.
     final px = tx - (w - 1) ~/ 2;
     final py = ty - (h - 1);
-    final ok = await c.place(id, px, py);
+    final ok = await _edit(() => c.place(id, px, py));
     if (!ok) {
       final p = HousePlacement.ofKey(id, x: px, y: py, rot: cur?.rot ?? houseDefaultRot(furnitureKeyParts(id).$1));
       setState(() => _preview = HousePreview(p, false));
@@ -414,6 +461,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (await c.buyRoom(id)) {
       SfxPlayer.play(Sfx.buy);
       setState(() {
+        _undo.clear(); // 새 문 자리로 벽·가구가 정리되어 옛 모습으로는 못 돌아간다.
         _themeRoom = id;
         _builtFocus = _themeFocus(r);
       });
@@ -424,7 +472,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
   Widget _roomList() {
     final next = houseNextRoom(c.state.rooms);
     return ListView(padding: const EdgeInsets.all(10), children: [
-      for (final id in [startRoomId, ...houseBuildOrder])
+      // 지을 수 있는 방이 맨 위에(12-29: 방이 늘수록 '짓기'가 아래로 밀렸음).
+      for (final id in [if (next != null) next.id, for (final r in [startRoomId, ...houseBuildOrder]) if (r != next?.id) r])
         if (houseRoomById(id) case final r)
           Card(
             key: Key('room-${r.id}'),
@@ -432,6 +481,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             child: ListTile(
               leading: Icon(c.roomOpen(r.id) ? Icons.meeting_room : Icons.add_home_outlined, color: inkColor),
               title: Text(r.name),
+              onTap: c.roomOpen(r.id) ? () => _showRoom(r.id) : null,
               subtitle: Text(c.roomOpen(r.id)
                   ? tr('있어요')
                   : r.soon
@@ -456,7 +506,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
       _selected = null;
       _wallSel = null;
       _trying = f.id;
-      _tryAt = HousePlacement(itemId: f.id, x: spot?.$1.$1 ?? center.$1, y: spot?.$1.$2 ?? center.$2);
+      // 산 뒤 놓이는 방향과 같게(냉장고 등은 정면이 기본).
+      _tryAt = HousePlacement(itemId: f.id, x: spot?.$1.$1 ?? center.$1, y: spot?.$1.$2 ?? center.$2, rot: houseDefaultRot(f.id));
     });
   }
 
@@ -474,7 +525,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
       _endTry();
       _selected = id;
     });
-    if (!await _placeAt(id, (at.x, at.y), under)) _snack(tr('{p0|을} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.', {'p0': f.name}));
+    if (!await _placeAt(id, (at.x, at.y), under, rot: at.rot)) _snack(tr('{p0|을} 샀어요! 끌어서 원하는 자리로 옮겨 보세요.', {'p0': f.name}));
   }
 
   /// 놓아 보는 가구 돌리기(12-23 사용자: 미리보기에서도 돌리기). 아래 가운데를 기준으로, 맞는 방향을 찾는다.
@@ -495,72 +546,130 @@ class _DecorateScreenState extends State<DecorateScreen> {
     if (first != null) setState(() => _tryAt = first);
   }
 
-  Widget _tryBar() {
-    final f = furnitureById(_trying!)!;
-    final enough = c.state.seeds >= f.price;
+  /// 사기 전 미리 보기 막대(가구·벽지·바닥·벽 장식이 같이 씀): 이름 + 안내, 그만두기, 값 붙은 사기 단추.
+  Widget _tryBarOf({required String name, required String note, required int price, required Future<void> Function() onBuy, VoidCallback? onRotate}) {
+    final enough = c.state.seeds >= price;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(children: [
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(enough ? tr('미리 놓아 봤어요 · 끌어서 옮겨 봐요') : tr('씨앗이 {p0}개 모자라요', {'p0': commas(f.price - c.state.seeds)}),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(enough ? note : tr('씨앗이 {p0}개 모자라요', {'p0': commas(price - c.state.seeds)}),
+                  maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
+            ),
           ]),
         ),
-        if (houseTurnCount(f.id) > 1)
+        if (onRotate != null)
           IconButton(
             key: const Key('tryRotate'),
             tooltip: tr('돌리기'),
-            onPressed: _rotateTry,
+            onPressed: onRotate,
             icon: const Icon(Icons.rotate_90_degrees_ccw, size: 20),
           ),
         TextButton(key: const Key('tryCancel'), onPressed: () => setState(_endTry), child: Text(tr('그만두기'))),
         FilledButton.icon(
           key: const Key('tryBuy'),
           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-          onPressed: enough ? _buyTried : null,
+          onPressed: enough ? onBuy : null,
           icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-          label: Text(tr('{p0} 사기', {'p0': commas(f.price)})),
+          label: Text(tr('{p0} 사기', {'p0': commas(price)})),
         ),
       ]),
     );
+  }
+
+  Widget _tryBar() {
+    final f = furnitureById(_trying!)!;
+    return _tryBarOf(name: f.name, note: tr('끌어서 옮겨 봐요'), price: f.price, onBuy: _buyTried, onRotate: houseTurnCount(f.id) > 1 ? _rotateTry : null);
   }
 
   Widget _trySkinBar() {
     final sk = _trySkin!;
     final room = houseRoomById(_themeRoom);
-    final enough = c.state.seeds >= sk.price;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(children: [
-        Expanded(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(sk.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(enough ? tr('{p0}에 미리 발라 봤어요', {'p0': room.name}) : tr('씨앗이 {p0}개 모자라요', {'p0': commas(sk.price - c.state.seeds)}),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A))),
-          ]),
-        ),
-        TextButton(key: const Key('tryCancel'), onPressed: () => setState(_endTry), child: Text(tr('그만두기'))),
-        FilledButton.icon(
-          key: const Key('tryBuy'),
-          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-          onPressed: enough
-              ? () async {
-                  if (await c.buySkin(sk.id, floor: sk.floor, roomId: _themeRoom)) {
-                    SfxPlayer.play(Sfx.buy);
-                    setState(_endTry);
-                    _snack(tr('{p0}에 {p1|을} 발랐어요!', {'p0': room.name, 'p1': sk.name}));
-                  }
-                }
-              : null,
-          icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-          label: Text(tr('{p0} 사기', {'p0': commas(sk.price)})),
-        ),
-      ]),
+    return _tryBarOf(
+      name: sk.name,
+      note: tr('{p0}에 미리 발라 봤어요', {'p0': room.name}),
+      price: sk.price,
+      onBuy: () async {
+        if (await _edit(() => c.buySkin(sk.id, floor: sk.floor, roomId: _themeRoom))) {
+          SfxPlayer.play(Sfx.buy);
+          setState(_endTry);
+          _snack(tr('{p0}에 {p1|을} 발랐어요!', {'p0': room.name, 'p1': sk.name}));
+        }
+      },
     );
   }
 
+  Widget _tryWallBar() {
+    final w = _tryWall!;
+    return _tryBarOf(
+      name: w.name,
+      note: w.motto || houseGarlandItems.contains(w.id) ? tr('미리 걸어 봤어요') : tr('초록 칸을 누르면 옮겨 걸려요'),
+      price: w.price,
+      onBuy: _buyTriedWall,
+    );
+  }
+
+  /// 걸어 보는 자리: 지금 보는 방의 빈 벽 먼저, 없으면 다른 장식과 바꿔 걸 자리.
+  String? _findWallSlot(WallItem w) {
+    if (w.motto) return mottoSlotId;
+    final wall = c.state.wall, rooms = c.state.rooms;
+    bool free(HouseWallSlot s) => !wall.containsKey(s.id) && houseCanHang(wall, rooms, w.id, s.id);
+    bool swap(HouseWallSlot s) =>
+        wall.containsKey(s.id) &&
+        !(wallItemById(wall[s.id]!)?.motto ?? true) &&
+        houseCanHang(Map.of(wall)..remove(s.id), rooms, w.id, s.id);
+    final open = [for (final s in houseWallSlots) if (rooms.contains(s.room) && s.id != mottoSlotId) s];
+    final here = [for (final s in open) if (s.room == _themeRoom) s], other = [for (final s in open) if (s.room != _themeRoom) s];
+    for (final (list, ok) in [(here, free), (other, free), (here, swap), (other, swap)]) {
+      final hit = list.where(ok).firstOrNull;
+      if (hit != null) return hit.id;
+    }
+    return null;
+  }
+
+  /// 안 가진 벽 장식을 누르면 먼저 벽에 걸어 본다(가구·벽지와 같은 방식, 12-29).
+  Future<void> _startTryWall(WallItem w) async {
+    final slot = _findWallSlot(w);
+    if (slot == null) return _snack(tr('벽에 빈 칸이 모자라요. 걸린 장식을 끌어서 옮기거나 떼 보세요.'));
+    setState(() {
+      _endTry();
+      _selected = null;
+      _wallSel = null;
+      _tryWall = w;
+      _tryWallSlot = slot;
+    });
+    final room = houseWallSlotById(slot)!.room;
+    if (room != _themeRoom) _showRoom(room);
+  }
+
+  Future<void> _buyTriedWall() async {
+    final w = _tryWall, slot = _tryWallSlot;
+    if (w == null || slot == null) return;
+    if (!await c.buyWall(w.id)) return;
+    SfxPlayer.play(Sfx.buy);
+    await _edit(() async {
+      if (w.motto) return c.setMottoFrame(w.id);
+      if (c.state.wall.containsKey(slot)) return c.replaceWall(w.id, slot);
+      await c.hangWall(w.id, slot);
+      return true;
+    });
+    if (!mounted) return;
+    setState(() {
+      _endTry();
+      _wallSel = w.id;
+    });
+    _snack(tr('{p0|을} 벽에 걸었어요!', {'p0': w.name}));
+  }
+
+  /// 화면에 보일 벽: 걸어 보는 장식이 있으면 그 자리에 걸린 모습.
+  Map<String, String> get _shownWall {
+    final w = _tryWall, slot = _tryWallSlot;
+    return w == null || slot == null ? c.state.wall : {...c.state.wall, slot: w.id};
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -582,6 +691,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             ],
           ),
           body: Column(children: [
+            Stack(children: [
             HouseStage(
               key: _stageKey,
               // 간식·알 탭은 집을 고칠 일이 없어 집을 줄이고 목록을 넓게(12-22 점검).
@@ -606,33 +716,59 @@ class _DecorateScreenState extends State<DecorateScreen> {
               roomFloors: _trySkin != null && _trySkin!.floor ? {...st.roomFloors, _themeRoom: _trySkin!.id} : st.roomFloors,
               // 벽지를 고를 때 벽이 잘리지 않게 방 가운데보다 조금 위를 본다.
               focusTile: _tab == ShopTab.theme || _tab == ShopTab.wall ? _themeFocus(houseRoomById(_themeRoom)) : _builtFocus,
-              wall: st.wall,
+              wall: _shownWall,
               motto: st.goal,
+              // 전체 보기에서 방을 누르면 그 방으로(가구를 고른 중이면 그 방에 놓는다).
+              onPickRoom: _selected == null && _trying == null && _tryWall == null && _wallSel == null ? _showRoom : null,
               // 다짐 액자는 자리가 하나라 고리 표시 없이 바로 바꿔 건다.
-              wallPick: _tab == ShopTab.wall && _wallSel != null && c.ownsWall(wallItemById(_wallSel!)!) && !wallItemById(_wallSel!)!.motto,
-              wallPickId: _wallSel,
+              wallPick: _tab == ShopTab.wall &&
+                  ((_tryWall != null && !_tryWall!.motto) ||
+                      (_wallSel != null && c.ownsWall(wallItemById(_wallSel!)!) && !wallItemById(_wallSel!)!.motto)),
+              wallPickId: _tryWall?.id ?? _wallSel,
+              wallTrySlot: _tryWallSlot,
               onWallMove: (from, to) async {
-                if (await c.moveWall(from, to)) {
+                if (_tryWall != null && from == _tryWallSlot) {
+                  final rest = Map.of(c.state.wall)..remove(from);
+                  if (!c.state.wall.containsKey(to) && houseCanHang(rest, c.state.rooms, _tryWall!.id, to)) return setState(() => _tryWallSlot = to);
+                }
+                if (await _edit(() => c.moveWall(from, to))) {
                   SfxPlayer.play(Sfx.drop);
                 } else {
                   _snack(tr('그 칸엔 걸 수 없어요(다른 장식·문과 겹쳐요).'));
                 }
               },
               // 탭 이름만 바뀌고 아래 목록은 그대로이던 것(12-24 점검) → 목록 장도 넘긴다.
-              onWallItemTap: (id) {
-                if (_tab != ShopTab.wall) _goTab(ShopTab.wall);
-                setState(() {
-                  _wallSel = id;
-                  _selected = null;
-                });
-              },
+              onWallItemTap: _tapWallItem,
               onWallSlotTap: (slot) async {
+                if (_tryWall != null) {
+                  if (slot != _tryWallSlot) setState(() => _tryWallSlot = slot);
+                  return;
+                }
                 final id = _wallSel;
                 if (id == null) return;
-                await c.hangWall(id, slot);
+                await _edit(() => c.hangWall(id, slot));
                 SfxPlayer.play(Sfx.tap);
               },
             ),
+            if (_undo.isNotEmpty && _tab != ShopTab.snack && _tab != ShopTab.egg)
+              Positioned(
+                left: 8,
+                bottom: 8,
+                child: Tooltip(
+                  message: tr('되돌리기'),
+                  child: Material(
+                    color: const Color(0xFFFFFDF5),
+                    shape: const CircleBorder(side: BorderSide(color: inkColor, width: 2)),
+                    child: InkWell(
+                      key: const Key('houseUndo'),
+                      customBorder: const CircleBorder(),
+                      onTap: _undoOnce,
+                      child: const Padding(padding: EdgeInsets.all(7), child: Icon(Icons.undo, size: 20, color: inkColor)),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
             Container(height: 2, color: inkColor),
             SizedBox(
               // 간식·알 탭은 안내가 없으니 빈 줄을 남기지 않는다.
@@ -642,17 +778,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   ? _tryBar()
                   : _trySkin != null
                   ? _trySkinBar()
-                  : _tab == ShopTab.wall && sel == null
+                  : _tryWall != null
+                  ? _tryWallBar()
+                  : _tab == ShopTab.wall && sel == null && _wallSel != null
                   ? _wallBar()
                   : sel == null
-                  ? Center(
-                      child: Text(switch (_tab) {
-                        ShopTab.rooms => tr('점선 자리를 눌러도 방을 붙일 수 있어요'),
-                        ShopTab.theme => tr('방을 먼저 고르고 벽지·바닥을 골라요'),
-                        ShopTab.snack || ShopTab.egg => '',
-                        _ => tr('가구를 끌어서 옮겨요'),
-                      },
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))))
+                  ? _idleBar()
                   : Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(children: [
@@ -668,7 +799,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           TextButton.icon(
                             key: const Key('rotateButton'),
                             onPressed: () async {
-                              if (!await c.rotate(_selected!)) _snack(tr('돌릴 자리가 없어요.'));
+                              if (!await _edit(() => c.rotate(_selected!))) _snack(tr('돌릴 자리가 없어요.'));
                             },
                             icon: const Icon(Icons.rotate_90_degrees_ccw, size: 18),
                             label: Text(tr('돌리기')),
@@ -676,7 +807,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           TextButton.icon(
                             key: const Key('putAwayButton'),
                             onPressed: () async {
-                              await c.putAway(_selected!);
+                              await _edit(() => c.putAway(_selected!));
                               setState(() => _selected = null);
                             },
                             icon: const Icon(Icons.inventory_2_outlined, size: 18),
@@ -959,87 +1090,81 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
   Widget _themeList() {
-    final open = [for (final r in houseRooms) if (c.roomOpen(r.id) && r.themeable) r];
     if (!c.roomOpen(_themeRoom)) _themeRoom = startRoomId;
-    return ListView(
-      padding: const EdgeInsets.all(10),
-      children: [
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final r in open)
-            ChoiceChip(
-              key: Key('themeRoom-${r.id}'),
-              label: Text(r.name),
-              selected: _themeRoom == r.id,
-              onSelected: (_) => setState(() => _themeRoom = r.id),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        SegmentedButton<int>(
-          key: const Key('skinMode'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: 1, label: Text(tr('벽지')), tooltip: tr('벽지')),
-            ButtonSegment(value: 2, label: Text(tr('바닥')), tooltip: tr('바닥')),
-          ],
-          selected: {_skinMode},
-          onSelectionChanged: (v) => setState(() => _skinMode = v.first),
+    // 세트 상품은 뺐다(12-22 사용자: 벽지·바닥 따로면 충분).
+    final list = [for (final sk in _skinMode == 2 ? houseFloors : houseWallpapers) if (!_ownedOnly || c.ownsSkin(sk)) sk];
+    return CustomScrollView(slivers: [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+        sliver: SliverToBoxAdapter(
+          child: SegmentedButton<int>(
+            key: const Key('skinMode'),
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity(vertical: -3), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            segments: [
+              ButtonSegment(value: 1, label: Text(tr('벽지'))),
+              ButtonSegment(value: 2, label: Text(tr('바닥'))),
+            ],
+            selected: {_skinMode},
+            onSelectionChanged: (v) => setState(() => _skinMode = v.first),
+          ),
         ),
-        const SizedBox(height: 8),
-        // 세트 상품은 뺐다(12-22 사용자: 벽지·바닥 따로면 충분).
-        for (final sk in _skinMode == 2 ? houseFloors : houseWallpapers) _skinCard(sk),
-      ],
-    );
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.all(10),
+        sliver: SliverGrid.count(
+          crossAxisCount: 2,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 1.32,
+          children: [for (final sk in list) _skinCard(sk)],
+        ),
+      ),
+    ]);
   }
 
+  /// 벽지·바닥 칸: 안 가졌으면 눌러서 발라 보고, 가졌으면 눌러서 바로 바른다(12-29: 한 줄에 하나라 스물몇 가지를 한참 내려야 했음).
   Widget _skinCard(HouseSkin sk) {
     final owned = c.ownsSkin(sk);
-    final room = houseRoomById(_themeRoom);
     final using = (sk.floor ? c.floorOfRoom(_themeRoom) : c.themeOfRoom(_themeRoom)) == sk.id;
+    final trying = _trySkin?.ownKey == sk.ownKey;
     // 기본 벽지·바닥 그림은 방마다 다르니 고른 방의 것을 보여 준다.
     final thumb = sk.id == 'basic' ? 'assets/house/themes/basic_${sk.floor ? 'floor' : 'wall'}_$_themeRoom.png' : sk.thumb;
-    return Container(
+    return GestureDetector(
       key: Key('skin-${sk.floor ? 'floor' : 'wall'}-${sk.id}'),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        // 미리 발라 보는 카드는 노란 테두리.
-        color: using ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
-        border: Border.all(
-            color: _trySkin?.ownKey == sk.ownKey ? const Color(0xFFFFB000) : (using ? inkColor : const Color(0xFFEADFCB)),
-            width: using || _trySkin?.ownKey == sk.ownKey ? 2.5 : 1),
-        borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        if (!owned) return _buySkin(sk);
+        setState(_endTry);
+        if (using) return;
+        await _edit(() => c.applySkin(sk.id, floor: sk.floor, roomId: _themeRoom));
+        SfxPlayer.play(Sfx.tap);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          // 미리 발라 보는 칸은 노란 테두리.
+          color: using ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+          border: Border.all(color: trying ? const Color(0xFFFFB000) : (using ? inkColor : const Color(0xFFEADFCB)), width: using || trying ? 2.5 : 1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(thumb, width: double.infinity, fit: BoxFit.cover, filterQuality: FilterQuality.none),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _cardName(sk.name),
+          const SizedBox(height: 1),
+          if (using)
+            Text(tr('발라져 있음'), style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
+          else if (owned)
+            Text(tr('가지고 있음'), style: const TextStyle(fontSize: 12, color: Colors.black54))
+          else
+            _price(sk.price),
+        ]),
       ),
-      child: Row(children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.asset(thumb, width: 120, height: sk.floor ? 60 : 80, fit: BoxFit.cover, filterQuality: FilterQuality.none),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(sk.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            if (using)
-              Text(tr('{p0}에 바름', {'p0': room.name}), style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E4A), fontWeight: FontWeight.bold))
-            else if (owned)
-              OutlinedButton(
-                key: Key('applySkin-${sk.ownKey}'),
-                onPressed: () async {
-                  await c.applySkin(sk.id, floor: sk.floor, roomId: _themeRoom);
-                  SfxPlayer.play(Sfx.tap);
-                },
-                child: Text(tr('{p0}에 바르기', {'p0': room.name})),
-              )
-            else
-              FilledButton.icon(
-                key: Key('buySkin-${sk.ownKey}'),
-                onPressed: () => _buySkin(sk),
-                icon: Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                label: Text('${commas(sk.price)}'),
-              ),
-          ]),
-        ),
-      ]),
     );
   }
 
@@ -1052,15 +1177,88 @@ class _DecorateScreenState extends State<DecorateScreen> {
   }
 
 
-  Widget _wallBar() {
-    final w = _wallSel == null ? null : wallItemById(_wallSel!);
-    if (w == null) {
-      return Center(
-          child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(keepWords(tr('장식을 고르고 초록 칸을 눌러 걸어요')),
-                  textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)))));
+  /// 벽에 걸린 장식을 눌렀을 때. 걸 장식을 고른 중이고 남은 게 있으면 그 자리에 바꿔 걸고, 아니면 누른 장식을 고른다.
+  Future<void> _tapWallItem(String id, String slot) async {
+    if (_tryWall case final w?) {
+      if (w.motto || slot == _tryWallSlot) return;
+      final rest = Map.of(c.state.wall)..remove(slot);
+      if (!(wallItemById(id)?.motto ?? true) && houseCanHang(rest, c.state.rooms, w.id, slot)) setState(() => _tryWallSlot = slot);
+      return;
     }
+    final cur = _tab == ShopTab.wall ? _wallSel : null;
+    if (cur != null && cur != id && c.wallHungCount(cur) < c.wallCount(cur) && await _edit(() => c.replaceWall(cur, slot))) {
+      SfxPlayer.play(Sfx.drop);
+      _snack(tr('{p0|을} 떼고 바꿔 걸었어요.', {'p0': wallItemById(id)!.name}));
+      return;
+    }
+    // 탭 이름만 바뀌고 아래 목록은 그대로이던 것(12-24 점검) → 목록 장도 넘긴다.
+    if (_tab != ShopTab.wall) _goTab(ShopTab.wall);
+    setState(() {
+      _wallSel = id;
+      _selected = null;
+    });
+  }
+
+  /// 아무것도 안 고른 때의 막대: 방이 여럿이면 방 고르기, 하나면 짧은 안내. 오른쪽엔 '가진 것만'.
+  Widget _idleBar() {
+    if (_tab == ShopTab.snack || _tab == ShopTab.egg) return const SizedBox();
+    final rooms = [for (final r in houseRooms) if (c.roomOpen(r.id) && r.themeable) r];
+    if (!c.roomOpen(_themeRoom)) _themeRoom = startRoomId;
+    final hint = switch (_tab) {
+      ShopTab.rooms => houseNextRoom(c.state.rooms) == null ? tr('방을 모두 지었어요') : tr('점선 자리를 눌러도 방을 붙일 수 있어요'),
+      ShopTab.theme => tr('누르면 방에 발라 볼 수 있어요'),
+      ShopTab.wall => tr('누르면 벽에 걸어 볼 수 있어요'),
+      _ => tr('가구를 끌어서 옮겨요'),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(children: [
+        Expanded(
+          child: _tab == ShopTab.rooms || rooms.length < 2
+              ? Text(hint, textAlign: _tab == ShopTab.rooms ? TextAlign.center : TextAlign.left, maxLines: 2, style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A)))
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final r in rooms)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _SubTab(key: Key('themeRoom-${r.id}'), label: r.name, selected: _themeRoom == r.id, onTap: () => _showRoom(r.id)),
+                      ),
+                  ]),
+                ),
+        ),
+        if (_tab != ShopTab.rooms) ...[
+          const SizedBox(width: 6),
+          _OwnedToggle(on: _ownedOnly, onTap: () => setState(() => _ownedOnly = !_ownedOnly)),
+        ],
+      ]),
+    );
+  }
+
+  /// '가진 것만'인데 이 칸에 가진 게 없을 때.
+  Widget _emptyOwned() => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(tr('이 칸엔 아직 가진 게 없어요'), key: const Key('ownedEmpty'), style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+        ),
+      );
+
+  /// 물건 값. 지금 씨앗으로 못 사면 흐리게(눌러서 미리 보는 건 된다).
+  Widget _price(int price) => Opacity(
+        opacity: c.state.seeds >= price ? 1 : 0.45,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
+          const SizedBox(width: 3),
+          Text(commas(price), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        ]),
+      );
+
+  /// 칸 아래 이름: 긴 이름은 잘리지 않게 조금 줄인다.
+  Widget _cardName(String name) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: const TextStyle(fontSize: 12)));
+
+  Widget _wallBar() {
+    final w = wallItemById(_wallSel!)!;
     final n = c.wallCount(w.id), hung = c.wallHungCount(w.id);
     if (w.motto) {
       // 다짐 액자는 자리가 하나라 더 사기·옮기기 대신 '바꿔 걸기'만.
@@ -1115,8 +1313,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
         if (hung > 0)
           TextButton(
             key: const Key('wallTakeDown'),
-            onPressed: () => c.takeDownWall(w.id),
-            child: Text(tr('떼기')),
+            onPressed: () => _edit(() => c.takeDownWall(w.id)),
+            child: Text(hung > 1 ? tr('모두 떼기') : tr('떼기')),
           ),
         FilledButton.icon(
           key: const Key('wallDone'),
@@ -1154,36 +1352,42 @@ class _DecorateScreenState extends State<DecorateScreen> {
     return ok == true;
   }
 
-  Widget _wallGrid() => GridView.count(
+  Widget _wallGrid() {
+    final list = [for (final w in wallCatalog) if (!_ownedOnly || c.ownsWall(w)) w];
+    return GridView.count(
         crossAxisCount: 3,
         padding: const EdgeInsets.all(10),
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
         childAspectRatio: 0.78,
         children: [
-          for (final w in wallCatalog)
+          for (final w in list)
             Builder(builder: (context) {
               final owned = c.ownsWall(w);
               final hung = c.wallHungCount(w.id);
-              final selected = _wallSel == w.id;
+              final selected = _wallSel == w.id || _tryWall?.id == w.id;
               return GestureDetector(
                 key: Key('wallItem-${w.id}'),
                 onTap: () async {
-                  if (!owned) {
-                    if (!await _confirmWallBuy(w)) return;
-                    if (!await c.buyWall(w.id)) return;
-                    SfxPlayer.play(Sfx.buy);
-                    _snack(tr('{p0|을} 샀어요! 벽의 초록 칸을 눌러 걸어 보세요.', {'p0': w.name}));
-                  }
+                  if (!owned) return _tryWall?.id == w.id ? setState(_endTry) : _startTryWall(w);
+                  setState(() {
+                    _endTry();
+                    _selected = null;
+                  });
                   if (w.motto) {
                     setState(() => _wallSel = w.id);
-                    if (await c.setMottoFrame(w.id)) {
+                    if (await _edit(() => c.setMottoFrame(w.id))) {
                       SfxPlayer.play(Sfx.tap);
                       _snack(tr('다짐 액자를 {p0|로} 바꿨어요.', {'p0': w.name}));
                     }
                     return;
                   }
-                  setState(() => _wallSel = selected && owned ? null : w.id);
+                  setState(() => _wallSel = selected ? null : w.id);
+                  // 다른 방에 걸려 있으면 그 방 벽을 보여 준다.
+                  if (_wallSel == w.id && hung > 0 && hung >= c.wallCount(w.id)) {
+                    final rooms = {for (final e in c.state.wall.entries) if (e.value == w.id) houseWallSlotById(e.key)?.room};
+                    if (rooms.whereType<int>().firstOrNull case final r? when !rooms.contains(_themeRoom)) _showRoom(r);
+                  }
                   if (_wallSel == w.id && c.wallHungCount(w.id) < c.wallCount(w.id) && !_anyWallFits(w.id)) {
                     _snack(tr('벽에 빈 칸이 모자라요. 걸린 장식을 끌어서 옮기거나 떼 보세요.'));
                   }
@@ -1197,23 +1401,20 @@ class _DecorateScreenState extends State<DecorateScreen> {
                   padding: const EdgeInsets.all(6),
                   child: Column(children: [
                     Expanded(child: Center(child: PixelImage(w.asset, size: 76))),
-                    Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                    _cardName(w.name),
                     const SizedBox(height: 2),
                     if (owned)
                       Text(tr('{p0}개 · 벽에 {p1}', {'p0': c.wallCount(w.id), 'p1': hung}),
                           style: TextStyle(fontSize: 12, color: hung > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
                     else
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                        const SizedBox(width: 3),
-                        Text('${commas(w.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      ]),
+                      _price(w.price),
                   ]),
                 ),
               );
             }),
         ],
       );
+  }
 
 
 
@@ -1263,6 +1464,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         final k = c.spareFurnitureKey(f.id) ?? f.id;
         setState(() => _selected = k);
         await _autoPlace(k);
+        if (c.placementOf(k) case final p?) _showPlaced(p);
       },
       child: Stack(children: [
         Positioned.fill(
@@ -1275,7 +1477,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             padding: const EdgeInsets.all(6),
             child: Column(children: [
               Expanded(child: Center(child: PixelImage(houseShopAsset(f.id), size: 76))),
-              Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+              _cardName(f.name),
               const SizedBox(height: 2),
               if (owned)
                 Text(
@@ -1284,11 +1486,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         : (placedN > 0 ? tr('집에 있음') : tr('가지고 있음')),
                     style: TextStyle(fontSize: 12, color: placedN > 0 ? const Color(0xFF3E8E4A) : Colors.black54))
               else
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none),
-                  const SizedBox(width: 3),
-                  Text('${commas(f.price)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                ]),
+                _price(f.price),
             ]),
           ),
         ),
@@ -1354,7 +1552,9 @@ class _GroupTab extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOut,
         height: selected ? 58 : 50,
-        decoration: BoxDecoration(
+        // 테두리는 한 번에 바꾼다(아래 선만 없는 둥근 테두리는 서서히 바뀌는 동안 그릴 수 없어 오류가 났음, 12-29).
+        child: DecoratedBox(
+          decoration: BoxDecoration(
           color: selected ? const Color(0xFFFFFAF2) : const Color(0xFFF1E1BD),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
           border: Border(top: side, left: side, right: side, bottom: selected ? BorderSide.none : side),
@@ -1376,6 +1576,7 @@ class _GroupTab extends StatelessWidget {
             ),
           ),
         ]),
+        ),
       ),
     );
   }
@@ -1383,7 +1584,7 @@ class _GroupTab extends StatelessWidget {
 
 /// 묶음 안의 작은 탭: 테두리 없이 글자만, 고른 것은 노란 바탕.
 class _SubTab extends StatelessWidget {
-  const _SubTab({required this.label, required this.selected, required this.onTap});
+  const _SubTab({super.key, required this.label, required this.selected, required this.onTap});
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -1409,6 +1610,33 @@ class _SubTab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// '가진 것만' 켜고 끄기.
+class _OwnedToggle extends StatelessWidget {
+  const _OwnedToggle({required this.on, required this.onTap});
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        key: const Key('ownedOnly'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(7, 5, 10, 5),
+          decoration: BoxDecoration(
+            color: on ? const Color(0xFFFFF1B8) : const Color(0xFFFFFBF2),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: on ? inkColor : const Color(0xFFD9CBB2), width: 1.5),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, size: 16, color: on ? inkColor : const Color(0xFF9A8A78)),
+            const SizedBox(width: 3),
+            Text(tr('가진 것만'), style: TextStyle(fontSize: 12, color: on ? inkColor : const Color(0xFF7A6A5A), fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+          ]),
+        ),
+      );
 }
 
 (int, int) _themeFocus(HouseRoom r) => (r.x + r.w ~/ 2, r.y + r.h ~/ 2 - 1);

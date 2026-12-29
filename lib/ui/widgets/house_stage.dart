@@ -156,13 +156,21 @@ class HouseStage extends StatefulWidget {
     this.onItemDrag,
     this.onWallMove,
     this.onWallItemTap,
+    this.onPickRoom,
+    this.wallTrySlot,
   });
 
   /// 벽 장식을 끌어서 다른 칸으로 옮겼을 때(자리 id → 자리 id).
   final void Function(String from, String to)? onWallMove;
 
-  /// 꾸미기 중 걸린 벽 장식(다짐 액자 빼고)을 눌렀을 때: 그 장식 id.
-  final void Function(String itemId)? onWallItemTap;
+  /// 꾸미기 중 걸린 벽 장식을 눌렀을 때: 그 장식 id와 걸린 자리.
+  final void Function(String itemId, String slot)? onWallItemTap;
+
+  /// 꾸미기 전체 보기에서 지은 방을 눌렀을 때(없으면 방 누르기를 쓰지 않는다).
+  final void Function(int roomId)? onPickRoom;
+
+  /// 사기 전에 걸어 보는 장식의 자리(여기엔 떼기 표시를 그리지 않는다).
+  final String? wallTrySlot;
 
   /// 꾸미기: 이 칸을 눌러 끌기 시작하면 가구를 끈다(true를 돌려주면 화면 대신 가구가 움직인다).
   final bool Function(int tx, int ty)? onItemDragStart;
@@ -330,6 +338,12 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     return (c.dx ~/ houseTile, c.dy ~/ houseTile);
   }
   Offset? _editCenter;
+
+  /// 꾸미기: 이 칸이 가운데 오게 가까이 본다.
+  void lookAt((int, int) tile) => setState(() {
+        overview = false;
+        _editCenter = tileFeet(tile);
+      });
 
   final List<_BuddyState> _buddies = [];
 
@@ -608,13 +622,15 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final id = widget.wallPickId;
     final garland = houseGarlandItems.contains(id);
     final width = id == null ? houseWallArt : houseWallWidth(id);
-    final out = <HouseWallSlot>[];
+    // 이미 걸린 것의 자리를 먼저 넣고, 빈 자리 표시는 그것들과 겹치지 않는 칸만.
+    final out = [for (final slot in _slots) if (widget.rooms.contains(slot.room) && widget.wall[slot.id] == id) slot];
     for (final slot in _slots) {
       if (!widget.rooms.contains(slot.room) || slot.id == mottoSlotId || slot.garland != garland) continue;
-      if (!_wallSlotFits(slot.id)) continue;
-      if (!garland && out.isNotEmpty && out.last.room == slot.room && slot.cx - out.last.cx < width + 4) continue;
+      if (widget.wall.containsKey(slot.id) || !_wallSlotFits(slot.id)) continue;
+      if (garland ? out.any((o) => o.id == slot.id) : out.any((o) => o.room == slot.room && (slot.cx - o.cx).abs() < width + 4)) continue;
       out.add(slot);
     }
+    out.removeWhere((s) => s.id == widget.wallTrySlot);
     return out;
   }
 
@@ -843,15 +859,15 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
 
   final _petHitKey = GlobalKey(debugLabel: 'petHit');
 
-  /// 세상 좌표 w에 걸린 벽 장식 id(다짐 액자 포함).
-  String? _wallItemAt(Offset w) {
+  /// 세상 좌표 w에 걸린 벽 장식(id, 자리). 다짐 액자 포함.
+  (String, String)? _wallItemAt(Offset w) {
     for (final e in widget.wall.entries) {
       final s = _slotById(e.key);
       final item = wallItemById(e.value);
       if (s == null || item == null || !widget.rooms.contains(s.room)) continue;
       final hw = (s.garland ? s.span : houseWallWidth(e.value)) / 2;
       final hgt = s.garland ? houseGarlandH + 4 : (item.id == houseWindowId ? houseWindowSize.height + 4 : houseMottoSize.height);
-      if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + hgt).contains(w)) return e.value;
+      if (Rect.fromLTRB(s.cx - hw, s.top - 4, s.cx + hw, s.top + hgt).contains(w)) return (e.value, e.key);
     }
     return null;
   }
@@ -1342,6 +1358,8 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     }
     if (id == 'sky_island') img = Transform.translate(offset: Offset(0, 2.0 * math.sin(t * 0.18)), child: img);
     if (!houseFxItems.contains(id)) return img;
+    // 책상 위 등불은 앞모습 자리만 안다(옆·뒤는 그대로).
+    if (id.startsWith('desk_') && p.artId != id) return img;
     return SizedBox(
       width: ow,
       height: oh,
@@ -1684,7 +1702,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => widget.onWallSlotTap?.call(slot.id),
-                    child: CustomPaint(painter: _HookMark(fits: true, wide: slot.garland)),
+                    child: CustomPaint(painter: _HookMark(hung: widget.wall[slot.id] == widget.wallPickId, wide: slot.garland)),
                   ),
                 ),
           // 벽 장식을 끄는 중: 놓일 자리에 미리 보기(걸 수 있으면 초록, 없으면 빨강 테두리).
@@ -1739,10 +1757,16 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               : (d) {
                   final w = _toWorld(d.localPosition);
                   // 벽에 걸린 장식을 누르면 그 장식을 고른다(12-22 사용자: 기본 창문을 눌러도 반응이 없음).
-                  if (widget.onWallItemTap != null && !widget.wallPick) {
+                  if (widget.edit && overview && widget.onPickRoom != null) {
+                    for (final r in houseRooms) {
+                      if (widget.rooms.contains(r.id) && r.rect.contains(w)) return widget.onPickRoom!(r.id);
+                    }
+                    return;
+                  }
+                  if (widget.onWallItemTap != null) {
                     final hit = _wallItemAt(w);
                     if (hit != null) {
-                      widget.onWallItemTap!(hit);
+                      widget.onWallItemTap!(hit.$1, hit.$2);
                       return;
                     }
                   }
@@ -1863,6 +1887,20 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
             child: ClipRect(
             child: Stack(clipBehavior: Clip.hardEdge, children: [
               Positioned.fill(child: Container(color: const Color(0xFF2A1E1C))),
+              // 집 그림 밖(전체 보기 양옆 등)도 풀밭이 이어지게(12-29: 검은 띠가 보였음).
+              if (!_roomMode)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: const AssetImage('assets/house/grass.png'),
+                        repeat: ImageRepeat.repeat,
+                        scale: 32 / houseTile / z,
+                        filterQuality: FilterQuality.none,
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: 0,
                 top: 0,
@@ -2358,7 +2396,7 @@ class _RoomMask extends CustomPainter {
 const houseSwayItems = {'plant', 'monstera', 'palm', 'sunflower', 'tomato', 'flower_shelf', 'mushrooms'};
 
 /// 따로 그리는 움직임이 있는 가구.
-const houseFxItems = {'cauldron', 'record', 'lamp', 'treasure', 'mushrooms', 'sky_island', 'aquarium', 'fireplace', 'grandfather_clock', 'piano', 'lava_lamp', 'moon_lamp', 'shower', 'fountain', 'bread_oven', 'carousel_box'};
+const houseFxItems = {'cauldron', 'record', 'lamp', 'treasure', 'mushrooms', 'sky_island', 'aquarium', 'fireplace', 'grandfather_clock', 'piano', 'lava_lamp', 'moon_lamp', 'shower', 'fountain', 'bread_oven', 'carousel_box', 'arc_lamp', 'red_lantern', 'planet_lamp', 'jelly_lamp', 'igloo_lamp', 'xmas_tree', 'pond_basin', 'koi_bowl', 'desk_wood', 'desk_pink', 'desk_log', 'desk_wizard'};
 
 /// 바닥을 축으로 앞뒤로 흔들리는 가구(흔들의자·해먹·풍선).
 const houseRockItems = {'rocking_chair': 0.05, 'hammock': 0.035, 'balloons': 0.06};
@@ -2426,6 +2464,64 @@ class _FurnitureFx extends CustomPainter {
           _glow(c, const Offset(20, 16), 64, const Color(0x88FFD36A));
           _glow(c, const Offset(20, 112), 40, const Color(0x55FFC850)); // 바닥에 떨어진 불빛
         }
+      case 'arc_lamp':
+        if (night) {
+          _glow(c, const Offset(32, 40), 66, const Color(0x88FFD08A));
+          _glow(c, const Offset(32, 108), 38, const Color(0x44FFC070));
+        }
+      case 'red_lantern':
+        if (night) _glow(c, const Offset(16, 32), 46 + 2 * math.sin(t * 0.21), const Color(0x99FF6A3A));
+      case 'planet_lamp':
+        if (night) _glow(c, const Offset(24, 15), 38 + 2 * math.sin(t * 0.13), const Color(0x88C79BFF));
+      case 'jelly_lamp':
+        // 해파리가 천천히 빛났다 옅어졌다.
+        if (night) _glow(c, const Offset(21, 16), 40, Color.fromRGBO(255, 130, 170, 0.45 + 0.12 * math.sin(t * 0.12)));
+      case 'igloo_lamp':
+        if (night) {
+          _glow(c, const Offset(20, 18), 34, const Color(0x55FFB84A));
+          _glow(c, const Offset(20, 28), 16 + math.sin(t * 0.5), const Color(0x99FFE08A));
+        }
+      case 'xmas_tree':
+        // 꼬마전구가 차례로 반짝이고, 밤엔 별과 나무가 은은히 빛난다.
+        if (night) {
+          _glow(c, const Offset(35, 5), 22, const Color(0x88FFE28A));
+          _glow(c, const Offset(35, 42), 46, const Color(0x33FFD070));
+        }
+        const bulbs = [(29, 23), (42, 24), (21, 37), (28, 42), (39, 47), (47, 45), (16, 55), (34, 62), (46, 58), (53, 50)];
+        for (var i = 0; i < bulbs.length; i++) {
+          if ((t ~/ 5 + i) % 3 != 0) continue;
+          final (x, y) = bulbs[i];
+          final p = Paint()..color = const Color(0xFFFFFBD8);
+          c.drawRect(Rect.fromLTWH(x - 1.0, y.toDouble(), 3, 1), p);
+          c.drawRect(Rect.fromLTWH(x.toDouble(), y - 1.0, 1, 3), p);
+        }
+      case 'pond_basin' || 'koi_bowl':
+        // 물결이 한 군데씩 동그랗게 번진다.
+        final pond = id == 'pond_basin';
+        final spots = pond ? const [(47, 24), (24, 26), (52, 40), (36, 41)] : const [(17, 13), (30, 22), (38, 15)];
+        const period = 34;
+        final (sx0, sy0) = spots[(t ~/ period) % spots.length];
+        final l = (t % period) / period;
+        final rw = (pond ? 4 : 2) + l * (pond ? 9 : 6);
+        c.drawOval(
+            Rect.fromCenter(center: Offset(sx0.toDouble(), sy0.toDouble()), width: rw * 2, height: rw),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1
+              ..color = Color.fromRGBO(220, 250, 255, 0.7 * (1 - l)));
+      case 'desk_wood':
+        if (night) {
+          _glow(c, const Offset(24, 13), 30, const Color(0x88FFD890));
+          _glow(c, const Offset(30, 24), 26, const Color(0x44FFD080));
+        }
+      case 'desk_pink':
+        if (night) _glow(c, const Offset(21, 8), 30, const Color(0x77FFD8B0));
+      case 'desk_log':
+        // 촛불이 살랑인다.
+        _glow(c, const Offset(21, 3), (night ? 28 : 9) + math.sin(t * 0.8), Color.fromRGBO(255, 190, 90, night ? 0.5 : 0.3));
+        _dot(c, 21 + (math.sin(t * 0.7) > 0.3 ? 1.0 : 0.0), 1, 1, const Color(0xFFFFF3B0));
+      case 'desk_wizard':
+        _glow(c, const Offset(28, 6), (night ? 26 : 13) + 2 * math.sin(t * 0.2), Color.fromRGBO(130, 170, 255, night ? 0.55 : 0.28));
       case 'fireplace':
         // 난로 창 안 불길이 일렁이고, 밤엔 둘레가 따뜻하게 밝다.
         _glow(c, const Offset(30, 56), (night ? 30 : 18) + 3 * math.sin(t * 0.7), Color.fromRGBO(255, 150, 60, night ? 0.5 : 0.28));
@@ -2662,26 +2758,30 @@ class _Garland extends StatelessWidget {
   }
 }
 
-/// 벽 고리 표시: 둥근 네모 테두리와 가운데 작은 못. 걸 수 있으면 초록으로 칠하고 '+'.
+/// 벽 자리 표시: 빈 자리는 초록 바탕에 '+'(누르면 건다), 이미 걸린 것은 오른쪽 위 작은 '×'(누르면 뗀다).
 class _HookMark extends CustomPainter {
-  const _HookMark({required this.fits, required this.wide});
-  final bool fits, wide;
+  const _HookMark({required this.hung, required this.wide});
+  final bool hung, wide;
 
   @override
   void paint(Canvas c, Size s) {
     final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(wide ? s.height / 2 : 10));
-    if (fits) {
-      c.drawRRect(r, Paint()..color = const Color(0x557BC47F));
-      _dashed(c, r, const Color(0xFFFFFFFF), 2);
-      final m = Offset(s.width / 2, s.height / 2);
-      final p = Paint()..color = const Color(0xFFFFFFFF)..strokeWidth = 3..strokeCap = StrokeCap.round;
-      final k = wide ? 5.0 : 7.0;
-      c.drawLine(m - Offset(k, 0), m + Offset(k, 0), p);
-      c.drawLine(m - Offset(0, k), m + Offset(0, k), p);
-    } else {
-      // 못만 옅게(자리가 있다는 것만 알 수 있게).
-      c.drawCircle(Offset(s.width / 2, 6), 2.5, Paint()..color = const Color(0x66FFFFFF));
+    if (hung) {
+      final m = Offset(s.width - 5, 5);
+      c.drawCircle(m, 8, Paint()..color = const Color(0xFF2A1E1C));
+      c.drawCircle(m, 6.5, Paint()..color = const Color(0xFFFFFDF5));
+      final p = Paint()..color = const Color(0xFFC8443A)..strokeWidth = 2..strokeCap = StrokeCap.round;
+      c.drawLine(m - const Offset(2.6, 2.6), m + const Offset(2.6, 2.6), p);
+      c.drawLine(m - const Offset(2.6, -2.6), m + const Offset(2.6, -2.6), p);
+      return;
     }
+    c.drawRRect(r, Paint()..color = const Color(0x557BC47F));
+    _dashed(c, r, const Color(0xFFFFFFFF), 2);
+    final m = Offset(s.width / 2, s.height / 2);
+    final p = Paint()..color = const Color(0xFFFFFFFF)..strokeWidth = 3..strokeCap = StrokeCap.round;
+    final k = wide ? 5.0 : 7.0;
+    c.drawLine(m - Offset(k, 0), m + Offset(k, 0), p);
+    c.drawLine(m - Offset(0, k), m + Offset(0, k), p);
   }
 
   void _dashed(Canvas c, RRect r, Color col, double w) {
@@ -2695,5 +2795,5 @@ class _HookMark extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HookMark o) => o.fits != fits || o.wide != wide;
+  bool shouldRepaint(_HookMark o) => o.hung != hung || o.wide != wide;
 }

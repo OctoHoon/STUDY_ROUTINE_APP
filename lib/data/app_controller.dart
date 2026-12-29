@@ -19,6 +19,7 @@ import '../domain/snacks.dart';
 import '../domain/rules.dart';
 import '../domain/species.dart';
 import '../domain/wall.dart';
+import 'house_layout.dart';
 import 'app_state.dart';
 import 'storage.dart';
 
@@ -1488,8 +1489,41 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  Future<void> takeDownWall(String id) async {
-    state.wall.removeWhere((_, v) => v == id);
+  /// 벽 장식을 뗀다. [slot]을 주면 그 자리 하나만, 없으면 걸린 것 모두.
+  Future<void> takeDownWall(String id, {String? slot}) async {
+    state.wall.removeWhere((k, v) => v == id && (slot == null || k == slot));
+    await _commit();
+  }
+
+  /// [slot]에 걸린 다른 장식을 떼고 [id]를 건다(뗀 것은 가진 채로 남는다). 그래도 안 맞으면 그대로 두고 false.
+  Future<bool> replaceWall(String id, String slot) async {
+    final other = state.wall[slot];
+    if (other == null || other == id || (wallItemById(other)?.motto ?? true)) return false;
+    final rest = Map.of(state.wall)..remove(slot);
+    if (!houseCanHang(rest, state.rooms, id, slot)) return false;
+    state.wall.remove(slot);
+    await hangWall(id, slot);
+    return true;
+  }
+
+  /// 지금 집 모습(되돌리기용).
+  HouseLayout houseLayout() =>
+      HouseLayout(house: state.house, wall: state.wall, papers: state.roomThemes, floors: state.roomFloors);
+
+  /// 집 모습을 [l]로 되돌린다. 산 물건·씨앗은 그대로고, 그사이 없어진 물건이나 안 지은 방 것은 건너뛴다.
+  Future<void> restoreHouseLayout(HouseLayout l) async {
+    state.house
+      ..clear()
+      ..addAll([for (final p in l.house) if (owns(p.key)) p.copyWith()]);
+    state.wall
+      ..clear()
+      ..addAll({for (final e in l.wall.entries) if (wallCount(e.value) > 0 && roomOpen(houseWallSlotById(e.key)?.room ?? -1)) e.key: e.value});
+    state.roomThemes
+      ..clear()
+      ..addAll(l.papers);
+    state.roomFloors
+      ..clear()
+      ..addAll(l.floors);
     await _commit();
   }
 

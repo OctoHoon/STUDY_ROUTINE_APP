@@ -1239,5 +1239,16 @@
 "이대로 쭉 가 보자!": "Let's keep it going!",
 "{p0}시간째 기록 중이에요. 계속하고 있다면 알려 주세요.": "You've been recording for {p0} hours. Let me know if you're still going.",
 "{p0|이} 꽃을 피웠어요!": "{p0} bloomed!",
-"{p0|이} 단숨에 {p1}단계까지 자랐어요!": "{p0} grew all the way to stage {p1}!"
+"{p0|이} 단숨에 {p1}단계까지 자랐어요!": "{p0} grew all the way to stage {p1}!",
+"끌어서 옮겨 봐요": "Drag to move it",
+"미리 걸어 봤어요": "Just a preview",
+"초록 칸을 누르면 옮겨 걸려요": "Tap a green spot to move it",
+"{p0|을} 벽에 걸었어요!": "{p0} is on the wall!",
+"발라져 있음": "In use",
+"{p0|을} 떼고 바꿔 걸었어요.": "Swapped out {p0}.",
+"방을 모두 지었어요": "Every room is built",
+"누르면 방에 발라 볼 수 있어요": "Tap one to preview it",
+"누르면 벽에 걸어 볼 수 있어요": "Tap one to preview it",
+"이 칸엔 아직 가진 게 없어요": "You don't own anything here yet",
+"가진 것만": "Owned"
 }

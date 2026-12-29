@@ -1,6 +1,7 @@
 import 'data/analytics.dart';
-import 'l10n/tr.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'data/app_controller.dart';
@@ -28,10 +29,10 @@ Future<void> main() async {
   if (l != null) await controller.setLang(l == 'auto' ? null : l);
   FriendSync(controller, friendService);
   await MusicPlayer.setUp();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Gowun Dodum (font)'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   runApp(HaruApp(controller: controller));
-  final st = controller.state;
-  if (st.onboarded) {
-    // 매번 다시 걸어 둔다(시간대 변경·재설치 대비). 실패해도 앱은 그대로.
-    Reminder.apply(on: st.reminderOn, minutes: st.reminderMinutes, petName: st.petName ?? tr('펫'));
-  }
+  // 알림은 상태를 보고 스스로 다시 건다. 실패해도 앱은 그대로.
+  Reminder.attach(controller);
 }

@@ -272,6 +272,7 @@ class _MainShellState extends State<MainShell> {
           child: TutorialOverlay(
             steps: tutorialSteps(c.state.petName ?? ''),
             speaker: (c.state.petName ?? '').trim().isEmpty ? tr('새싹이') : c.state.petName!.trim(),
+            speakerAsset: c.state.species == null ? null : petStageAsset(c.state.species!, c.stage),
             delay: c.state.entered ? Duration.zero : const Duration(milliseconds: 4200),
             navCount: c.state.testMode ? 4 : 3,
             onDone: () => c.setTutorialDone(true),

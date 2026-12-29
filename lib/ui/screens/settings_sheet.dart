@@ -4,26 +4,37 @@ import '../keep_words.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/app_controller.dart';
 import '../reminder.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
 
-/// 설정: 효과음, 저녁 마감 알림, 기록 내보내기, 백업 안내.
+/// 앱 판 번호. pubspec.yaml 의 version 과 같아야 한다(시험 test/settings_test.dart 가 견준다).
+const appVersion = '1.0.0';
+
+/// 자동으로 백업되는 곳은 기기마다 다르다.
+String autoBackupNote({bool web = kIsWeb, TargetPlatform? platform}) => web
+    ? tr('지금은 이 브라우저에만 저장돼요. 방문 기록을 지우면 사라지니 백업 파일을 만들어 두세요.')
+    : (platform ?? defaultTargetPlatform) == TargetPlatform.iOS
+        ? tr('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.')
+        : tr('휴대폰의 Google 백업이 켜져 있으면 앱 기록도 함께 백업돼요.');
+
+/// 설정: 소리, 알림, 언어·생일, 기록 백업, 앱 정보.
 Future<void> showSettingsSheet(BuildContext context, AppController c) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    useSafeArea: true,
     builder: (ctx) => ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, Reminder.allowed, Reminder.recordingOn]),
       builder: (ctx, _) {
         final st = c.state;
         final at = TimeOfDay(hour: st.reminderMinutes ~/ 60, minute: st.reminderMinutes % 60);
-        final atText = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-        Future<void> reapply() => Reminder.apply(
-            on: c.state.reminderOn, minutes: c.state.reminderMinutes, petName: c.state.petName ?? tr('펫'));
+        final atText = fmtClock(st.reminderMinutes ~/ 60, st.reminderMinutes % 60);
         // 작은 폰·큰 글씨에서도 넘치지 않게 스크롤된다.
         return SafeArea(
           child: SingleChildScrollView(
@@ -53,16 +64,29 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 value: st.focusMusicOn,
                 onChanged: st.musicOn ? (v) => c.setMusic(focus: v) : null,
               ),
+              const Divider(),
+              // 앱에서는 켰는데 휴대폰 설정에서 막혀 있으면 울리지 않는다. 바로 고치러 갈 수 있게.
+              if (Reminder.allowed.value == false && (st.reminderOn || Reminder.recordingOn.value))
+                ListTile(
+                  key: const Key('noticeBlocked'),
+                  leading: const Icon(Icons.notifications_off_outlined, color: Color(0xFFB4442F)),
+                  title: Text(keepWords(tr('휴대폰에서 알림이 꺼져 있어요'))),
+                  subtitle: Text(keepWords(tr('누르면 휴대폰 설정에서 켤 수 있어요'))),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    if (!await Reminder.requestPermission()) await Reminder.openPhoneSettings();
+                  },
+                ),
               SwitchListTile(
                 key: const Key('setReminder'),
                 title: Text(tr('저녁 마감 알림')),
                 subtitle: Text(keepWords(Reminder.supported
-                    ? tr('매일 {p0}에 한 번 알려 줘요', {'p0': atText})
+                    ? tr('매일 {p0}에 알려 줘요. 이미 마감했거나 쉬는 날은 건너뛰어요', {'p0': atText})
                     : tr('휴대폰 앱에서 동작해요 (웹 시험판은 알림 없음)'))),
                 value: st.reminderOn,
                 onChanged: (v) async {
                   await c.setReminder(on: v);
-                  await reapply();
+                  if (v) await Reminder.requestPermission();
                 },
               ),
               ListTile(
@@ -75,9 +99,19 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                   final t = await showTimePicker(context: ctx, initialTime: at);
                   if (t == null) return;
                   await c.setReminder(minutes: t.hour * 60 + t.minute);
-                  await reapply();
                 },
               ),
+              if (Reminder.supported)
+                SwitchListTile(
+                  key: const Key('setRecNotice'),
+                  title: Text(tr('기록 중 알림')),
+                  subtitle: Text(keepWords(tr('목표를 채웠을 때와 3시간이 넘었을 때 알려 줘요'))),
+                  value: Reminder.recordingOn.value,
+                  onChanged: (v) async {
+                    await Reminder.setRecording(v);
+                    if (v) await Reminder.requestPermission();
+                  },
+                ),
               const Divider(),
               ListTile(
                 key: const Key('setLang'),
@@ -100,7 +134,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                 title: Text(tr('내 생일')),
                 subtitle: Text(keepWords(c.state.birthday == null
                     ? tr('알려 주면 그날 펫이 축하해 줘요 (기기에만 저장)')
-                    : tr('{p0}월 {p1}일', {'p0': int.parse(c.state.birthday!.substring(0, 2)), 'p1': int.parse(c.state.birthday!.substring(3))}))),
+                    : DateFormat.MMMMd(appLang.name).format(DateTime(2024, int.parse(c.state.birthday!.substring(0, 2)), int.parse(c.state.birthday!.substring(3)))))),
                 onTap: () => _pickBirthday(ctx, c),
               ),
               ListTile(
@@ -112,6 +146,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                   await c.setTutorialDone(false);
                 },
               ),
+              const Divider(),
               ListTile(
                 key: const Key('exportCsv'),
                 leading: const Icon(Icons.ios_share),
@@ -168,7 +203,15 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
               ListTile(
                 leading: const Icon(Icons.cloud_outlined),
                 title: Text(tr('자동 백업')),
-                subtitle: Text(keepWords(tr('아이폰 iCloud 백업이 켜져 있으면 앱 기록도 함께 백업돼요.'))),
+                subtitle: Text(keepWords(autoBackupNote())),
+              ),
+              const Divider(),
+              ListTile(
+                key: const Key('aboutApp'),
+                leading: const Icon(Icons.info_outline),
+                title: Text(tr('앱 정보')),
+                subtitle: Text(tr('버전 {p0} · 오픈소스 라이선스', {'p0': appVersion})),
+                onTap: () => showLicensePage(context: ctx, applicationName: tr('하루새싹'), applicationVersion: appVersion),
               ),
             ]),
           ),
@@ -199,7 +242,7 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
     return;
   }
   if (!context.mounted) return;
-  String d(DateTime t) => '${t.year}.${t.month}.${t.day} ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  String d(DateTime t) => '${DateFormat.yMMMd(appLang.name).format(t)} ${fmtClock(t.hour, t.minute)}';
   final ok = await showDialog<bool>(
     context: context,
     builder: (dctx) => AlertDialog(
@@ -236,7 +279,7 @@ Future<void> _pickBirthday(BuildContext context, AppController c) async {
           DropdownButton<int>(
             key: const Key('birthMonth'),
             value: m,
-            items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(tr('{p0}월', {'p0': i})))],
+            items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(DateFormat.MMM(appLang.name).format(DateTime(2024, i))))],
             onChanged: (v) => set(() {
               m = v!;
               if (d > lastDay[m - 1]) d = lastDay[m - 1];
@@ -246,7 +289,7 @@ Future<void> _pickBirthday(BuildContext context, AppController c) async {
           DropdownButton<int>(
             key: const Key('birthDay'),
             value: d,
-            items: [for (var i = 1; i <= lastDay[m - 1]; i++) DropdownMenuItem(value: i, child: Text(tr('{p0}일', {'p0': i})))],
+            items: [for (var i = 1; i <= lastDay[m - 1]; i++) DropdownMenuItem(value: i, child: Text(DateFormat.d(appLang.name).format(DateTime(2024, 1, i))))],
             onChanged: (v) => set(() => d = v!),
           ),
         ]),

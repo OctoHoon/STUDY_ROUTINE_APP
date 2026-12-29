@@ -50,11 +50,14 @@ List<TutorialStep> tutorialSteps(String petName) => [
 /// 화면을 어둡게 덮고 한 곳만 비추며 새싹이가 차례로 설명한다.
 class TutorialOverlay extends StatefulWidget {
   TutorialOverlay(
-      {super.key, required this.steps, required this.onDone, this.navCount = 4, this.speaker = '새싹이', this.delay = Duration.zero});
+      {super.key, required this.steps, required this.onDone, this.navCount = 4, this.speaker = '새싹이', this.speakerAsset, this.delay = Duration.zero});
   final List<TutorialStep> steps;
 
   /// 말하는 펫 이름.
   final String speaker;
+
+  /// 말하는 펫 그림(없으면 새싹이). 나중에 다시 볼 땐 그때 키우는 펫이 말한다.
+  final String? speakerAsset;
 
   /// 펫이 집에 걸어 들어오는 장면을 먼저 보여 주고 안내를 띄운다.
   final Duration delay;
@@ -147,6 +150,7 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
               key: const Key('tutorialCard'),
               text: step.text,
               speaker: widget.speaker,
+              asset: widget.speakerAsset ?? petStageAsset(Species.sprout, 1),
               index: _i,
               count: widget.steps.length,
               last: last,
@@ -192,13 +196,14 @@ class _Card extends StatelessWidget {
     super.key,
     required this.text,
     required this.speaker,
+    required this.asset,
     required this.index,
     required this.count,
     required this.last,
     required this.onNext,
     this.onSkip,
   });
-  final String text, speaker;
+  final String text, speaker, asset;
   final int index, count;
   final bool last;
   final VoidCallback onNext;
@@ -216,7 +221,7 @@ class _Card extends StatelessWidget {
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          PixelImage(petStageAsset(Species.sprout, 1), size: 64),
+          PixelImage(asset, size: 64),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

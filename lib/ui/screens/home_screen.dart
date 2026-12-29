@@ -171,7 +171,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           sub,
                           // 점 그림 대신 단계 숫자로 읽어 준다.
                           semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
-                          maxLines: 1,
+                          // 글자를 키우면 단계 점이 잘리지 않게 두 줄까지.
+                          maxLines: MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
                         ),
@@ -319,7 +320,8 @@ class _HomeScreenState extends State<HomeScreen> {
           key: TutorialKeys.tasks,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: LayoutBuilder(builder: (context, box) {
-            final w = (box.maxWidth - 8) / 2;
+            // 글자를 많이 키우면 이름이 한두 자만 남아서 한 줄에 하나씩 놓는다.
+            final w = MediaQuery.textScalerOf(context).scale(10) > 13 ? box.maxWidth : (box.maxWidth - 8) / 2;
             final rest = st.tasks.length - c.tasksToday.length;
             return Wrap(spacing: 8, runSpacing: 8, children: [
               for (final t in c.tasksToday)
@@ -588,13 +590,17 @@ class _TaskChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
-                  Text(
-                    complete ? tr('완료 · {p0}', {'p0': fmtHm(doneMinutes)}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF6F6152),
+                  // '완료 · 1시간 5분'이 잘리지 않게 넘치는 만큼만 줄인다.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      complete ? tr('완료 · {p0}', {'p0': fmtHm(doneMinutes)}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF6F6152),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 3),

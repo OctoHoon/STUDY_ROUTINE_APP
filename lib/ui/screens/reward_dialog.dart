@@ -44,13 +44,13 @@ Future<void> showRewardDialog(
   await showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(tr('수고했어요!')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         PetMotion(species: species, stage: r.stageAfter, size: 120),
         const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
           CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: tr('받은 씨앗')),
-          const SizedBox(width: 8),
           if (!c.grownUp) CurrencyChip(icon: sunIcon, value: r.reward.sunshine, label: tr('받은 햇살')),
         ]),
         const SizedBox(height: 12),

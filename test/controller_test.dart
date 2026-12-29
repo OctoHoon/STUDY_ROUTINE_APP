@@ -44,9 +44,9 @@ void main() {
   });
 
   test('알 상점 기간: 매일 목표를 채울 때 기준, 이름 바꾸기는 8자까지', () async {
-    // 기본 할 일 90분+20분 → 110분 + 목표 보너스(목표의 절반, 10~30) 30+10 + 완벽한 하루(합의 절반) 55 = 205.
-    expect(c.dailySunshineAtGoal, 205);
-    expect(c.daysToAdult(Species.rabbit), (7500 / 205).ceil());
+    // 기본 할 일 90분+20분 → 110분의 햇살 85(1시간 뒤로는 절반) + 목표 보너스 22의 85/110 = 17 + 완벽한 하루 55 + 출석 도장 60 = 217.
+    expect(c.dailySunshineAtGoal, 217);
+    expect(c.daysToAdult(Species.rabbit), (7500 / 217).ceil());
     expect(c.growTimeLabel(Species.rabbit), '약 5주');
     expect(c.growTimeLabel(Species.octopus), '약 2개월');
     await c.renamePet('아주아주아주긴이름이에요');
@@ -58,22 +58,25 @@ void main() {
     expect(c.state.petName, '토끼');
   });
 
-  test('오늘 할 일 목표를 모두 채우면 완벽한 하루 보너스를 한 번 준다', () async {
+  test('오늘 할 일 목표를 모두 채우면 완벽한 하루 보너스는 마감 때 한 번 준다', () async {
     final a = c.state.tasks[0], b = c.state.tasks[1]; // 90분, 20분
     await c.start(b.id);
     now = now.add(Duration(minutes: b.targetMinutes));
     final r1 = await c.stop();
-    expect(r1!.perfectDaySeeds, 0);
+    expect(r1, isNotNull);
+    expect(c.perfectReadyToday, isNull);
     await c.start(a.id);
     now = now.add(Duration(minutes: a.targetMinutes));
     final sun = c.state.sunshine;
-    final r2 = await c.stop();
-    expect(r2!.perfectDaySeeds, 100);
-    expect(c.state.sunshine - sun, a.targetMinutes + 30 + 55);
+    await c.stop();
+    expect(c.perfectReadyToday, (100, 55));
+    expect(c.state.sunshine - sun, 65 + 14); // 20분 뒤의 90분: 40 + 25
+    expect((await c.closeDay())!.perfectSeeds, 100);
+    expect(c.state.sunshine - sun, 65 + 14 + 55 + 60);
     await c.start(a.id);
     now = now.add(const Duration(minutes: 10));
-    final r3 = await c.stop();
-    expect(r3!.perfectDaySeeds, 0);
+    await c.stop();
+    expect(await c.closeDay(), isNull);
   });
 
   test('기록 → 보상, 하루 마감 때 한 줄 일기와 출석 도장', () async {
@@ -91,7 +94,7 @@ void main() {
     await c.start(task.id);
     now = now.add(const Duration(minutes: 60));
     final r2 = await c.stop();
-    expect(r2!.reward.goalBonusSeeds, 48);
+    expect(r2!.reward.goalBonusSeeds, 18);
 
     final seeds = c.state.seeds;
     final s = await c.closeDay(note: '  영어 끝!  ');
@@ -521,7 +524,7 @@ void main() {
     now = now.add(const Duration(minutes: 30));
     final r = await c.stop();
     expect(r!.longStep, 1);
-    expect(c.state.seeds - seeds, r.reward.seeds + r.attendanceSeeds + r.streakSeeds + r.welcomeBackSeeds + r.perfectDaySeeds + 200);
+    expect(c.state.seeds - seeds, r.reward.seeds + r.attendanceSeeds + r.streakSeeds + r.welcomeBackSeeds + 200);
     expect(c.takeGreeting(), contains('1/12'));
   });
 
@@ -605,10 +608,10 @@ void main() {
     expect(SessionRecord.fromJson(s.toJson()).restMinutes, 20);
   });
 
-  test('일찍 끝나면 다 했어요: 달성으로 치고, 보너스는 늘 주되 되돌려도 두 번 안 준다', () async {
+  test('일찍 끝나면 다 했어요: 달성으로 치고, 보너스도 똑같이, 되돌려도 두 번 안 준다', () async {
     final t = c.state.tasks.first;
     t.targetMinutes = 60;
-    // 10분만 하고 다 했어요 → 달성, 보너스도 준다(12-20 사용자 선택).
+    // 10분만 하고 다 했어요 → 달성, 보너스도 똑같이(12-24 사용자).
     await c.start(t.id);
     now = now.add(const Duration(minutes: 10));
     final seeds0 = c.state.seeds;
@@ -618,14 +621,14 @@ void main() {
     expect(c.taskDoneToday(t.id), isTrue);
     expect(c.state.active, isNull);
     expect(c.goalCreditedToday, greaterThanOrEqualTo(60));
-    expect(c.state.seeds - seeds0, r.stopped!.reward.seeds + r.bonusSeeds + r.perfectDaySeeds);
-    // 되돌리고 더 한 뒤 다시 눌러도 보너스는 또 안 준다.
+    expect(c.state.seeds - seeds0, r.stopped!.reward.seeds + r.bonusSeeds);
+    // 되돌리고 더 한 뒤 다시 누르면 늘어난 시간만큼만 더 준다.
     await c.undoDoneEarly(t.id);
     expect(c.taskDoneToday(t.id), isFalse);
     await c.start(t.id);
     now = now.add(const Duration(minutes: 25));
     final r2 = await c.markDoneEarly(t.id);
-    expect(r2!.bonusSeeds, 0);
+    expect(r.bonusSeeds + r2!.bonusSeeds, (35 * 0.2).round());
     expect(AppState.fromJsonString(c.state.toJsonString()).doneEarly, contains('${c.todayKey}|${t.id}'));
     // 다른 할 일도 누르면 보너스.
     final t2 = c.state.tasks[1];

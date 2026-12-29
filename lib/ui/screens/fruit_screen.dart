@@ -4,6 +4,7 @@ import '../keep_words.dart';
 
 import '../../data/app_controller.dart';
 import '../widgets/currency.dart';
+import '../widgets/fortune_fruit.dart';
 
 const _sub = Color(0xFF6F6152);
 
@@ -40,7 +41,7 @@ class FruitScreen extends StatelessWidget {
                   border: Border.all(color: const Color(0xFFE6D9BF), width: 2),
                 ),
                 child: Column(children: [
-                  const Text('🍑', style: TextStyle(fontSize: 36)),
+                  const FruitIcon(size: 48),
                   const SizedBox(height: 8),
                   Text(keepWords(tr('아직 모은 글귀가 없어요.\n오늘 하루를 마감하면 첫 열매가 열려요!')),
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.5, color: _sub)),
@@ -59,7 +60,7 @@ class FruitScreen extends StatelessWidget {
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      const Text('🍑', style: TextStyle(fontSize: 16)),
+                      const FruitIcon(size: 20),
                       const SizedBox(width: 6),
                       Text(d.replaceAll('-', '.'), style: const TextStyle(fontSize: 12, color: _sub)),
                     ]),

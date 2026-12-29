@@ -99,9 +99,14 @@ class DexScreen extends StatelessWidget {
   }
 }
 
+/// 도감에서 큰 그림을 누를 때마다 보여 주는 동작.
+const _dexAnims = ['cheer', 'hobby', 'eat', 'rest', 'walk_south'];
+
 /// 종 하나의 다섯 단계. 아직 못 본 단계는 실루엣.
 Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
   final st = c.dexStage(s);
+  // 크게 보는 단계와 동작 차례. 아래 단계 그림을 누르면 그 단계가, 큰 그림을 누르면 다른 동작이 나온다.
+  final look = ValueNotifier((st ?? 0, 0));
   return showModalBottomSheet(
     context: context,
     showDragHandle: true,
@@ -115,6 +120,17 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
           Text(keepWords(tr('키우기 {p0} · 다 자랄 때까지 {p1}', {'p0': s.difficultyLabel, 'p1': c.growTimeLabel(s)})),
               style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
           const SizedBox(height: 14),
+          if (st != null) ...[
+            ValueListenableBuilder(
+              valueListenable: look,
+              builder: (_, v, _) => GestureDetector(
+                key: const Key('dexLook'),
+                onTap: () => look.value = (v.$1, v.$2 + 1),
+                child: PetMotion(key: ValueKey(v), species: s, stage: v.$1, size: 130, anim: _dexAnims[v.$2 % _dexAnims.length]),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           // 9단계 친구는 다섯 칸씩 두 줄로 나눠 그림과 이름이 작아지지 않게 한다.
           for (var r = 0; r <= s.lastStage; r += 5)
             Padding(
@@ -126,7 +142,14 @@ Future<void> showDexDetail(BuildContext context, AppController c, Species s) {
                         ? const SizedBox()
                         : Column(key: Key('dexStage-${s.name}-$i'), children: [
                             st != null && i <= st
-                                ? PixelImage(petStageAsset(s, i), size: 60)
+                                ? GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      SfxPlayer.play(Sfx.poke);
+                                      look.value = (i, 0);
+                                    },
+                                    child: PixelImage(petStageAsset(s, i), size: 60),
+                                  )
                                 : petSilhouette(petStageAsset(s, i), 60),
                             const SizedBox(height: 4),
                             Text(st != null && i <= st ? keepWords(s.names[i]) : '?',

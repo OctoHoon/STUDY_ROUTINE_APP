@@ -219,8 +219,15 @@ Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future
     ),
   );
   if (ok != true) return;
+  final hadPet = c.state.onboarded;
   await c.restoreBackup(info);
-  messenger..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(tr('백업을 불러왔어요!'))));
+  messenger..hideCurrentSnackBar()..showSnackBar(SnackBar(
+    content: Text(tr('백업을 불러왔어요!')),
+    // 다른 파일을 잘못 고른 경우를 위해. 처음 쓰는 기기면 되돌릴 것이 없다.
+    action: hadPet ? SnackBarAction(label: tr('되돌리기'), onPressed: c.undoRestore) : null,
+    duration: const Duration(seconds: 8),
+    persist: false,
+  ));
 }
 
 Future<void> _pickBirthday(BuildContext context, AppController c) async {

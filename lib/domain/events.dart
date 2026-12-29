@@ -1,3 +1,4 @@
+import 'models.dart';
 import '../l10n/tr.dart';
 /// 특별한 날: 내 생일, 펫과 함께한 기념일(100일·1년…), 명절. 서버 없이 기기 날짜로 정한다.
 class DayEvent {
@@ -43,7 +44,7 @@ DayEvent? eventOn(DateTime day, {String? birthday, String? petSince, required St
   if (petSince != null) {
     final since = DateTime.tryParse(petSince);
     if (since != null) {
-      final days = DateTime(day.year, day.month, day.day).difference(DateTime(since.year, since.month, since.day)).inDays;
+      final days = daysBetween(since, day);
       final years = day.year - since.year;
       if (years >= 1 && md == petSince.substring(5)) {
         return DayEvent(

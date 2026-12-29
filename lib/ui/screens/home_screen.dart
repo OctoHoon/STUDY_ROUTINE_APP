@@ -588,15 +588,15 @@ class _TaskChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
-                  Text(
+                  // 영어 '1h 30m'처럼 길어도 잘리지 않게 글자를 줄인다.
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
                     complete ? tr('완료 · {p0}', {'p0': fmtHm(doneMinutes)}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF6F6152),
                     ),
-                  ),
+                  )),
                   const SizedBox(height: 3),
                   ExcludeSemantics(child: ClipRRect(
                     borderRadius: BorderRadius.circular(3),

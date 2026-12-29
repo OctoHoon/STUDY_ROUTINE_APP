@@ -250,6 +250,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800)); // 아래에서 올라오는 시트가 다 올라올 때까지
     await tester.enterText(find.byKey(const Key('taskTitle')), '기타 연습');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('saveTask')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -261,6 +262,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
     await tester.enterText(find.byKey(const Key('taskTitle')), '우쿨렐레 연습');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('saveTask')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

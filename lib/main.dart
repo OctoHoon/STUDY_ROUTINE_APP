@@ -7,6 +7,7 @@ import 'data/app_controller.dart';
 import 'data/friend_sync.dart';
 import 'data/storage.dart';
 import 'ui/app.dart';
+import 'ui/load_notice.dart';
 import 'ui/music.dart';
 import 'ui/reminder.dart';
 
@@ -15,10 +16,18 @@ Future<void> main() async {
   // 사용 기록·오류 수집: 기기에 최근 것을 남기고, 처리 못 한 오류를 모은다.
   Analytics.persist = true;
   Analytics.catchErrors();
-  await Analytics.load();
-  await initializeDateFormatting();
+  await _safely('analytics', Analytics.load);
+  await _safely('dates', initializeDateFormatting);
   final controller = AppController(storage: PrefsStorage(), deviceLang: () => WidgetsBinding.instance.platformDispatcher.locale.languageCode);
-  await controller.load();
+  try {
+    await controller.load();
+  } catch (e, st) {
+    // 저장소를 못 열었다. 빈 상태로 시작하면 멀쩡한 기록을 덮어쓰므로, 멈추고 다시 시도하게 한다.
+    Analytics.error(e, st, fatal: true, where: 'load');
+    controller.applyLang();
+    runApp(const LoadErrorApp(retry: main));
+    return;
+  }
   // 시험용 탭: 주소 뒤에 ?test=1 을 붙여 열면 켜지고 ?test=0 이면 꺼진다.
   final t = Uri.base.queryParameters['test'];
   if (t == '1') await controller.setTestMode(true);
@@ -27,11 +36,21 @@ Future<void> main() async {
   final l = Uri.base.queryParameters['lang'];
   if (l != null) await controller.setLang(l == 'auto' ? null : l);
   FriendSync(controller, friendService);
-  await MusicPlayer.setUp();
+  // 소리를 못 켜도 앱은 열려야 한다.
+  await _safely('music', MusicPlayer.setUp);
   runApp(HaruApp(controller: controller));
   final st = controller.state;
   if (st.onboarded) {
     // 매번 다시 걸어 둔다(시간대 변경·재설치 대비). 실패해도 앱은 그대로.
     Reminder.apply(on: st.reminderOn, minutes: st.reminderMinutes, petName: st.petName ?? tr('펫'));
+  }
+}
+
+/// 없어도 앱을 쓸 수 있는 준비. 실패하거나 5초 넘게 걸리면 적어 두고 넘어간다.
+Future<void> _safely(String where, Future<void> Function() f) async {
+  try {
+    await f().timeout(const Duration(seconds: 5));
+  } catch (e, st) {
+    Analytics.error(e, st, where: where);
   }
 }

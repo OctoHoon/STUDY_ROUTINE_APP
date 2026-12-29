@@ -4,8 +4,10 @@ import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/screens/settings_sheet.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  setUpAll(initializeDateFormatting);
   testWidgets('백업 불러오기: 요약을 보여 주고, 되돌리기를 누르면 바뀐다', (t) async {
     var now = DateTime(2026, 12, 7, 9);
     final a = AppController(storage: MemoryStorage(), clock: () => now);

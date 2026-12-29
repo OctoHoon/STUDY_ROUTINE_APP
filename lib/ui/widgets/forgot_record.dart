@@ -96,7 +96,7 @@ Future<void> showTodayRecords(BuildContext context, AppController c) {
 }
 
 String _hmLabel(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
-String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String _clock(DateTime t) => fmtClock(t.hour, t.minute);
 
 class _RecordRow extends StatelessWidget {
   const _RecordRow({super.key, required this.c, required this.s, this.onTap});
@@ -121,10 +121,10 @@ class _RecordRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Text(task?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
           Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-            Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+            Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
             // 중간에 쉰 시간은 기록에서 빠지니, 시간대와 분이 달라 보이는 까닭을 알려 준다.
             if (s.restMinutes > 0)
-              Text(tr('휴식 {p0}', {'p0': _hmLabel(s.restMinutes)}), key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF3E8E46))),
+              Text(tr('휴식 {p0}', {'p0': _hmLabel(s.restMinutes)}), key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF2F7A38))),
           ]),
           const SizedBox(width: 10),
           // 시간은 늘 한 줄로(폭을 고정하면 '2시간 30분'이 두 줄로 갈렸다). 모자라면 이름이 줄어든다.
@@ -133,7 +133,7 @@ class _RecordRow extends StatelessWidget {
             child: Text(_hmLabel(s.creditedMinutes),
                 maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: inkColor)),
           ),
-          if (onTap != null) const Icon(Icons.chevron_right, size: 20, color: Color(0xFF8A7A6A)),
+          if (onTap != null) const Icon(Icons.chevron_right, size: 20, color: Color(0xFF6F6152)),
         ]),
       ),
     );
@@ -194,7 +194,7 @@ class _ForgotSheetState extends State<_ForgotSheet> {
 
   static DateTime _roundDown(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % 5);
 
-  String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String _hm(DateTime t) => fmtClock(t.hour, t.minute);
 
   @override
   Widget build(BuildContext context) {

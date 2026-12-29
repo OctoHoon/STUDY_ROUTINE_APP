@@ -48,6 +48,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
         Row(children: [
           IconButton(
             key: const Key('prevMonth'),
+            tooltip: tr('지난달'),
             // 앱을 쓰기 전 달로는 가지 않는다.
             onPressed: dayKey(month).substring(0, 7).compareTo(firstMonth) > 0 ? () => setState(() => _monthOffset--) : null,
             icon: const Icon(Icons.chevron_left),
@@ -58,6 +59,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           ),
           IconButton(
             key: const Key('nextMonth'),
+            tooltip: tr('다음 달'),
             // 다음 달까지는 미리 휴가를 정할 수 있게 넘어간다.
             onPressed: _monthOffset < 1 ? () => setState(() => _monthOffset++) : null,
             icon: const Icon(Icons.chevron_right),
@@ -109,7 +111,15 @@ class _RecordsScreenState extends State<RecordsScreen> {
     return GestureDetector(
       key: Key('day-$k'),
       onTap: () => showDaySheet(context, c, d),
-      child: Container(
+      child: Semantics(
+        label: [
+          DateFormat.MMMMd(appLang.name).format(d),
+          if (stamped) tr('도장'),
+          if (vacation) tr('휴가'),
+          if (!future && c.creditedOn(k) > 0) fmtHm(c.creditedOn(k)),
+        ].join(', '),
+        excludeSemantics: true,
+        child: Container(
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: vacation ? const Color(0xFFE3EEFF) : const Color(0xFFFFFBF2),
@@ -157,7 +167,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(_short(c.creditedOn(k)),
                     key: Key('dayMinutes-$k'),
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF8A7A6A), fontWeight: FontWeight.bold)),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152), fontWeight: FontWeight.bold)),
               ),
             )
           else if (vacation)
@@ -170,6 +180,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           if (hasNote)
             const Positioned(right: 2, bottom: 1, child: Icon(Icons.edit_note, size: 13, color: Colors.black45)),
         ]),
+      ),
       ),
     );
   }
@@ -236,7 +247,7 @@ class _MonthTasks extends StatelessWidget {
                 ),
                 SizedBox(
                   width: 70,
-                  child: Text(fmtHm(e.value), textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
+                  child: Text(fmtHm(e.value), textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
                 ),
               ]),
             ),
@@ -289,7 +300,7 @@ class WeekSummaryCard extends StatelessWidget {
         : top != null
             ? tr('요즘 일주일은 {p0}{p1} 제일 많이 했네! {p2}', {'p0': top.label, 'p1': _eulReul(top.label), 'p2': !hasPrev ? tr('이대로 쭉 가 보자!') : diff >= 0 ? tr('그 전 일주일보다 더 해냈어.') : tr('천천히 가도 괜찮아.')})
             : '';
-    const sub = Color(0xFF8A7A6A);
+    const sub = Color(0xFF6F6152);
     return Container(
       key: const Key('weekSummary'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -314,7 +325,7 @@ class WeekSummaryCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 5),
               child: Text(
                 diff == 0 ? tr('그 전 7일과 같아요') : tr('그 전 7일보다 {p0}{p1}', {'p0': diff > 0 ? '+' : '-', 'p1': fmtHm(diff.abs())}),
-                style: TextStyle(fontSize: 13, color: diff >= 0 ? const Color(0xFF3E8E4A) : sub),
+                style: TextStyle(fontSize: 13, color: diff >= 0 ? const Color(0xFF2F7A38) : sub),
               ),
             ),
         ]),
@@ -350,7 +361,7 @@ class WeekSummaryCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(color: const Color(0xFFF6EEDD), borderRadius: BorderRadius.circular(10)),
           child: Column(children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
             const SizedBox(height: 2),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (dot != null)
@@ -398,7 +409,7 @@ class WeekSummaryCard extends StatelessWidget {
       ),
       const SizedBox(height: 4),
       Text(DateFormat('E', appLang.name).format(d),
-          style: TextStyle(fontSize: 12, color: isToday ? inkColor : const Color(0xFF8A7A6A), fontWeight: isToday ? FontWeight.bold : null)),
+          style: TextStyle(fontSize: 12, color: isToday ? inkColor : const Color(0xFF6F6152), fontWeight: isToday ? FontWeight.bold : null)),
       SizedBox(
         height: 12,
         child: stamped ? const Icon(Icons.circle, size: 7, color: _stampInk) : null,
@@ -455,7 +466,6 @@ class _DaySheetState extends State<_DaySheet> {
     final isToday = _key == c.todayKey;
     final species = c.state.species;
     final t = Theme.of(context).textTheme;
-    final hm = DateFormat('HH:mm');
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -513,7 +523,7 @@ class _DaySheetState extends State<_DaySheet> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(c.recordTask(s.taskId)?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge)),
-                Text('${hm.format(s.start)}–${hm.format(s.end)}', style: t.bodySmall),
+                Text('${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}', style: t.bodySmall),
                 const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 52),

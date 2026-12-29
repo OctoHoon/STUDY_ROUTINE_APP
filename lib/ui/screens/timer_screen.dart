@@ -156,7 +156,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   Text(task?.title ?? tr('기록 중'), style: const TextStyle(fontSize: 19, color: inkColor)),
                   Text(
                     forgotten ? cat.label : tr('{p0} · 오늘 전체 {p1}', {'p0': cat.label, 'p1': fmtHm(c.creditedToday + e.inMinutes)}),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A)),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
                   ),
                 ]),
               ),
@@ -188,14 +188,14 @@ class _TimerScreenState extends State<TimerScreen> {
                   tr('쉬는 중 {p0}:{p1} · 쉬는 시간은 기록에 안 들어가요', {'p0': c.breakElapsed.inMinutes, 'p1': (c.breakElapsed.inSeconds % 60).toString().padLeft(2, '0')}),
                   key: const Key('breakNote'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF3E8E46))),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF2F7A38))),
             )
           else if (e.inMinutes < Rules.minCreditedMinutes)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(tr('{p0}분이 지나면 끝낼 수 있어요. 그 전엔 취소만 돼요', {'p0': Rules.minCreditedMinutes}),
                   key: const Key('minNote'),
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -318,7 +318,7 @@ Future<void> showFocusSoundSheet(BuildContext context, AppController c) {
             key: Key('focusSound-${key ?? 'off'}'),
             leading: Icon(icon, color: inkColor),
             title: Text(label),
-            trailing: sel ? const Icon(Icons.check, color: Color(0xFF3E8E46)) : null,
+            trailing: sel ? const Icon(Icons.check, color: Color(0xFF2F7A38)) : null,
             onTap: () async {
               if (key == null) {
                 await c.setMusic(focus: false);

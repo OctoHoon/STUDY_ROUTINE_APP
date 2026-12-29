@@ -44,7 +44,7 @@ List<String> _balance(String l, {int max = 16}) {
   if (l.length <= max) return [l];
   final mid = l.length / 2;
   // 쉼표·마침표 뒤 띄어쓰기는 조금 멀어도 그곳에서 나눈다("물 주는 마음, / 다 느껴져").
-  double cost(int i) => (i - mid).abs() - (i > 0 && ',.!?…'.contains(l[i - 1]) ? l.length * 0.3 : 0);
+  double cost(int i) => (i - mid).abs() - (i > 0 && ',.!?…~'.contains(l[i - 1]) ? l.length * 0.3 : 0);
   var best = -1;
   for (var i = 0; i < l.length; i++) {
     if (l[i] == ' ' && (best < 0 || cost(i) < cost(best))) best = i;

@@ -99,7 +99,7 @@ class TestScreen extends StatelessWidget {
               context,
               eventOn(DateTime(2027, 1, 1), birthday: '01-01', petName: st.petName ?? sp.defaultPetName)!,
               300,
-              petStageAsset(sp, c.stage)),
+              sp, c.stage),
           child: Text(tr('생일 축하 보기')),
         ),
         OutlinedButton(

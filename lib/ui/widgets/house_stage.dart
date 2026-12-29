@@ -565,8 +565,17 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.showPet) warmPetFrames(context, widget.species, widget.stage);
+  }
+
+  @override
   void didUpdateWidget(HouseStage old) {
     super.didUpdateWidget(old);
+    if (widget.showPet && (old.species != widget.species || old.stage != widget.stage || !old.showPet)) {
+      warmPetFrames(context, widget.species, widget.stage);
+    }
     if (widget.focusTile != null && widget.focusTile != old.focusTile) _editCenter = tileFeet(widget.focusTile!);
     if (widget.greetLine != null && widget.greetLine != old.greetLine) _startGreet(widget.greetLine);
     if (widget.activity != null || widget.sleeping) _idlePlay = null;
@@ -713,9 +722,17 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   double _bubbleLeft(String text, double petX, double vw) =>
       (petX - 16).clamp(4.0, math.max(4.0, vw - _bubbleWidth(text) - 4));
 
+  /// 방 맨 끝 칸에 서면 몸이 옆벽에 걸치니 벽에서 조금 떨어뜨린다.
+  Offset _offWall((int, int) tile, Offset feet) {
+    final r = _map.roomAt(tile.$1, tile.$2);
+    if (r == null || r.outdoor) return feet;
+    final m = 24.0 * _ps.clamp(0.5, 1.4);
+    return Offset(feet.dx.clamp(r.rect.left + m, r.rect.right - m), feet.dy);
+  }
+
   _Spot _spotFor(TaskCategory? a, bool sleeping) {
     final idleTile = _wanderTile ?? _map.nearestWalkable(houseRoomById(startRoomId).middle);
-    final idle = _Spot(idleTile, tileFeet(idleTile), null, 'south');
+    final idle = _Spot(idleTile, _offWall(idleTile, tileFeet(idleTile)), null, 'south');
     if (a != null) {
       final p = _pickFor(a);
       final anim = switch (a) {
@@ -761,7 +778,10 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
             return _Spot(f, ch == null ? Offset(b.dx, b.dy + 18) : ch.base - const Offset(0, 12), anim, 'north');
           default:
             final f = _front(p);
-            return _Spot(f, tileFeet(f), anim, 'south');
+            // 바로 앞에 서면 가구 가운데에 맞춘다(폭이 짝수 칸이면 앞 칸 가운데는 반 칸 치우친다).
+            final feet = tileFeet(f);
+            final straight = f == (p.x + p.w ~/ 2, p.y + p.h);
+            return _Spot(f, _offWall(f, straight ? Offset(b.dx, feet.dy) : feet), anim, 'south');
         }
       }
       final rug = _find(FurnitureRole.rug);

@@ -130,7 +130,7 @@ Future<void> showGraduation(BuildContext context, {required Species species, req
 }
 
 /// 특별한 날(생일·기념일·명절) 선물.
-Future<void> showEventGift(BuildContext context, DayEvent e, int seeds, String petAsset) {
+Future<void> showEventGift(BuildContext context, DayEvent e, int seeds, Species species, int stage) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: false,
@@ -146,8 +146,8 @@ Future<void> showEventGift(BuildContext context, DayEvent e, int seeds, String p
           Text(e.title,
               key: const Key('eventTitle'),
               style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          PixelImage(petAsset, size: 120),
+          const SizedBox(height: 26), // 폴짝 뛸 때 글을 가리지 않게
+          PetMotion(species: species, stage: stage, size: 120, loops: 5),
           const SizedBox(height: 8),
           Container(
             width: 290,

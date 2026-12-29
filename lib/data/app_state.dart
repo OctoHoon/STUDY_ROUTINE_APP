@@ -202,6 +202,9 @@ class AppState {
   /// 알림 시각(자정부터 분). 기본 21:30.
   int reminderMinutes;
 
+  /// 불러올 때 깨져서 뺀 줄 수(저장하지 않는다). 0보다 크면 저장소가 원본을 따로 남긴다.
+  int dropped = 0;
+
   bool get onboarded => goal != null && species != null;
 
   String toJsonString() => jsonEncode({
@@ -258,8 +261,30 @@ class AppState {
 
   factory AppState.fromJsonString(String s) {
     final j = jsonDecode(s) as Map<String, dynamic>;
-    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) =>
-        ((j[k] as List?) ?? []).map((e) => f(e as Map<String, dynamic>)).toList();
+    var dropped = 0;
+    // 한 줄이 깨졌다고 전체를 잃지 않게, 읽을 수 없는 줄만 빼고 센다.
+    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) {
+      final out = <T>[];
+      for (final e in (j[k] as List?) ?? const []) {
+        try {
+          out.add(f((e as Map).cast<String, dynamic>()));
+        } catch (_) {
+          dropped++;
+        }
+      }
+      return out;
+    }
+
+    ActiveSession? active() {
+      if (j['active'] == null) return null;
+      try {
+        return ActiveSession.fromJson((j['active'] as Map).cast<String, dynamic>());
+      } catch (_) {
+        dropped++;
+        return null;
+      }
+    }
+
     Set<String> set(String k) => ((j[k] as List?) ?? []).cast<String>().toSet();
     // 거실·공부방을 넓히기 전 저장본(house3)은 컨트롤러가 칸을 옮긴다('widenOld').
     final houseKey = j['house4'] != null ? 'house4' : 'house3';
@@ -273,9 +298,7 @@ class AppState {
       branch: j['branch'] == null ? null : TaskCategory.fromName(j['branch'] as String),
       tasks: list('tasks', TaskItem.fromJson),
       sessions: list('sessions', SessionRecord.fromJson),
-      active: j['active'] == null
-          ? null
-          : ActiveSession.fromJson(j['active'] as Map<String, dynamic>),
+      active: active(),
       stamps: set('stamps'),
       vacations: set('vacations'),
       feedbackDays: set('feedbackDays'),
@@ -306,16 +329,10 @@ class AppState {
       owned: j['owned'] == null ? null : {...starterOwned(), ...set('owned'), if (widen) 'widenOld'},
       placements: j['placements'] == null
           ? null
-          : [
-              for (final e in (j['placements'] as List))
-                if (Placement.fromJson(e as Map<String, dynamic>) case final p?) p,
-            ],
+          : list('placements', Placement.fromJson).nonNulls.toList(),
       house: j[houseKey] == null
           ? null
-          : [
-              for (final e in (j[houseKey] as List))
-                if (HousePlacement.fromJson(e as Map<String, dynamic>) case final p?) p,
-            ],
+          : list(houseKey, HousePlacement.fromJson).nonNulls.toList(),
       rooms: j['rooms'] == null ? null : {startRoomId, ...((j['rooms'] as List).cast<int>())},
       eventsClaimed: j['events'] == null ? null : {...(j['events'] as List).cast<String>()},
       doneEarly: j['doneEarly'] == null ? null : {...(j['doneEarly'] as List).cast<String>()},
@@ -336,6 +353,6 @@ class AppState {
       roomFloors: j['roomFloors'] != null
           ? {for (final e in (j['roomFloors'] as Map).entries) int.parse(e.key as String): e.value as String}
           : null,
-    );
+    )..dropped = dropped;
   }
 }

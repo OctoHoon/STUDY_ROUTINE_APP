@@ -517,10 +517,11 @@ class HousePlacement {
 
 /// 처음 받는 집 배치(거실 하나에 공부·운동·잠 가구).
 List<HousePlacement> starterHouse() => [
-      HousePlacement(itemId: 'bookshelf', x: 14, y: 17),
-      // 다짐 액자(19칸)는 책장과 책상 사이 벽에. 25·26칸 맨 윗줄은 공부방 문 앞이라 비운다.
+      // 키 큰 책장이 왼쪽 창문을 가려(12-29) 오른쪽 끝으로 옮기고, 창문과 다짐 액자 사이엔 낮은 화분을 둔다.
+      HousePlacement(itemId: 'bookshelf', x: 27, y: 17),
+      // 다짐 액자(19칸)는 화분과 책상 사이 벽에. 25·26칸 맨 윗줄은 공부방 문 앞이라 비운다.
       HousePlacement(itemId: 'desk_wood', x: 21, y: 17),
-      HousePlacement(itemId: 'plant', x: 27, y: 17),
+      HousePlacement(itemId: 'plant', x: 16, y: 17),
       HousePlacement(itemId: 'rug_round', x: 18, y: 20),
       HousePlacement(itemId: 'treadmill', x: 14, y: 23),
       HousePlacement(itemId: 'bed_quilt', x: 23, y: 22),

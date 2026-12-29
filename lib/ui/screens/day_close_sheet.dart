@@ -13,6 +13,7 @@ import '../widgets/day_clock.dart' show categoryColors;
 import '../widgets/fortune_fruit.dart';
 import '../widgets/pet_sprite.dart';
 import '../widgets/pet_stamp.dart';
+import 'evolve_scene.dart';
 
 /// 하루 마감: 캐릭터가 오늘 어땠는지 묻고, 한 줄 일기(비워도 됨)를 남기면 출석 도장을 찍는다.
 Future<void> showDayCloseSheet(BuildContext context, AppController c) async {
@@ -44,6 +45,12 @@ Future<void> showDayCloseSheet(BuildContext context, AppController c) async {
   );
 }
 
+/// 저장 단추를 안 누르고 창을 내려도 쓰던 일기는 남긴다. 창이 다 닫힌 뒤에 적는다.
+void keepNoteDraft(AppController c, String day, String text) {
+  if (text.trim() == c.noteOn(day)) return;
+  scheduleMicrotask(() => c.setNote(day, text));
+}
+
 class _DayCloseSheet extends StatefulWidget {
   const _DayCloseSheet({required this.controller, required this.parent});
   final AppController controller;
@@ -57,8 +64,11 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
   late final TextEditingController _note =
       TextEditingController(text: widget.controller.noteOn(widget.controller.todayKey));
 
+  late final String _day = widget.controller.todayKey;
+
   @override
   void dispose() {
+    keepNoteDraft(widget.controller, _day, _note.text);
     _note.dispose();
     super.dispose();
   }
@@ -72,9 +82,12 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
     final gave = c.state.feedbackDays.contains(today);
     final stamped = c.state.stamps.contains(today);
     final canStamp = c.canStampToday;
+    final perfect = c.perfectReadyToday;
     final species = c.state.species!;
     final pet = petStageAsset(species, c.stage);
-    final ask = stamped
+    final ask = stamped && perfect != null
+        ? tr('할 일을 모두 해냈구나! 약속한 보너스 받아 줘.')
+        : stamped
         ? tr('오늘 도장은 이미 찍었어! 일기는 고쳐도 되고, 지금부터 하는 기록도 오늘에 계속 쌓여.')
         : canStamp
             ? _praise(c.goalCreditedToday, c.todayGoalMinutes)
@@ -100,7 +113,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
             ),
           ]),
           const SizedBox(height: 12),
-          Text(tr('오늘 기록 {p0}분{p1}', {'p0': c.creditedToday, 'p1': c.streak > 0 ? tr(' · 연속 출석 {p0}일', {'p0': c.streak}) : ''}),
+          Text(tr('오늘 기록 {p0}{p1}', {'p0': fmtHm(c.creditedToday), 'p1': c.streak > 0 ? tr(' · 연속 출석 {p0}일', {'p0': c.streak}) : ''}),
               style: const TextStyle(fontSize: 13, color: Color(0xFF8A7A6A))),
           for (final (t, m) in rows)
             ListTile(
@@ -113,7 +126,23 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
                 decoration: BoxDecoration(color: categoryColors[t.category], borderRadius: BorderRadius.circular(3)),
               ),
               title: Text(t.title),
-              trailing: Text(tr('{p0} / {p1}분', {'p0': m, 'p1': t.targetMinutes})),
+              trailing: Text('${fmtHm(m)} / ${fmtHm(t.targetMinutes)}'),
+            ),
+          if (perfect != null)
+            Container(
+              key: const Key('perfectReady'),
+              margin: const EdgeInsets.only(top: 4, bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF0C2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: inkColor, width: 2),
+              ),
+              child: Text(
+                  keepWords(tr('오늘 할 일 모두 달성! 보너스 씨앗 {p0}{p1}',
+                      {'p0': perfect.$1, 'p1': c.grownUp ? '' : tr(' · 햇살 {p0}', {'p0': perfect.$2})})),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14, color: inkColor, fontWeight: FontWeight.bold)),
             ),
           const SizedBox(height: 4),
           TextField(
@@ -150,16 +179,18 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
               nav.pop();
               if (r != null && widget.parent.mounted) {
                 await showStampCelebration(widget.parent, pet, r,
+                    note: r.stamped ? null : tr('오늘 할 일 모두 달성!'),
                     stamps: c.state.stamps, vacations: c.state.vacations);
                 // 마감 선물: 열매 속 한 줄.
                 final f = await c.takeFortune(r.day);
                 if (widget.parent.mounted) await showFortuneFruit(widget.parent, f);
+                if (r.evolved && widget.parent.mounted) await _showEvolved(widget.parent, c, r);
               } else {
                 SfxPlayer.play(Sfx.tap);
               }
             },
             icon: Icon(canStamp ? Icons.approval : Icons.edit_note),
-            label: Text(canStamp ? tr('도장 찍기') : tr('일기 저장'), style: const TextStyle(fontSize: 16)),
+            label: Text(canStamp ? tr('도장 찍기') : perfect != null ? tr('보너스 받기') : tr('일기 저장'), style: const TextStyle(fontSize: 16)),
           ),
         ]),
       ),
@@ -169,16 +200,21 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
 
 /// 목표 대비 반응: 모자라도 한 만큼 칭찬하고, 넘치면 축하, 2배 넘으면 걱정해 준다.
 String _praise(int done, int goal) {
-  String hm(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
   if (done >= goal * 2) return tr('목표의 두 배나 했어! 대단하지만 무리하지 마. 한 줄 남기고 푹 쉬자.');
   if (done >= goal) return tr('목표 달성! 신난다! 오늘 어땠어? 한 줄 남기고 도장 찍자!');
-  return tr('오늘 {p0} 했어! 목표까지 {p1} 남았지만 한 만큼 잘한 거야. 오늘 어땠어?', {'p0': hm(done), 'p1': hm(goal - done)});
+  return tr('오늘 {p0} 했어! 목표까지 {p1} 남았지만 한 만큼 잘한 거야. 오늘 어땠어?', {'p0': fmtHm(done), 'p1': fmtHm(goal - done)});
+}
+
+/// 마감 보너스 햇살로 자랐으면 진화 장면을 보여 준다.
+Future<void> _showEvolved(BuildContext context, AppController c, StampResult r) {
+  final sp = c.state.species!;
+  return showEvolveScene(context, species: sp, from: r.stageBefore, to: r.stageAfter, name: c.state.petName ?? sp.defaultPetName);
 }
 
 /// 도장이 "쾅" 내려찍히고 연속 출석을 크게 보여 준다. 고비(3·7·14·30…일)에는 더 크게 축하한다.
 /// [stamps]를 주면 이번 주(도장 찍은 날까지 7일) 출석 칸을 함께 보여 준다.
 Future<void> showStampCelebration(BuildContext context, String petAsset, StampResult r,
-    {String? note, Set<String>? stamps, Set<String>? vacations}) {
+    {String? note, Set<String>? stamps, Set<String>? vacations, bool late = false, bool broken = false}) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -186,17 +222,23 @@ Future<void> showStampCelebration(BuildContext context, String petAsset, StampRe
     barrierColor: Colors.black45,
     transitionDuration: const Duration(milliseconds: 150),
     pageBuilder: (ctx, _, _) =>
-        _StampCelebration(petAsset: petAsset, result: r, note: note, stamps: stamps, vacations: vacations),
+        _StampCelebration(petAsset: petAsset, result: r, note: note, stamps: stamps, vacations: vacations, late: late, broken: broken),
   );
 }
 
 class _StampCelebration extends StatefulWidget {
-  const _StampCelebration({required this.petAsset, required this.result, this.note, this.stamps, this.vacations});
+  const _StampCelebration({required this.petAsset, required this.result, this.note, this.stamps, this.vacations, this.late = false, this.broken = false});
   final String petAsset;
   final StampResult result;
   final String? note;
   final Set<String>? stamps;
   final Set<String>? vacations;
+
+  /// 지난 날 도장을 뒤늦게 찍었나.
+  final bool late;
+
+  /// 그 뒤로 연속이 끊겼나.
+  final bool broken;
 
   @override
   State<_StampCelebration> createState() => _StampCelebrationState();
@@ -225,15 +267,18 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
 
   String get _cheerLine {
     final n = widget.result.streak;
+    if (widget.broken) return tr('오늘부터 다시 1일째, 가볍게 시작하자!');
     if (widget.result.milestone) {
       return switch (n) {
         3 => tr('3일 연속! 습관이 싹트고 있어!'),
         7 => tr('일주일 연속! 정말 대단해!'),
         14 => tr('2주 연속! 이제 진짜 습관이야!'),
         30 => tr('한 달 연속!! 최고야!'),
+        365 => tr('1년 연속!! 우리 정말 해냈어!'),
         _ => tr('{p0}일 연속!! 믿을 수 없어!', {'p0': n}),
       };
     }
+    if (widget.late) return tr('오늘도 이어 가자!');
     return n <= 1 ? tr('오늘도 잘했어! 내일 또 만나!') : tr('내일도 이어 가자!');
   }
 
@@ -271,27 +316,36 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       border: Border.all(color: inkColor, width: 3),
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(keepWords(widget.note ?? tr('출석 도장 쾅!')), style: const TextStyle(fontSize: 15, color: stampInk)),
+                      Text(keepWords(widget.note ?? tr('출석 도장 쾅!')), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: stampInk)),
                       const SizedBox(height: 4),
-                      Text(tr('연속 출석 {p0}일째', {'p0': r.streak}),
+                      Text(widget.broken ? tr('그날까지 연속 {p0}일', {'p0': r.streak}) : tr('연속 출석 {p0}일째', {'p0': r.streak}),
                           style: TextStyle(
                               fontSize: r.milestone ? 34 : 28, color: inkColor, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
-                      Text(keepWords(_cheerLine), style: const TextStyle(fontSize: 15, color: inkColor)),
+                      Text(keepWords(_cheerLine), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: inkColor)),
                       const SizedBox(height: 10),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         CurrencyChip(icon: seedIcon, value: r.totalSeeds, label: tr('씨앗'), prefix: '+'),
-                        if (r.streakSeeds > 0) ...[
+                        if (r.totalSunshine > 0) ...[
                           const SizedBox(width: 6),
-                          Text(tr('(연속 보너스 {p0} 포함)', {'p0': r.streakSeeds}),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                          CurrencyChip(icon: sunIcon, value: r.totalSunshine, label: tr('햇살'), prefix: '+'),
                         ],
                       ]),
+                      if (r.streakSeeds > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(tr('(연속 보너스 {p0} 포함)', {'p0': r.streakSeeds}),
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                      ],
+                      if (r.perfectSeeds > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(tr('할 일 모두 달성 보너스 {p0} 포함', {'p0': r.perfectSeeds}),
+                            key: const Key('perfectPaid'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A7A6A))),
+                      ],
                       if (widget.stamps != null) ...[
                         const SizedBox(height: 12),
                         _WeekStrip(day: r.day, stamps: widget.stamps!, vacations: widget.vacations ?? const {}, pop: t),
                       ],
-                      if (Rules.streakMilestones.keys.any((m) => m > r.streak)) ...[
+                      if (!widget.broken && Rules.streakMilestones.keys.any((m) => m > r.streak)) ...[
                         const SizedBox(height: 8),
                         Builder(builder: (_) {
                           final next = Rules.streakMilestones.keys.firstWhere((m) => m > r.streak);
@@ -343,7 +397,7 @@ class _WeekStrip extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       for (var i = 6; i >= 0; i--)
         Builder(builder: (_) {
-          final d = d0.subtract(Duration(days: i));
+          final d = addDays(d0, -i);
           final k = dayKey(d);
           final today = i == 0;
           final on = stamps.contains(k) || today;

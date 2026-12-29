@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
@@ -139,9 +141,10 @@ class TasksScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Row(children: [
-                  Text(t == null ? tr('할 일 추가') : tr('할 일 고치기'),
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
-                  const Spacer(),
+                  Expanded(
+                    child: Text(t == null ? tr('할 일 추가') : tr('할 일 고치기'),
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: inkColor)),
+                  ),
                   if (t != null)
                     TextButton(
                       key: const Key('deleteTask'),
@@ -177,18 +180,21 @@ class TasksScreen extends StatelessWidget {
                   ),
                 ),
                 _Label(tr('분류')),
-                GridView.count(
-                  crossAxisCount: 2,
+                LayoutBuilder(builder: (ctx, box) => GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 2.6,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    // 글자를 키우면 칸도 두 줄 글 높이만큼 커진다.
+                    mainAxisExtent: math.max((box.maxWidth - 8) / 2 / 2.6, 18 + MediaQuery.textScalerOf(ctx).scale(26) * 1.5),
+                  ),
                   children: [
                     for (final k in TaskCategory.values)
                       _CategoryButton(cat: k, selected: cat == k, onTap: () => set(() => cat = k)),
                   ],
-                ),
+                )),
                 const SizedBox(height: 4),
                 _Label(tr('하루 목표')),
                 Wrap(spacing: 6, runSpacing: 6, children: [
@@ -339,7 +345,7 @@ class _CategoryButton extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(cat.label, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: inkColor)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(cat.label, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: inkColor))),
               Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
             ]),
           ),

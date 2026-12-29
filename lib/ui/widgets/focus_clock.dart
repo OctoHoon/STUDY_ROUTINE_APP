@@ -90,8 +90,9 @@ class FocusClock extends StatelessWidget {
           top: cy - d / 2,
           width: d,
           height: d,
+          // 글자를 키워도 고리 안쪽 원을 넘지 않게 여기만 조금만 키운다(숫자는 원래 크다).
           child: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(
                 big,
                 key: const Key('clockLabel'),
@@ -121,7 +122,7 @@ class FocusClock extends StatelessWidget {
               ),
                ),
               ),
-            ]),
+            ])),
           ),
         ),
         Positioned(

@@ -41,10 +41,10 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(HaruApp(controller: c));
     await t.pump(const Duration(milliseconds: 300));
-    expect(t.widget<FilledButton>(find.byKey(const Key('startButton'))).onPressed, isNull);
+    expect(t.widget<FilledButton>(find.byKey(const Key('onboardNext'))).onPressed, isNull);
     await t.tap(find.byKey(const Key('goalIdea-1')));
     await t.pump();
-    expect(t.widget<FilledButton>(find.byKey(const Key('startButton'))).onPressed, isNotNull);
+    expect(t.widget<FilledButton>(find.byKey(const Key('onboardNext'))).onPressed, isNotNull);
     expect(find.byKey(const Key('onboardRestore')).hitTestable(), findsOneWidget);
     await t.tap(find.byKey(const Key('onboardLang')));
     await t.pump(const Duration(milliseconds: 300));

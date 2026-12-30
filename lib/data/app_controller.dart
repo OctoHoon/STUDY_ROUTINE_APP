@@ -287,10 +287,13 @@ class AppController extends ChangeNotifier {
   int? dexStage(Species s) => state.dex[s.name];
 
   // ---------- 시작 ----------
+  /// [firstTasks] 는 첫 화면에서 고른 (이름, 분류, 하루 목표 분). 비어 있으면 할 일 없이 시작하고,
+  /// 아예 주지 않으면(시험) 기본 두 개를 넣는다.
   Future<void> onboard({
     required String goal,
     required Species species,
     required String petName,
+    List<(String, TaskCategory, int)>? firstTasks,
   }) async {
     state
       ..goal = goal.trim()
@@ -304,13 +307,13 @@ class AppController extends ChangeNotifier {
       ..clear()
       ..add({'sp': species.name, 'name': state.petName!, 'from': todayKey});
     _hangFirstMotto();
-    if (state.tasks.isEmpty) {
-      state.tasks.addAll([
-        TaskItem(id: _newId(), title: tr('공부하기'), category: TaskCategory.study, targetMinutes: 90),
-        TaskItem(id: _newId(), title: tr('스트레칭'), category: TaskCategory.exercise, targetMinutes: 20),
-      ]);
-    }
-    Analytics.log('onboarding_done', {'goal_set': state.goal!.isNotEmpty, 'named': petName.trim().isNotEmpty, 'lang': appLang.name});
+    final first = firstTasks ??
+        (state.tasks.isEmpty ? [(tr('공부하기'), TaskCategory.study, 90), (tr('스트레칭'), TaskCategory.exercise, 20)] : const []);
+    state.tasks.insertAll(0, [
+      for (final (title, category, minutes) in first)
+        TaskItem(id: _newId(), title: title, category: category, targetMinutes: minutes),
+    ]);
+    Analytics.log('onboarding_done', {'goal_set': state.goal!.isNotEmpty, 'named': petName.trim().isNotEmpty, 'tasks': state.tasks.length, 'lang': appLang.name});
     await _commit();
   }
 

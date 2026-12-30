@@ -10,12 +10,10 @@ import 'pet_sprite.dart';
 /// 첫 실행 안내에서 비춰 줄 자리들.
 class TutorialKeys {
   static final room = GlobalKey(debugLabel: 'tut-room');
-  static final evolve = GlobalKey(debugLabel: 'tut-evolve');
   static final clock = GlobalKey(debugLabel: 'tut-clock');
   static final tasks = GlobalKey(debugLabel: 'tut-tasks');
   static final close = GlobalKey(debugLabel: 'tut-close');
   static final nav = GlobalKey(debugLabel: 'tut-nav');
-  static final pager = GlobalKey(debugLabel: 'tut-pager');
 }
 
 class TutorialStep {
@@ -35,16 +33,13 @@ String withYa(String name) {
   return (c - 0xAC00) % 28 == 0 ? tr('{p0}야', {'p0': name}) : tr('{p0}이야', {'p0': name});
 }
 
+/// 처음 알아야 할 것 넷만: 누구인지, 할 일과 보상, 시계와 마감, 상점(12-30 사용자 결정으로 8장에서 줄임).
+/// 기록 고치기·달력·새 알은 그 화면에 가면 저절로 보인다.
 List<TutorialStep> tutorialSteps(String petName) => [
       TutorialStep(tr('안녕! 나는 {p0}.\n오늘부터 이 집에서 너랑 같이 자랄 거야.', {'p0': withYa(petName.trim())}), target: TutorialKeys.room),
-      TutorialStep(tr('할 일을 누르면 시간 기록이 시작돼.\n\'편집\'에서 내 할 일로 바꿀 수 있어!'), target: TutorialKeys.tasks),
-      TutorialStep(tr('기록한 시간은 하루 시계에 색칠돼. 금색 고리가 다 차면 목표 달성!\n시계를 누르면 오늘 기록을 고치거나 더할 수 있어.'), target: TutorialKeys.clock),
-      TutorialStep(tr('5분 넘게 기록하면 1분마다 씨앗 1개, 햇살 1개를 받아.\n햇살이 모이면 내가 쑥쑥 자라!'), target: TutorialKeys.evolve),
-      TutorialStep(tr('하루가 끝나면 \'하루 마감\'을 눌러\n도장을 쾅 찍어 줘. 매일 이으면 선물!'), target: TutorialKeys.close),
-      TutorialStep(tr('여기를 누르거나 아래를 옆으로 밀면\n달력과 지난 기록을 볼 수 있어.'), target: TutorialKeys.pager),
-      TutorialStep(tr('씨앗으로 가구와 간식을 살 수 있어.\n내가 꽃을 피우면 새 알도 팔아!'),
-          target: TutorialKeys.nav, navSlot: 1),
-      TutorialStep(tr('그럼 첫 할 일부터 시작해 볼까?\n천천히 해도 괜찮아. 기다릴게!')),
+      TutorialStep(tr('할 일을 누르면 시간 기록이 시작돼.\n5분 넘게 하면 씨앗과 햇살을 받고, 햇살이 모이면 내가 쑥쑥 자라!'), target: TutorialKeys.tasks),
+      TutorialStep(tr('기록한 시간은 하루 시계에 색칠돼.\n하루가 끝나면 \'하루 마감\'을 눌러 도장을 쾅 찍어 줘!'), target: TutorialKeys.clock),
+      TutorialStep(tr('씨앗으로 가구와 간식을 살 수 있어.\n그럼 이제 시작해 볼까? 천천히 해도 괜찮아!'), target: TutorialKeys.nav, navSlot: 1),
     ];
 
 /// 화면을 어둡게 덮고 한 곳만 비추며 새싹이가 차례로 설명한다.

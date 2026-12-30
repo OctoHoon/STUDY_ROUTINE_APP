@@ -183,13 +183,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   // 다 자라면 없다.
                   if (next != null) ...[
                     EvolveBar(
-                      key: TutorialKeys.evolve,
                       progress: species.progressFor(st.sunshine),
                       label: tr('{p0} 남음', {'p0': c.timeLeftLabel(next - st.sunshine)}),
                     ),
                     const SizedBox(width: 10),
-                  ] else
-                    SizedBox.shrink(key: TutorialKeys.evolve),
+                  ],
                   CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
                 ],
               ),
@@ -493,7 +491,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         Container(height: 2, color: inkColor),
         _PageSwitch(
-          key: TutorialKeys.pager,
           index: _page,
           onTap: (i) => _pages.animateToPage(i, duration: const Duration(milliseconds: 280), curve: Curves.easeOut),
         ),
@@ -681,7 +678,7 @@ class EvolveBar extends StatelessWidget {
 
 /// '오늘 | 기록' 전환 막대. 눌러도 되고 아래 칸을 옆으로 밀어도 된다.
 class _PageSwitch extends StatelessWidget {
-  const _PageSwitch({super.key, required this.index, required this.onTap});
+  const _PageSwitch({required this.index, required this.onTap});
   final int index;
   final ValueChanged<int> onTap;
 

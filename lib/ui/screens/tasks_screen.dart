@@ -99,6 +99,9 @@ class TasksScreen extends StatelessWidget {
     );
   }
 
+  /// 첫 화면의 '직접 만들기'도 같은 추가 시트를 쓴다.
+  Future<void> addNew(BuildContext context) => _editTask(context, null);
+
   Future<bool> _confirmDelete(BuildContext context, TaskItem t) async {
     final sure = await showDialog<bool>(
       context: context,

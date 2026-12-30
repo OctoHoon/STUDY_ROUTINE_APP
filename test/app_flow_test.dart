@@ -28,6 +28,10 @@ void main() {
     await tester.pumpWidget(HaruApp(controller: c));
     await tester.enterText(find.byKey(const Key('goalField')), '임용고시 합격');
     await tester.pump();
+    await tester.tap(find.byKey(const Key('onboardNext')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('taskIdea-0')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('startButton')));
     await tester.pump();
     expect(find.byKey(const Key('mottoFrame-h6-motto')), findsOneWidget); // 거실 벽 다짐 액자

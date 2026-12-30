@@ -10,6 +10,7 @@ import '../../domain/mood.dart';
 import '../../domain/chatter.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
+import '../widgets/check_toggle.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../../data/friend_sync.dart';
@@ -55,6 +56,14 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(padding: const EdgeInsets.all(12), child: Text(t.title, style: Theme.of(ctx).textTheme.titleMedium)),
+          if (t.check)
+            ListTile(
+              key: const Key('menuCheck'),
+              leading: Icon(c.checkedToday(t.id) ? Icons.undo : Icons.check_circle_outline, color: const Color(0xFF2F7A38)),
+              title: Text(c.checkedToday(t.id) ? tr('체크 풀기') : tr('체크하기')),
+              onTap: () => Navigator.pop(ctx, 'check'),
+            )
+          else
           ListTile(
             key: const Key('menuForgot'),
             leading: const Icon(Icons.history),
@@ -82,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (!context.mounted || pick == null) return;
     switch (pick) {
+      case 'check':
+        await toggleTaskCheck(context, c, t);
       case 'forgot':
         await showForgotRecord(context, c, taskId: t.id);
       case 'undo':
@@ -212,7 +223,9 @@ class _HomeScreenState extends State<HomeScreen> {
               final short = MediaQuery.sizeOf(context).height < 740;
               final clockSize = (1 - (short ? 0.22 : 0.15) * petOverhangAt(hourNowOf(c.clock()))) * math.min(math.min(box.maxWidth * 0.88, 340.0), MediaQuery.sizeOf(context).height * (short ? 0.25 : 0.30)); // 키 작은 폰(SE)은 시계를 줄여 시작 단추를 위로
               final goalMin = c.goalCreditedToday;
-              final done = goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
+              // 할 일이 체크만 하는 것뿐인 날은 시간 목표 대신 체크한 수를 보여 준다.
+              final checks = c.checkOnlyToday ? c.checkCountToday : null;
+              final done = checks != null ? checks.$1 == checks.$2 : goalMin >= c.todayGoalMinutes || (c.tasksToday.isNotEmpty && c.tasksLeftToday == 0);
               // 오늘 요일에 할 일이 없거나 휴가면 목표를 재촉하지 않는다.
               final dayOff = c.isVacationToday || c.restDayToday;
               // 제목 줄 → 시계(펫이 고리 위에 올라서면 시계 칸이 그만큼 위로 늘어나 제목을 가리지 않는다).
@@ -239,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                    dayOff ? (c.isVacationToday ? tr('오늘은 휴가예요') : tr('오늘은 할 일이 없는 날이에요')) : done ? tr('오늘 목표 {p0} 달성!', {'p0': fmtHm(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': fmtHm(math.max(0, c.todayGoalMinutes - goalMin))}),
+                    dayOff ? (c.isVacationToday ? tr('오늘은 휴가예요') : tr('오늘은 할 일이 없는 날이에요')) : checks != null ? (done ? tr('오늘 할 일 모두 체크!') : tr('체크할 일 {p0}개 남음', {'p0': checks.$2 - checks.$1})) : done ? tr('오늘 목표 {p0} 달성!', {'p0': fmtHm(c.todayGoalMinutes)}) : tr('목표까지 {p0} 남음', {'p0': fmtHm(math.max(0, c.todayGoalMinutes - goalMin))}),
                     key: const Key('goalLeft'),
                     style: TextStyle(fontSize: 13, color: done || dayOff ? const Color(0xFF2F7A38) : const Color(0xFF6F6152), shadows: const [Shadow(color: Colors.white, blurRadius: 4), Shadow(color: Colors.white, blurRadius: 8)]),
                   ),
@@ -259,9 +272,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       parts: clockPartsOn(c, c.todayKey),
                       nowHour: hourNowOf(c.clock()),
                       done: done && !dayOff,
-                      progress: dayOff || c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
-                      label: hm(c.creditedToday),
-                      sublabel: dayOff ? tr('푹 쉬어요') : tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
+                      progress: !dayOff && checks != null ? checks.$1 / checks.$2 : dayOff || c.todayGoalMinutes == 0 ? null : (done ? 1.0 : goalMin / c.todayGoalMinutes),
+                      label: checks != null && !dayOff && c.creditedToday == 0 ? '${checks.$1}/${checks.$2}' : hm(c.creditedToday),
+                      sublabel: dayOff ? tr('푹 쉬어요') : checks != null ? (c.creditedToday == 0 ? tr('체크') : tr('체크 {p0}/{p1}', {'p0': checks.$1, 'p1': checks.$2})) : tr('목표 {p0}%', {'p0': done ? 100 : (100 * goalMin / c.todayGoalMinutes).clamp(0, 100).round()}),
                       species: species,
                       stage: stage,
                     ),
@@ -330,8 +343,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     task: t,
                     doneMinutes: c.taskCreditedToday(t.id),
                     early: c.taskDoneEarly(t.id),
+                    checked: c.checkedToday(t.id),
                     onLongPress: () => _taskMenu(context, t),
                     onPlay: () {
+                      if (t.check) {
+                        toggleTaskCheck(context, c, t);
+                        return;
+                      }
                       SfxPlayer.play(Sfx.bellStart); // 학교 종 딩동댕동
                       c.start(t.id);
                     },
@@ -532,6 +550,7 @@ class _TaskChip extends StatelessWidget {
     required this.doneMinutes,
     required this.onPlay,
     this.early = false,
+    this.checked = false,
     this.onLongPress,
   });
   final TaskItem task;
@@ -540,13 +559,16 @@ class _TaskChip extends StatelessWidget {
 
   /// '다 했어요'로 끝낸 할 일(목표 시간은 못 채웠지만 달성).
   final bool early;
+
+  /// 체크만 하는 할 일을 오늘 체크했나.
+  final bool checked;
   final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final col = categoryColors[task.category]!;
-    final complete = doneMinutes >= task.targetMinutes || early;
-    return MergeSemantics(child: Semantics(button: true, onTapHint: tr('기록 시작'), child: Material(
+    final complete = task.check ? checked : doneMinutes >= task.targetMinutes || early;
+    return MergeSemantics(child: Semantics(button: true, checked: task.check ? checked : null, onTapHint: task.check ? (checked ? tr('체크 풀기') : tr('체크하기')) : tr('기록 시작'), child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -562,7 +584,7 @@ class _TaskChip extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
+              if (task.check) CheckMark(done: checked, color: col) else Container(
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
@@ -592,7 +614,7 @@ class _TaskChip extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      complete ? tr('완료 · {p0}', {'p0': fmtHm(doneMinutes)}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
+                      task.check ? (checked ? tr('오늘 했어요') : tr('누르면 체크')) : complete ? tr('완료 · {p0}', {'p0': fmtHm(doneMinutes)}) : tr('{p0} / {p1}분', {'p0': doneMinutes, 'p1': task.targetMinutes}),
                       maxLines: 1,
                       style: const TextStyle(
                         fontSize: 12,
@@ -605,7 +627,7 @@ class _TaskChip extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       key: Key('taskPct-${task.id}'),
-                      value: early ? 1.0 : task.targetMinutes == 0 ? 0 : (doneMinutes / task.targetMinutes).clamp(0.0, 1.0),
+                      value: early || checked ? 1.0 : task.check ? 0 : task.targetMinutes == 0 ? 0 : (doneMinutes / task.targetMinutes).clamp(0.0, 1.0),
                       minHeight: 5,
                       color: complete ? const Color(0xFFFFC533) : col,
                       backgroundColor: const Color(0xFFF0E8D8),
@@ -616,7 +638,7 @@ class _TaskChip extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                early ? '✓' : '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
+                early || checked ? '✓' : task.check ? '' : '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,

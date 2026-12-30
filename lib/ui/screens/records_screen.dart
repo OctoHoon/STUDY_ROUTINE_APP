@@ -466,6 +466,7 @@ class _DaySheetState extends State<_DaySheet> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final sessions = c.sortedSessionsOn(_key).where((s) => s.creditedMinutes > 0).toList();
+    final checks = c.checksOn(_key);
     final total = sessions.fold<int>(0, (a, s) => a + s.creditedMinutes);
     final stamped = c.state.stamps.contains(_key);
     final vacation = c.state.vacations.contains(_key);
@@ -487,16 +488,16 @@ class _DaySheetState extends State<_DaySheet> {
           const SizedBox(height: 4),
           Text(
             stamped
-                ? tr('출석 도장 쾅! · 씨앗 {p0}개', {'p0': sessions.fold<int>(0, (a, s) => a + s.seeds)})
+                ? sessions.isEmpty ? tr('출석 도장 쾅!') : tr('출석 도장 쾅! · 씨앗 {p0}개', {'p0': sessions.fold<int>(0, (a, s) => a + s.seeds)})
                 : vacation
                     ? (future || isToday ? tr('쉬어 가는 휴가예요') : tr('쉬어 가는 휴가였어요'))
                     : future
                         ? tr('아직 오지 않은 날이에요')
                         : isToday
-                            ? (total > 0 ? tr('아직 도장 전이에요') : tr('오늘은 아직 기록이 없어요'))
+                            ? (total > 0 || checks.isNotEmpty ? tr('아직 도장 전이에요') : tr('오늘은 아직 기록이 없어요'))
                             : c.state.restDays.contains(_key)
                                 ? tr('할 일이 없는 요일이라 쉬었어요')
-                                : tr('기록이 없는 날이에요'),
+                                : checks.isNotEmpty ? tr('체크만 하고 지나간 날이에요') : tr('기록이 없는 날이에요'),
             textAlign: TextAlign.center,
             style: t.bodyMedium,
           ),
@@ -548,6 +549,18 @@ class _DaySheetState extends State<_DaySheet> {
               ]),
             ),
             ),
+          // 체크만 한 할 일은 시각과 함께 보여 준다.
+          for (final (task, at) in checks)
+            Padding(
+              key: Key('dayCheck-${task?.id}'),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Icon(Icons.check_box_rounded, size: 16, color: categoryColors[task?.category ?? TaskCategory.life]),
+                const SizedBox(width: 6),
+                Expanded(child: Text(task?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge)),
+                Text(fmtClock(at ~/ 60, at % 60), style: t.bodySmall),
+              ]),
+            ),
           if (_key == c.todayKey && c.state.active == null)
             Align(
               alignment: Alignment.centerLeft,
@@ -591,7 +604,7 @@ class _DaySheetState extends State<_DaySheet> {
           Row(children: [
             // 기록·도장이 있는 날은 휴가로 바꿀 일이 없다.
             // 앱을 쓰기 전 날도 휴가로 칠 일이 없다(12-24 점검).
-            if (vacation || (!stamped && sessions.isEmpty && _key.compareTo(c.firstUseDay) >= 0))
+            if (vacation || (!stamped && sessions.isEmpty && checks.isEmpty && _key.compareTo(c.firstUseDay) >= 0))
             TextButton(
               onPressed: () async {
                 await c.toggleVacation(widget.day);

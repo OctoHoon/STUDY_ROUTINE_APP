@@ -40,6 +40,7 @@ class AppState {
     Map<String, List<int>>? bonusLog,
     Map<String, List<int>>? perfectReady,
     Map<String, List<int>>? goalLog,
+    Map<String, Map<String, int>>? checks,
     Set<String>? restDays,
     List<TaskItem>? retired,
     this.lastDay,
@@ -87,6 +88,7 @@ class AppState {
         bonusLog = bonusLog ?? {},
         perfectReady = perfectReady ?? {},
         goalLog = goalLog ?? {},
+        checks = checks ?? {},
         restDays = restDays ?? {},
         retired = retired ?? [];
 
@@ -161,7 +163,11 @@ class AppState {
   /// 할 일을 모두 해서 하루 마감 때 받을 보너스: 날 → [씨앗, 햇살]. 마감을 잊으면 다음에 열 때 준다.
   final Map<String, List<int>> perfectReady;
 
+  /// 체크만 하는 할 일을 한 날: 날 → {할 일 id: 체크한 시각(자정부터 분)}.
+  final Map<String, Map<String, int>> checks;
+
   /// 기록한 날의 목표: 날 → [목표 분, 목표에 쓴 분]. 나중에 할 일을 고쳐도 지난 달성은 그대로 둔다.
+  /// 체크만 하는 할 일뿐인 날은 [0, 기록한 분, 남은 체크 수].
   final Map<String, List<int>> goalLog;
 
   /// 할 일은 있지만 그 요일에 하는 것이 없어 쉰 날. 휴가처럼 연속 출석을 끊지 않는다.
@@ -273,6 +279,7 @@ class AppState {
         if (bonusLog.isNotEmpty) 'bonusLog': bonusLog,
         if (perfectReady.isNotEmpty) 'perfectReady': perfectReady,
         if (goalLog.isNotEmpty) 'goalLog': goalLog,
+        if (checks.isNotEmpty) 'checks': checks,
         if (restDays.isNotEmpty) 'restDays': restDays.toList(),
         if (retired.isNotEmpty) 'retired': retired.map((t) => t.toJson()).toList(),
         if (lastDay != null) 'lastDay': lastDay,
@@ -380,6 +387,7 @@ class AppState {
       bonusLog: ((j['bonusLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
       perfectReady: ((j['perfectReady'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
       goalLog: ((j['goalLog'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as List).cast<int>().toList())),
+      checks: ((j['checks'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as Map).cast<String, int>())),
       restDays: set('restDays'),
       retired: list('retired', TaskItem.fromJson),
       lastDay: j['lastDay'] as String?,

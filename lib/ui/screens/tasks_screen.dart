@@ -8,6 +8,7 @@ import '../sfx.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/models.dart';
+import '../widgets/check_toggle.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 
@@ -73,8 +74,13 @@ class TasksScreen extends StatelessWidget {
               child: _TaskCard(
                 task: t,
                 done: c.taskCreditedToday(t.id),
+                checked: c.checkedToday(t.id),
                 onEdit: () => _editTask(context, t),
                 onPlay: () {
+                  if (t.check) {
+                    toggleTaskCheck(context, c, t);
+                    return;
+                  }
                   if (c.state.active != null) {
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
@@ -120,7 +126,8 @@ class TasksScreen extends StatelessWidget {
   Future<void> _editTask(BuildContext context, TaskItem? t) async {
     final title = TextEditingController(text: t?.title ?? '');
     var cat = t?.category ?? TaskCategory.study;
-    var minutes = (t?.targetMinutes ?? 30).clamp(10, 240);
+    var check = t?.check ?? false;
+    var minutes = t == null || t.check ? 30 : t.targetMinutes.clamp(10, 240);
     var days = t?.days ?? TaskItem.everyDay;
     final ok = await showModalBottomSheet<String>(
       context: context,
@@ -158,7 +165,14 @@ class TasksScreen extends StatelessWidget {
                 ]),
                 // 지금까지 쌓은 시간(고칠 때만): 조금씩 쌓인 게 보이면 힘이 난다.
                 if (t != null)
-                  if (controller.taskTotal(t.id) case (final m, final d) when m > 0)
+                  if (controller.checkTotal(t.id) case final d when t.check && d > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(tr('지금까지 {p0}일 체크했어요', {'p0': d}),
+                          key: const Key('checkTotal'),
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF2F7A38), fontWeight: FontWeight.w700)),
+                    )
+                  else if (controller.taskTotal(t.id) case (final m, final d) when m > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
@@ -199,6 +213,26 @@ class TasksScreen extends StatelessWidget {
                   ],
                 )),
                 const SizedBox(height: 4),
+                _Label(tr('끝내는 방법')),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final k in const [false, true])
+                    ChoiceChip(
+                      key: Key(k ? 'modeCheck' : 'modeTime'),
+                      avatar: Icon(k ? Icons.check_box_outlined : Icons.timer_outlined, size: 18, color: inkColor),
+                      showCheckmark: false,
+                      label: Text(k ? tr('체크만 하기') : tr('시간 재기')),
+                      selected: check == k,
+                      // 지금 시간을 재고 있는 할 일은 바꿀 수 없다.
+                      onSelected: t != null && controller.state.active?.taskId == t.id ? null : (_) => set(() => check = k),
+                    ),
+                ]),
+                if (check)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(keepWords(tr('약 먹기처럼 하루 한 번 눌러서 끝내요. 씨앗과 햇살은 시간을 잰 기록에만 쌓여요.')),
+                        key: const Key('checkNote'), style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
+                  ),
+                if (!check) ...[
                 _Label(tr('하루 목표')),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   for (final m in const [15, 30, 60, 90, 120])
@@ -225,6 +259,7 @@ class TasksScreen extends StatelessWidget {
                         textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: inkColor)),
                   ),
                 ]),
+                ],
                 _Label(tr('하는 요일')),
                 Row(children: [
                   for (var i = 0; i < 7; i++)
@@ -284,14 +319,15 @@ class TasksScreen extends StatelessWidget {
     }
     if (ok != 'save' || title.text.trim().isEmpty) return;
     if (t == null) {
-      await controller.addTask(title.text, cat, minutes, days: days);
+      await controller.addTask(title.text, cat, minutes, days: days, check: check);
     } else {
       await controller.updateTask(
         t.id,
         title: title.text,
         category: cat,
-        targetMinutes: minutes,
+        targetMinutes: check ? 0 : minutes,
         days: days,
+        check: check,
       );
     }
   }
@@ -362,17 +398,19 @@ class _TaskCard extends StatelessWidget {
   const _TaskCard({
     required this.task,
     required this.done,
+    required this.checked,
     required this.onPlay,
     required this.onEdit,
   });
   final TaskItem task;
   final int done;
+  final bool checked;
   final VoidCallback onPlay;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final p = task.targetMinutes == 0
+    final p = task.check ? (checked ? 1.0 : 0.0) : task.targetMinutes == 0
         ? 0.0
         : (done / task.targetMinutes).clamp(0.0, 1.0);
     final col = categoryColors[task.category]!;
@@ -396,7 +434,9 @@ class _TaskCard extends StatelessWidget {
                     Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: inkColor)),
                     const SizedBox(height: 3),
                     Text(
-                      tr('{p0}{p1} · {p2} / {p3}{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': fmtHm(done), 'p3': fmtHm(task.targetMinutes), 'p4': p >= 1 ? tr(' · 달성!') : ''}),
+                      task.check
+                          ? [task.category.label, if (task.days != TaskItem.everyDay) daysLabel(task.days), checked ? tr('오늘 했어요') : tr('체크만 하기')].join(' · ')
+                          : tr('{p0}{p1} · {p2} / {p3}{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': fmtHm(done), 'p3': fmtHm(task.targetMinutes), 'p4': p >= 1 ? tr(' · 달성!') : ''}),
                       style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF2F7A38) : const Color(0xFF6F6152)),
                     ),
                     const SizedBox(height: 7),
@@ -410,7 +450,14 @@ class _TaskCard extends StatelessWidget {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 12),
-                  child: IconButton.filled(
+                  child: task.check
+                      ? IconButton(
+                          key: Key('check-${task.id}'),
+                          tooltip: checked ? tr('체크 풀기') : tr('체크하기'),
+                          onPressed: onPlay,
+                          icon: CheckMark(done: checked, color: col, size: 36),
+                        )
+                      : IconButton.filled(
                     key: Key('play-${task.id}'),
                     tooltip: tr('기록 시작'),
                     onPressed: onPlay,

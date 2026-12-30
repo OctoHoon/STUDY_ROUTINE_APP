@@ -21,12 +21,16 @@ class TaskItem {
     required this.category,
     required this.targetMinutes,
     this.days = everyDay,
+    this.check = false,
   });
 
   final String id;
   String title;
   TaskCategory category;
   int targetMinutes;
+
+  /// 시간을 재지 않고 하루 한 번 체크만 하는 할 일(약 먹기 등, 12-30 사용자). 목표 분은 0이다.
+  bool check;
 
   /// 하는 요일(월=1비트 … 일=64비트). 기본은 매일(12-20 점검: 주 3회 운동 같은 할 일).
   int days;
@@ -40,6 +44,7 @@ class TaskItem {
         'category': category.name,
         'targetMinutes': targetMinutes,
         if (days != everyDay) 'days': days,
+        if (check) 'check': true,
       };
 
   factory TaskItem.fromJson(Map<String, dynamic> j) => TaskItem(
@@ -48,6 +53,7 @@ class TaskItem {
         category: TaskCategory.fromName(j['category'] as String),
         targetMinutes: j['targetMinutes'] as int,
         days: (j['days'] as int?) ?? everyDay,
+        check: (j['check'] as bool?) ?? false,
       );
 }
 

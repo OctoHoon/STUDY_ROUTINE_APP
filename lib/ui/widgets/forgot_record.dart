@@ -151,7 +151,10 @@ class _ForgotSheet extends StatefulWidget {
 }
 
 class _ForgotSheetState extends State<_ForgotSheet> {
-  late String? _task = widget.edit?.taskId ?? widget.taskId ?? (widget.c.state.tasks.isEmpty ? null : widget.c.state.tasks.first.id);
+  /// 시간을 재는 할 일만 고를 수 있다(고치는 기록의 할 일은 바뀌었어도 보여 준다).
+  List<TaskItem> get _timed => [for (final t in widget.c.state.tasks) if (!t.check || t.id == widget.edit?.taskId) t];
+
+  late String? _task = widget.edit?.taskId ?? widget.taskId ?? _timed.firstOrNull?.id;
   late int _minutes = widget.edit == null ? 30 : (widget.edit!.creditedMinutes > 0 ? widget.edit!.creditedMinutes : widget.edit!.rawMinutes).clamp(5, Rules.dailyCapMinutes);
   late DateTime _end = widget.edit?.end ?? _freeEnd(_roundDown(widget.c.clock()));
 
@@ -215,7 +218,8 @@ class _ForgotSheetState extends State<_ForgotSheet> {
           const SizedBox(height: 14),
           if (widget.taskId == null || widget.edit != null) ...[
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final k in [?gone, ...c.state.tasks])
+              if (gone == null && _timed.isEmpty) Text(keepWords(tr('시간을 재는 할 일이 없어요. 할 일 편집에서 먼저 만들어 주세요.')), style: t.bodySmall),
+              for (final k in [?gone, ..._timed])
                 ChoiceChip(
                   key: Key('forgotTask-${k.id}'),
                   label: Text(k.title),

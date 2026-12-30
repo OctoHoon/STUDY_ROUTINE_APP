@@ -136,7 +136,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (any)
+                  if (total > 0)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(tr('하루 목표 {p0}', {'p0': fmtHm(total)}),
@@ -333,7 +333,12 @@ class _PickRow extends StatelessWidget {
               ),
             ),
           ),
-          // 시간이 없는(체크만 하는) 할 일은 시간 단추가 없다.
+          // 체크만 하는 할 일은 시간 단추 대신 그렇게 적는다.
+          if (m == 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Text(tr('체크만 하기'), style: const TextStyle(fontSize: 14, color: inkColor)),
+            ),
           if (m != null && m > 0) ...[
             IconButton(
               tooltip: tr('{p0} 시간 줄이기', {'p0': title}),

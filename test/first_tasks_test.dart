@@ -71,6 +71,13 @@ void main() {
     await t.tap(find.byKey(const Key('saveTask')));
     await t.pumpAndSettle();
     expect(find.text('약 먹기'), findsOneWidget);
+    // 체크만 하는 할 일로 바꾸면 시간 단추와 '하루 목표 0분'이 없다.
+    await c.updateTask(c.state.tasks.single.id, targetMinutes: 0, check: true);
+    await t.pump();
+    expect(find.text('체크만 하기'), findsOneWidget);
+    expect(find.byIcon(Icons.remove), findsNothing);
+    expect(find.byKey(const Key('firstTotal')), findsNothing);
+    expect(canStart(t), isTrue);
     expect(find.byKey(const Key('tasksLater')), findsNothing);
     await t.tap(find.text('약 먹기'));
     await t.pump();

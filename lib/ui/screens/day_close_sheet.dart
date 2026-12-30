@@ -78,7 +78,9 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
     final c = widget.controller;
     final today = c.todayKey;
     final rows = [for (final t in c.tasksToday) (t, c.taskCreditedToday(t.id))];
-    final undone = rows.where((r) => r.$2 < r.$1.targetMinutes).toList();
+    final undone = rows.where((r) => r.$1.check ? !c.checkedToday(r.$1.id) : r.$2 < r.$1.targetMinutes).toList();
+    // 할 일이 체크만 하는 것뿐인 날.
+    final checks = c.checkOnlyToday ? c.checkCountToday : null;
     final gave = c.state.feedbackDays.contains(today);
     final stamped = c.state.stamps.contains(today);
     final canStamp = c.canStampToday;
@@ -90,7 +92,13 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
         : stamped
         ? tr('오늘 도장은 이미 찍었어! 일기는 고쳐도 되고, 지금부터 하는 기록도 오늘에 계속 쌓여.')
         : canStamp
-            ? _praise(c.goalCreditedToday, c.todayGoalMinutes)
+            ? checks != null && checks.$1 == checks.$2
+                ? tr('오늘 할 일을 모두 챙겼네! 한 줄 남기고 도장 찍자!')
+                : checks != null
+                    ? tr('오늘 {p0} 했어! 한 줄 남기고 도장 찍자!', {'p0': fmtHm(c.creditedToday)})
+                    : _praise(c.goalCreditedToday, c.todayGoalMinutes)
+            : checks != null
+            ? tr('체크할 일이 {p0}개 남았어. 모두 체크하면 도장 찍을 수 있어!', {'p0': checks.$2 - checks.$1})
             : tr('오늘은 아직 기록이 없네. 5분만 해도 도장 찍을 수 있어!');
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
@@ -113,7 +121,10 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
             ),
           ]),
           const SizedBox(height: 12),
-          Text(tr('오늘 기록 {p0}{p1}', {'p0': fmtHm(c.creditedToday), 'p1': c.streak > 0 ? tr(' · 연속 출석 {p0}일', {'p0': c.streak}) : ''}),
+          Text(
+              checks != null && c.creditedToday == 0
+                  ? tr('오늘 체크 {p0}{p1}', {'p0': '${checks.$1}/${checks.$2}', 'p1': c.streak > 0 ? tr(' · 연속 출석 {p0}일', {'p0': c.streak}) : ''})
+                  : tr('오늘 기록 {p0}{p1}', {'p0': fmtHm(c.creditedToday), 'p1': c.streak > 0 ? tr(' · 연속 출석 {p0}일', {'p0': c.streak}) : ''}),
               style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
           for (final (t, m) in rows)
             ListTile(
@@ -126,7 +137,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
                 decoration: BoxDecoration(color: categoryColors[t.category], borderRadius: BorderRadius.circular(3)),
               ),
               title: Text(t.title),
-              trailing: Text('${fmtHm(m)} / ${fmtHm(t.targetMinutes)}'),
+              trailing: Text(t.check ? (c.checkedToday(t.id) ? tr('체크했어요 ✓') : tr('아직이에요')) : '${fmtHm(m)} / ${fmtHm(t.targetMinutes)}'),
             ),
           if (perfect != null)
             Container(

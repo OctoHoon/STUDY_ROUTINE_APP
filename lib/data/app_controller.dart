@@ -219,11 +219,12 @@ class AppController extends ChangeNotifier {
 
   /// 그날의 목표와 목표에 쓴 분을 적어 둔다(기록이 있는 날만).
   void _noteGoal(String day) {
-    if (creditedOn(day) <= 0) {
+    if (creditedOn(day) <= 0 && !state.checks.containsKey(day)) {
       state.goalLog.remove(day);
       return;
     }
-    state.goalLog[day] = [goalMinutesOn(day), goalCreditedOn(day)];
+    final checks = _checkOnly(day);
+    state.goalLog[day] = [checks ? 0 : goalMinutesOn(day), goalCreditedOn(day), if (checks) _checksLeft(day)];
   }
 
   /// 저장 파일이 깨져 있었는지. 화면이 한 번 알린 뒤 [clearLoadOutcome]으로 비운다.
@@ -441,19 +442,26 @@ class AppController extends ChangeNotifier {
   // ---------- 할 일 ----------
   String _newId() => '${clock().microsecondsSinceEpoch}-${_idSeq++}';
 
-  Future<void> addTask(String title, TaskCategory category, int targetMinutes, {int days = TaskItem.everyDay}) async {
+  Future<void> addTask(String title, TaskCategory category, int targetMinutes, {int days = TaskItem.everyDay, bool check = false}) async {
     state.tasks.add(TaskItem(
-        id: _newId(), title: title.trim(), category: category, targetMinutes: targetMinutes, days: days == 0 ? TaskItem.everyDay : days));
+        id: _newId(),
+        title: title.trim(),
+        category: category,
+        targetMinutes: check ? 0 : targetMinutes,
+        days: days == 0 ? TaskItem.everyDay : days,
+        check: check));
     await _commit();
   }
 
-  Future<void> updateTask(String id, {String? title, TaskCategory? category, int? targetMinutes, int? days}) async {
+  Future<void> updateTask(String id, {String? title, TaskCategory? category, int? targetMinutes, int? days, bool? check}) async {
     final t = taskById(id);
     if (t == null) return;
     if (days != null && days != 0) t.days = days;
     if (title != null && title.trim().isNotEmpty) t.title = title.trim();
     if (category != null) t.category = category;
     if (targetMinutes != null) t.targetMinutes = targetMinutes;
+    if (check != null && state.active?.taskId != id) t.check = check;
+    if (t.check) t.targetMinutes = 0;
     await _commit();
   }
 
@@ -470,7 +478,7 @@ class AppController extends ChangeNotifier {
     final t = taskById(id);
     if (t == null) return;
     state.tasks.remove(t);
-    if (state.sessions.any((s) => s.taskId == id)) state.retired.add(t);
+    if (state.sessions.any((s) => s.taskId == id) || state.checks.values.any((m) => m.containsKey(id))) state.retired.add(t);
     await _commit();
   }
 
@@ -547,6 +555,68 @@ class AppController extends ChangeNotifier {
     return (m, days.length);
   }
 
+  // ---------- 체크만 하는 할 일(12-30 사용자) ----------
+  // 보상은 기록한 시간에만 비례하므로(12-24 사용자) 체크 자체로는 씨앗·햇살을 주지 않는다.
+  // '모두 달성'에는 체크도 들어가고, 할 일이 체크뿐인 날은 모두 체크하면 출석 도장을 찍을 수 있다.
+  /// 오늘 이 할 일을 체크했나.
+  bool checkedToday(String taskId) => state.checks[todayKey]?.containsKey(taskId) ?? false;
+
+  /// 오늘 체크했거나 푼다. 체크했으면 true.
+  Future<bool> toggleCheck(String taskId) async {
+    final t = taskById(taskId);
+    if (t == null || !t.check) return false;
+    final day = todayKey;
+    final m = state.checks.putIfAbsent(day, () => {});
+    final on = m.remove(taskId) == null;
+    if (on) {
+      final now = clock();
+      m[taskId] = now.hour * 60 + now.minute;
+    }
+    if (m.isEmpty) state.checks.remove(day);
+    if (on) _greeting = [tr('체크! 잘했어!'), tr('하나 끝! 잊지 않았네!'), tr('좋아, 챙겼다!')][m.length % 3];
+    Analytics.log('check', {'cat': t.category.name, 'on': on});
+    await _commit();
+    return on;
+  }
+
+  /// 이 할 일을 체크한 날 수.
+  int checkTotal(String taskId) => state.checks.values.where((m) => m.containsKey(taskId)).length;
+
+  /// 그날 체크한 할 일과 시각(자정부터 분), 체크한 순서대로.
+  List<(TaskItem?, int)> checksOn(String day) {
+    // 새벽 4시 전은 그날의 끝이다.
+    int order(int m) => m < 240 ? m + 1440 : m;
+    final out = [for (final e in (state.checks[day] ?? const <String, int>{}).entries) (recordTask(e.key), e.value)];
+    return out..sort((a, b) => order(a.$2).compareTo(order(b.$2)));
+  }
+
+  /// 지금 할 일로 볼 때 그날 할 일이 체크만 하는 것뿐인가.
+  bool _checkOnly(String day) {
+    final ts = tasksOn(day);
+    return ts.isNotEmpty && ts.every((t) => t.check);
+  }
+
+  int _checksLeft(String day) => tasksOn(day).where((t) => t.check && !(state.checks[day]?.containsKey(t.id) ?? false)).length;
+
+  /// 오늘 할 일이 체크만 하는 것뿐인가. 홈은 시간 목표 대신 체크 수를 보여 준다.
+  bool get checkOnlyToday => _checkOnly(todayKey);
+
+  /// 오늘 체크한 수와 체크할 일 수.
+  (int, int) get checkCountToday {
+    final n = tasksToday.where((t) => t.check).length;
+    return (n - _checksLeft(todayKey), n);
+  }
+
+  /// 체크뿐인 날을 모두 체크했나. 지난 날은 그날 적어 둔 것으로 본다(나중에 할 일을 고쳐도 그대로).
+  bool _checkDayDone(String day) {
+    if (!state.checks.containsKey(day)) return false;
+    if (day.compareTo(todayKey) < 0) {
+      final g = state.goalLog[day];
+      return g != null && g.length > 2 && g[2] == 0;
+    }
+    return _checkOnly(day) && _checksLeft(day) == 0;
+  }
+
   int taskCreditedToday(String taskId) => taskCreditedOn(todayKey, taskId);
 
   int taskCreditedOn(String day, String taskId) => sessionsOn(day)
@@ -554,7 +624,7 @@ class AppController extends ChangeNotifier {
       .fold(0, (a, s) => a + s.creditedMinutes);
 
   int? get daysSinceLastRecord {
-    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) s.day, ...state.stamps];
+    final days = [for (final s in state.sessions) if (s.creditedMinutes > 0) s.day, ...state.stamps, ...state.checks.keys];
     if (days.isEmpty) return null;
     final last = days.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
     final today = DateTime.parse(todayKey);
@@ -585,7 +655,11 @@ class AppController extends ChangeNotifier {
     var week = 0;
     for (var wd = 1; wd <= 7; wd++) {
       final ts = state.tasks.where((t) => t.onWeekday(wd) && t.targetMinutes > 0);
-      if (ts.isNotEmpty) week += sunFor(ts.fold<int>(0, (a, t) => a + t.targetMinutes), ts);
+      if (ts.isNotEmpty) {
+        week += sunFor(ts.fold<int>(0, (a, t) => a + t.targetMinutes), ts);
+      } else if (state.tasks.any((t) => t.check && t.onWeekday(wd))) {
+        week += Rules.attendanceSunshine; // 체크뿐인 날은 도장 햇살만
+      }
     }
     // 목표 있는 할 일이 하나도 없으면 하루 60분으로 친다.
     return week == 0 ? sunFor(60, const []) : math.max(1, (week / 7).round());
@@ -609,11 +683,12 @@ class AppController extends ChangeNotifier {
   }
 
   /// 그날 목표 합계(할 일 목표 분의 합, 목표가 하나도 없으면 60분). 홈 시계의 목표 %가 된다.
-  /// 지난 날은 그날 적어 둔 값을 쓴다.
+  /// 지난 날은 그날 적어 둔 값을 쓴다. 체크만 하는 할 일뿐인 날은 0.
   int goalMinutesOn(String day) {
     if (day.compareTo(todayKey) < 0) {
       if (state.goalLog[day] case final g?) return g[0];
     }
+    if (_checkOnly(day)) return 0;
     final sum = tasksOn(day).fold<int>(0, (a, t) => a + t.targetMinutes);
     return sum > 0 ? sum : 60;
   }
@@ -645,8 +720,11 @@ class AppController extends ChangeNotifier {
     return m;
   }
 
-  /// 그날 목표를 채웠나.
-  bool goalMetOn(String day) => goalCreditedOn(day) >= goalMinutesOn(day);
+  /// 그날 목표를 채웠나. 체크뿐인 날은 모두 체크했을 때.
+  bool goalMetOn(String day) {
+    final goal = goalMinutesOn(day);
+    return goal == 0 ? _checkDayDone(day) : goalCreditedOn(day) >= goal;
+  }
 
   /// 오늘 기록을 끝낸 순서대로 (분류, 분). 하루 시계 조각이 된다.
   List<(TaskCategory, int)> todaySegments() => segmentsOn(todayKey);
@@ -727,7 +805,7 @@ class AppController extends ChangeNotifier {
   }
 
   Mood get mood => computeMood(
-        todayMinutes: creditedToday,
+        todayMinutes: state.checks.containsKey(todayKey) ? math.max(1, creditedToday) : creditedToday,
         daysSinceLastRecord: daysSinceLastRecordExcludingVacations,
         isVacationToday: isVacationToday,
         gaveFeedbackToday: state.feedbackDays.contains(todayKey),
@@ -761,6 +839,7 @@ class AppController extends ChangeNotifier {
 
   // ---------- 기록 ----------
   Future<void> start(String taskId) async {
+    if (taskById(taskId)?.check ?? false) return; // 시간을 재지 않는 할 일
     if (state.active != null) return;
     state.active = ActiveSession(taskId: taskId, start: clock());
     final t = taskById(taskId);
@@ -1213,7 +1292,7 @@ class AppController extends ChangeNotifier {
   int get tasksLeftToday {
     var n = 0;
     for (final t in tasksToday) {
-      if (t.targetMinutes > 0 && !taskDoneToday(t.id)) n++;
+      if ((t.check || t.targetMinutes > 0) && !taskDoneToday(t.id)) n++;
     }
     return n;
   }
@@ -1222,6 +1301,7 @@ class AppController extends ChangeNotifier {
   bool taskDoneToday(String taskId) {
     final t = taskById(taskId);
     if (t == null) return false;
+    if (t.check) return checkedToday(taskId);
     return taskCreditedToday(taskId) >= t.targetMinutes || state.doneEarly.contains('$todayKey|$taskId');
   }
 
@@ -1262,10 +1342,10 @@ class AppController extends ChangeNotifier {
     if (state.doneEarly.remove('$todayKey|$taskId')) await _commit();
   }
 
-  /// 그날 목표가 있는 할 일을 모두 채웠는가('다 했어요' 포함).
+  /// 그날 목표가 있는 할 일을 모두 채웠는가('다 했어요' 포함). 체크만 하는 할 일도 남아 있으면 아직이다.
   bool _allTasksDone(String day) {
     final ts = tasksOn(day).where((t) => t.targetMinutes > 0).toList();
-    if (ts.isEmpty) return false;
+    if (ts.isEmpty || _checksLeft(day) > 0) return false;
     for (final t in ts) {
       if (state.doneEarly.contains('$day|${t.id}')) continue;
       final m = sessionsOn(day).where((s) => s.taskId == t.id).fold<int>(0, (a, s) => a + s.creditedMinutes);
@@ -1281,8 +1361,8 @@ class AppController extends ChangeNotifier {
   }
 
   // ---------- 하루 마감·출석 도장 ----------
-  /// 오늘 도장을 찍을 수 있는가: 5분 이상 기록했고 아직 안 찍었다.
-  bool get canStampToday => creditedToday > 0 && !state.stamps.contains(todayKey);
+  /// 오늘 도장을 찍을 수 있는가: 5분 이상 기록했거나, 체크뿐인 날을 모두 체크했고, 아직 안 찍었다.
+  bool get canStampToday => (creditedToday > 0 || _checkDayDone(todayKey)) && !state.stamps.contains(todayKey);
 
   /// [day]를 마감한다: 도장(아직이면)과 '모두 달성' 보너스를 준다.
   StampResult _close(String day) {
@@ -1349,6 +1429,8 @@ class AppController extends ChangeNotifier {
     final days = {
       for (final s in state.sessions)
         if (s.creditedMinutes > 0 && !state.stamps.contains(s.day)) s.day,
+      for (final d in state.checks.keys)
+        if (!state.stamps.contains(d) && _checkDayDone(d)) d,
       ...state.perfectReady.keys,
     }.where((d) => d.compareTo(today) < 0).toList()
       ..sort();
@@ -1442,6 +1524,15 @@ class AppController extends ChangeNotifier {
         s.day, hm(s.start), hm(s.end), q(t?.title ?? tr('(지운 할 일)')),
         t?.category.label ?? '', s.creditedMinutes, s.seeds,
       ].join(','));
+    }
+    if (state.checks.isNotEmpty) {
+      b.writeln();
+      b.writeln(tr('날짜,시각,체크한 할 일'));
+      for (final d in (state.checks.keys.toList()..sort())) {
+        for (final (t, m) in checksOn(d)) {
+          b.writeln('$d,${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')},${q(t?.title ?? tr('(지운 할 일)'))}');
+        }
+      }
     }
     if (state.notes.isNotEmpty) {
       b.writeln();

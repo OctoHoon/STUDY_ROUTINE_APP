@@ -673,7 +673,7 @@ class _DaySheetState extends State<_DaySheet> {
                 color: const Color(0xFFFFF6D8),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text('🍑 ${niceLines(f)}', style: t.bodyMedium),
+              child: Text('🍑 ${keepWords(f)}', style: t.bodyMedium),
             ),
           ],
           const SizedBox(height: 12),

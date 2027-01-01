@@ -6,6 +6,7 @@ import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/models.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
+import 'package:haru_sprout/ui/keep_words.dart';
 import 'package:haru_sprout/ui/screens/records_screen.dart';
 import 'package:haru_sprout/ui/screens/tasks_screen.dart';
 import 'package:haru_sprout/ui/theme.dart';
@@ -74,7 +75,7 @@ void main() {
     expect(find.byKey(const Key('monthTask-비타민')), findsOneWidget);
     expect(find.text('2일 · 1시간 10분'), findsOneWidget);
     // 달 합계에는 이름 모르는 기록도 들어 있다.
-    expect(t.widget<Text>(find.byKey(const Key('monthSummary'))).data, contains('2시간 40분'));
+    expect(find.descendant(of: find.byKey(const Key('monthSummary')), matching: find.text('2시간 40분')), findsOneWidget);
     await t.tap(find.byKey(const Key('monthTask-영어')));
     await t.pumpAndSettle();
     expect(t.widget<Text>(find.byKey(const Key('taskCalTotal'))).data, '지금까지 1시간 30분 · 3일');
@@ -86,7 +87,7 @@ void main() {
     // 지난달에는 지난달 제목, 최근 7일은 없다. 달 이름을 누르면 돌아온다.
     await t.tap(find.byKey(const Key('prevMonth')));
     await t.pumpAndSettle();
-    expect(find.text('11월 할 일별'), findsOneWidget);
+    expect(find.text('11월에 한 일'), findsOneWidget);
     expect(find.byKey(const Key('weekSummary')), findsNothing);
     await t.tap(find.byKey(const Key('monthTitle')));
     await t.pumpAndSettle();
@@ -177,5 +178,38 @@ void main() {
     }
     expect(top(), open);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('최근 7일: 덜 했을 때 빼기로 말하지 않고, 더 했을 때만 알린다. 막대를 누르면 그날이 열린다', (t) async {
+    final a = c.state.tasks.first.id;
+    c.state.sessions
+      ..add(rec(a, DateTime(2026, 11, 28, 9), 120))
+      ..add(rec(a, DateTime(2026, 12, 5, 9), 50));
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    String line() => t.widget<Text>(find.byKey(const Key('weekLine'))).data!.replaceAll('\u2060', '');
+    expect(line(), contains('학습에 제일 공들였네'));
+    expect(find.textContaining('-1시간'), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('weekBar-2026-12-05')));
+    await t.tap(find.byKey(const Key('weekBar-2026-12-05')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('12월 5일 토요일'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    c.state.sessions.add(rec(a, DateTime(2026, 12, 6, 9), 130));
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    expect(line(), contains('1시간 더 했어'));
+  });
+
+  testWidgets('기록이 없는 주에는 펫의 말만, 그달 일기는 새것부터 세 줄과 더 보기', (t) async {
+    for (var d = 1; d <= 5; d++) {
+      c.state.notes['2026-12-0$d'] = '일기$d';
+    }
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    expect(find.byKey(const Key('weekTotal')), findsNothing);
+    expect(find.byKey(const Key('weekLine')), findsOneWidget);
+    expect((find.text(keepWords('일기5')).evaluate().length, find.text(keepWords('일기2')).evaluate().length), (1, 0));
+    await t.tap(find.text('2개 더 보기'));
+    await t.pump();
+    expect(find.text(keepWords('일기1')), findsOneWidget);
   });
 }

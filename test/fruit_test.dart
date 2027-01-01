@@ -19,7 +19,7 @@ void main() {
     c.notifyListeners();
     await t.pump();
     expect(find.text('2개'), findsOneWidget);
-    expect(find.text(niceLines(fortunes[1])), findsOneWidget);
-    expect(t.getTopLeft(find.text(niceLines(fortunes[1]))).dy < t.getTopLeft(find.text(niceLines(fortunes[0]))).dy, isTrue);
+    expect(find.text(keepWords(fortunes[1])), findsOneWidget);
+    expect(t.getTopLeft(find.text(keepWords(fortunes[1]))).dy < t.getTopLeft(find.text(keepWords(fortunes[0]))).dy, isTrue);
   });
 }

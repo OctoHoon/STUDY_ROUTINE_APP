@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haru_sprout/data/app_controller.dart';
+import 'package:haru_sprout/data/app_state.dart';
+import 'package:haru_sprout/data/storage.dart';
+import 'package:haru_sprout/domain/models.dart';
+import 'package:haru_sprout/domain/species.dart';
+import 'package:haru_sprout/ui/app.dart';
+import 'package:haru_sprout/ui/screens/records_screen.dart';
+import 'package:haru_sprout/ui/screens/tasks_screen.dart';
+import 'package:haru_sprout/ui/theme.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+/// 1-1 사용자 "기록·할 일 화면 개선, '지운 할 일'이 왜 필요한가"로 고친 것들.
+void main() {
+  late AppController c;
+  var now = DateTime(2026, 12, 7, 14);
+
+  SessionRecord rec(String id, DateTime start, int m) =>
+      SessionRecord(taskId: id, start: start, end: start.add(Duration(minutes: m)), creditedMinutes: m, seeds: m);
+
+  setUp(() async {
+    await initializeDateFormatting('ko');
+    now = DateTime(2026, 12, 7, 14);
+    c = AppController(storage: MemoryStorage(), clock: () => now);
+    await c.load();
+    await c.onboard(goal: '공부', species: Species.sprout, petName: '');
+    c.state.tutorialDone = true;
+    c.state.entered = true;
+    for (final t in [...c.state.tasks]) {
+      await c.removeTask(t.id);
+    }
+    await c.addTask('영어', TaskCategory.study, 60);
+    await c.addTask('기타', TaskCategory.hobby, 30, days: 1 << 2); // 수요일만(오늘은 월요일)
+  });
+
+  Future<void> show(WidgetTester t, Widget w) async {
+    t.view.physicalSize = const Size(393, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: haruTheme(), home: w));
+    await t.pump();
+  }
+
+  test('지웠다 같은 이름으로 다시 만들면 쌓은 기록을 잇고, 되돌리면 제자리로 온다', () async {
+    final a = c.state.tasks.first;
+    c.state.sessions.add(rec(a.id, DateTime(2026, 12, 6, 9), 40));
+    await c.removeTask(a.id);
+    expect(c.state.retired.single.id, a.id);
+    await c.restoreTask(a, 0);
+    expect((c.state.tasks.first.id, c.state.retired.length), (a.id, 0));
+    await c.removeTask(a.id);
+    await c.addTask(' 영어 ', TaskCategory.study, 20);
+    expect((c.state.tasks.last.id, c.state.tasks.last.targetMinutes), (a.id, 20));
+    expect(c.taskTotal(a.id), (40, 1));
+    // 분류가 다르면 다른 할 일이다(지난 기록의 분류가 바뀌지 않게).
+    await c.removeTask(a.id);
+    await c.addTask('영어', TaskCategory.hobby, 20);
+    expect(c.state.tasks.last.id, isNot(a.id));
+    expect(AppState.fromJsonString(c.state.toJsonString()).retired.single.category, TaskCategory.study);
+  });
+
+  testWidgets('기록 화면에 \'지운 할 일\'이 없고, 체크한 할 일과 할 일 달력이 보인다', (t) async {
+    final a = c.state.tasks.first;
+    await c.addTask('비타민', TaskCategory.life, 0, check: true);
+    c.state.sessions
+      ..add(rec('이름을 모르는 옛 할 일', DateTime(2026, 12, 2, 9), 90))
+      ..add(rec(a.id, DateTime(2026, 12, 3, 9), 40))
+      ..add(rec(a.id, DateTime(2026, 12, 4, 9), 30))
+      ..add(rec(a.id, DateTime(2026, 11, 20, 9), 20));
+    c.state.checks['2026-12-04'] = {c.state.tasks.last.id: 600};
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    expect(find.textContaining('지운 할 일'), findsNothing);
+    expect(find.byKey(const Key('monthTask-비타민')), findsOneWidget);
+    expect(find.text('2일 · 1시간 10분'), findsOneWidget);
+    // 달 합계에는 이름 모르는 기록도 들어 있다.
+    expect(t.widget<Text>(find.byKey(const Key('monthSummary'))).data, contains('2시간 40분'));
+    await t.tap(find.byKey(const Key('monthTask-영어')));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(find.byKey(const Key('taskCalTotal'))).data, '지금까지 1시간 30분 · 3일');
+    await t.tap(find.byKey(const Key('taskCalPrev')));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(find.byKey(const Key('taskCalMonth'))).data, '20분 · 1일');
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    // 지난달에는 지난달 제목, 최근 7일은 없다. 달 이름을 누르면 돌아온다.
+    await t.tap(find.byKey(const Key('prevMonth')));
+    await t.pumpAndSettle();
+    expect(find.text('11월 할 일별'), findsOneWidget);
+    expect(find.byKey(const Key('weekSummary')), findsNothing);
+    await t.tap(find.byKey(const Key('monthTitle')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('weekSummary')), findsOneWidget);
+  });
+
+  testWidgets('날짜 창에서 앞뒤 날로 넘기면 쓰던 일기가 그날에 남는다', (t) async {
+    c.state.sessions
+      ..add(rec('모름', DateTime(2026, 12, 5, 9), 30))
+      ..add(rec(c.state.tasks.first.id, DateTime(2026, 12, 6, 9), 30));
+    await show(t, Scaffold(body: Builder(builder: (x) => TextButton(onPressed: () => showDaySheet(x, c, DateTime(2026, 12, 6)), child: const Text('열기')))));
+    await t.tap(find.text('열기'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byKey(const Key('noteField')), '여섯째 날');
+    await t.tap(find.byKey(const Key('prevDay')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('12월 5일 토요일'), findsOneWidget);
+    expect(find.text('기록'), findsOneWidget);
+    expect((c.noteOn('2026-12-06'), c.noteOn('2026-12-05')), ('여섯째 날', ''));
+    await t.tap(find.byKey(const Key('nextDay')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('여섯째 날'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('밀어서 지우면 묻지 않고 지우고, 되돌리기를 누르면 제자리로', (t) async {
+    final ids = [for (final x in c.state.tasks) x.id];
+    await show(t, TasksScreen(controller: c, pushed: true));
+    expect(t.widget<Text>(find.byKey(const Key('tasksSummary'))).data, '오늘 할 일 1개 · 모두 1시간');
+    expect(find.textContaining('오늘은 쉬어요'), findsOneWidget);
+    await t.drag(find.byKey(Key('edit-${ids.first}')), const Offset(-380, 0));
+    await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
+    expect(c.state.tasks.map((x) => x.id), [ids.last]);
+    await t.tap(find.text('되돌리기'));
+    await t.pumpAndSettle();
+    expect(c.state.tasks.map((x) => x.id), ids);
+  });
+
+  testWidgets('손잡이를 끌면 바로 순서가 바뀐다', (t) async {
+    final ids = [for (final x in c.state.tasks) x.id];
+    await show(t, TasksScreen(controller: c, pushed: true));
+    final g = await t.startGesture(t.getCenter(find.byKey(const Key('dragHandle')).first));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(const Offset(0, 16));
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(c.state.tasks.map((x) => x.id), ids.reversed);
+  });
+
+  testWidgets('고치다 바깥을 눌러 닫으면 저장할 기회를 준다', (t) async {
+    final a = c.state.tasks.first;
+    await show(t, TasksScreen(controller: c, pushed: true));
+    await t.tap(find.byKey(Key('edit-${a.id}')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('taskTitle')), '영어 회화');
+    await t.tap(find.byKey(const Key('daysPreset-31')));
+    await t.pump();
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    expect(a.title, '영어');
+    await t.tap(find.text('저장'));
+    await t.pumpAndSettle();
+    expect((a.title, a.days), ('영어 회화', 31));
+  });
+
+  testWidgets('기록으로 넘기면 집이 접히고 오늘로 오면 다시 펴진다', (t) async {
+    t.view.physicalSize = const Size(393, 852);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(HaruApp(controller: c));
+    await t.pump(const Duration(seconds: 1));
+    double top() => t.getTopLeft(find.byKey(const Key('page-1'))).dy;
+    final open = top();
+    expect(open, greaterThan(200));
+    await t.tap(find.byKey(const Key('page-1')));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    expect(top(), lessThan(30));
+    await t.tap(find.byKey(const Key('page-0')));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    expect(top(), open);
+    await t.pumpWidget(const SizedBox());
+  });
+}

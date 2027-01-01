@@ -446,13 +446,24 @@ class AppController extends ChangeNotifier {
   String _newId() => '${clock().microsecondsSinceEpoch}-${_idSeq++}';
 
   Future<void> addTask(String title, TaskCategory category, int targetMinutes, {int days = TaskItem.everyDay, bool check = false}) async {
+    // 예전에 하던 할 일을 같은 이름으로 다시 만들면 그때 쌓은 기록을 이어 간다.
+    final old = state.retired.where((r) => r.title == title.trim() && r.category == category && r.check == check).lastOrNull;
+    if (old != null) state.retired.remove(old);
     state.tasks.add(TaskItem(
-        id: _newId(),
+        id: old?.id ?? _newId(),
         title: title.trim(),
         category: category,
         targetMinutes: check ? 0 : targetMinutes,
         days: days == 0 ? TaskItem.everyDay : days,
         check: check));
+    await _commit();
+  }
+
+  /// [removeTask] 바로 뒤의 되돌리기: 있던 자리에 그대로 돌려놓는다.
+  Future<void> restoreTask(TaskItem t, int index) async {
+    if (taskById(t.id) != null) return;
+    state.retired.removeWhere((r) => r.id == t.id);
+    state.tasks.insert(index.clamp(0, state.tasks.length), t);
     await _commit();
   }
 
@@ -508,6 +519,20 @@ class AppController extends ChangeNotifier {
       if (r.id == id) return r;
     }
     return null;
+  }
+
+  /// 기록에 보여 줄 이름. 이름을 남기기 전(12-29 전)에 지운 할 일의 기록은 이름을 알 수 없어 그냥 '기록'이라고만 한다
+  /// (1-1 사용자: '지운 할 일'이라는 말은 쓸모가 없다).
+  String recordTitle(String id) => recordTask(id)?.title ?? tr('one::기록');
+
+  /// 이름이 [title]인 할 일을 한 날들: (날 → 분, 체크한 날). 지웠다 다시 만든 것도 함께 센다.
+  (Map<String, int>, Set<String>) daysOfTask(String title) {
+    final ids = {for (final t in [...state.tasks, ...state.retired]) if (t.title == title) t.id};
+    final m = <String, int>{};
+    for (final s in state.sessions) {
+      if (s.creditedMinutes > 0 && ids.contains(s.taskId)) m[s.day] = (m[s.day] ?? 0) + s.creditedMinutes;
+    }
+    return (m, {for (final e in state.checks.entries) if (e.value.keys.any(ids.contains)) e.key});
   }
 
   /// 할 일은 있지만 오늘 요일에 하는 것이 없는 날.
@@ -1524,7 +1549,7 @@ class AppController extends ChangeNotifier {
     for (final s in sorted) {
       final t = recordTask(s.taskId);
       b.writeln([
-        s.day, hm(s.start), hm(s.end), q(t?.title ?? tr('(지운 할 일)')),
+        s.day, hm(s.start), hm(s.end), q(t?.title ?? ''),
         t?.category.label ?? '', s.creditedMinutes, s.seeds,
       ].join(','));
     }
@@ -1533,7 +1558,7 @@ class AppController extends ChangeNotifier {
       b.writeln(tr('날짜,시각,체크한 할 일'));
       for (final d in (state.checks.keys.toList()..sort())) {
         for (final (t, m) in checksOn(d)) {
-          b.writeln('$d,${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')},${q(t?.title ?? tr('(지운 할 일)'))}');
+          b.writeln('$d,${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')},${q(t?.title ?? '')}');
         }
       }
     }

@@ -11,6 +11,7 @@ import '../../domain/models.dart';
 import '../widgets/check_toggle.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
+import '../widgets/task_calendar.dart';
 
 /// 오늘 할 일: 분류별 목표 시간과 재생 버튼.
 class TasksScreen extends StatelessWidget {
@@ -43,12 +44,18 @@ class TasksScreen extends StatelessWidget {
         buildDefaultDragHandles: false,
         onReorder: (from, to) => c.moveTask(from, to > from ? to - 1 : to),
         header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(
-            keepWords(tr('누르면 고치기 · 꾹 눌러 끌면 순서 바꾸기 · 왼쪽으로 밀면 지우기')),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          if (c.state.tasks.isEmpty)
+          // 할 일을 늘리고 줄일 때 오늘 얼마나 벅찬지 바로 보이게.
+          if (c.state.tasks.isNotEmpty) ...[
+            Text(
+              [
+                tr('오늘 할 일 {p0}개', {'p0': c.tasksToday.length}),
+                if (c.tasksToday.any((t) => t.targetMinutes > 0)) tr('모두 {p0}', {'p0': fmtHm(c.todayGoalMinutes)}),
+              ].join(' · '),
+              key: const Key('tasksSummary'),
+              style: const TextStyle(fontSize: 14, color: inkColor, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+          ] else
             Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Text(tr('아직 할 일이 없어요.\n아래 버튼으로 첫 할 일을 만들어 보세요.'), textAlign: TextAlign.center),
@@ -62,7 +69,6 @@ class TasksScreen extends StatelessWidget {
               child: Dismissible(
               key: ValueKey(t.id),
               direction: c.state.active?.taskId == t.id ? DismissDirection.none : DismissDirection.endToStart,
-              confirmDismiss: (_) => _confirmDelete(context, t),
               background: Container(
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: 20),
@@ -70,10 +76,12 @@ class TasksScreen extends StatelessWidget {
                 decoration: BoxDecoration(color: const Color(0xFFFFD9D4), borderRadius: BorderRadius.circular(14)),
                 child: Text(tr('지우기'), style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
               ),
-              onDismissed: (_) => c.removeTask(t.id),
+              onDismissed: (_) => _remove(context, t),
               child: _TaskCard(
                 task: t,
                 done: c.taskCreditedToday(t.id),
+                resting: !c.tasksToday.contains(t),
+                dragIndex: c.state.tasks.length > 1 ? i : null,
                 checked: c.checkedToday(t.id),
                 onEdit: () => _editTask(context, t),
                 onPlay: () {
@@ -108,18 +116,24 @@ class TasksScreen extends StatelessWidget {
   /// 첫 화면의 '직접 만들기'도 같은 추가 시트를 쓴다.
   Future<void> addNew(BuildContext context) => _editTask(context, null);
 
-  Future<bool> _confirmDelete(BuildContext context, TaskItem t) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        content: Text(keepWords(tr('"{p0}"{p1} 지울까요? 지난 기록은 남아요.', {'p0': t.title, 'p1': josa(t.title, '을')}))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('아니요'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('지우기'))),
-        ],
-      ),
-    );
-    return sure == true;
+  /// 지우고 잠깐 되돌릴 수 있게 한다(묻는 창 대신). 지난 기록은 그대로 남는다.
+  Future<void> _remove(BuildContext context, TaskItem t) async {
+    final at = controller.state.tasks.indexOf(t);
+    if (at < 0) return;
+    final bar = ScaffoldMessenger.of(context);
+    await controller.removeTask(t.id);
+    bar
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 6),
+        content: Text(keepWords(tr('"{p0}"{p1} 지웠어요.', {'p0': t.title, 'p1': josa(t.title, '을')}))),
+        action: SnackBarAction(
+          label: tr('undo::되돌리기'),
+          textColor: const Color(0xFFFFD24A),
+          onPressed: () => controller.restoreTask(t, at),
+        ),
+      ));
   }
 
   /// 할 일 추가([t] 없음) 또는 고치기(카드를 누름: 이름·분류·목표, 지우기). 아래에서 올라오는 시트.
@@ -128,6 +142,7 @@ class TasksScreen extends StatelessWidget {
     var cat = t?.category ?? TaskCategory.study;
     var check = t?.check ?? false;
     var minutes = t == null || t.check ? 30 : t.targetMinutes.clamp(10, 240);
+    final first = minutes;
     var days = t?.days ?? TaskItem.everyDay;
     final ok = await showModalBottomSheet<String>(
       context: context,
@@ -140,7 +155,9 @@ class TasksScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => Padding(
           padding: EdgeInsets.fromLTRB(18, 10, 18, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
-          child: SingleChildScrollView(
+          // 저장 단추는 늘 아래에 붙어 있다(자판이 올라오면 밀어 내려야 보이던 것).
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Flexible(child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,21 +181,22 @@ class TasksScreen extends StatelessWidget {
                     ),
                 ]),
                 // 지금까지 쌓은 시간(고칠 때만): 조금씩 쌓인 게 보이면 힘이 난다.
+                // 누르면 그 할 일만의 달력이 열린다.
                 if (t != null)
-                  if (controller.checkTotal(t.id) case final d when t.check && d > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(tr('지금까지 {p0}일 체크했어요', {'p0': d}),
-                          key: const Key('checkTotal'),
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF2F7A38), fontWeight: FontWeight.w700)),
-                    )
-                  else if (controller.taskTotal(t.id) case (final m, final d) when m > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        tr('지금까지 모두 {p0} · {p1}일', {'p0': m < 60 ? tr('{p0}분', {'p0': m}) : tr('{p0}시간{p1}', {'p0': m ~/ 60, 'p1': m % 60 == 0 ? '' : tr(' {p0}분', {'p0': m % 60})}), 'p1': d}),
-                        key: const Key('taskTotal'),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF2F7A38), fontWeight: FontWeight.w700),
+                  if (_totalLine(t) case final line?)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        key: Key(t.check ? 'checkTotal' : 'taskTotal'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => showTaskCalendar(ctx, controller, t.title, t.category),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Flexible(child: Text(line, style: const TextStyle(fontSize: 13, color: Color(0xFF2F7A38), fontWeight: FontWeight.w700))),
+                            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF2F7A38)),
+                          ]),
+                        ),
                       ),
                     ),
                 const SizedBox(height: 8),
@@ -254,13 +272,23 @@ class TasksScreen extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 62,
-                    child: Text(tr('{p0}분', {'p0': minutes}),
+                    width: 84,
+                    child: Text(fmtHm(minutes), key: const Key('taskMinutes'),
                         textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: inkColor)),
                   ),
                 ]),
                 ],
                 _Label(tr('하는 요일')),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final (v, name) in [(TaskItem.everyDay, tr('매일')), (31, tr('평일')), (96, tr('주말'))])
+                    ChoiceChip(
+                      key: Key('daysPreset-$v'),
+                      label: Text(name),
+                      selected: days == v,
+                      onSelected: (_) => set(() => days = v),
+                    ),
+                ]),
+                const SizedBox(height: 8),
                 Row(children: [
                   for (var i = 0; i < 7; i++)
                     Expanded(
@@ -287,11 +315,14 @@ class TasksScreen extends StatelessWidget {
                       ),
                     ),
                 ]),
-                Padding(
+                if (days != TaskItem.everyDay) Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(days == TaskItem.everyDay ? tr('매일 해요') : tr('고른 요일에만 홈에 나오고, 그날 목표에 들어가요'),
+                  child: Text(tr('고른 요일에만 홈에 나오고, 그날 목표에 들어가요'),
                       style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
                 ),
+              ],
+            ),
+            )),
                 const SizedBox(height: 8),
                 FilledButton(
                   key: const Key('saveTask'),
@@ -305,25 +336,48 @@ class TasksScreen extends StatelessWidget {
                   onPressed: title.text.trim().isEmpty ? null : () => Navigator.pop(ctx, 'save'),
                   child: Text(t == null ? tr('추가하기') : tr('저장하기'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
-              ],
-            ),
-          ),
+          ]),
         ),
       ),
     );
     // 바깥을 눌러 닫은 것(null)은 그만두기다. 지우기 확인은 '지우기'를 눌렀을 때만 묻는다.
     if (t != null && ok == 'delete') {
       if (!context.mounted) return;
-      if (await _confirmDelete(context, t)) await controller.removeTask(t.id);
+      await _remove(context, t);
       return;
     }
-    if (ok != 'save' || title.text.trim().isEmpty) return;
+    final name = title.text.trim();
+    if (name.isEmpty) return;
+    Future<void> save() => _save(t, name, cat, minutes, days, check);
+    if (ok == 'save') return save();
+    // 저장하지 않고 닫았다: 바꾼 것이 있으면 말없이 버리지 않고 한 번 더 저장할 기회를 준다.
+    final changed = t == null || name != t.title || cat != t.category || check != t.check || days != t.days || (!check && minutes != first);
+    if (!changed || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 6),
+        content: Text(keepWords(tr('저장하지 않고 닫았어요.'))),
+        action: SnackBarAction(label: tr('저장'), textColor: const Color(0xFFFFD24A), onPressed: save),
+      ));
+  }
+
+  /// '지금까지 모두 3시간 · 5일'. 아직 한 날이 없으면 null.
+  String? _totalLine(TaskItem t) {
+    final checks = controller.checkTotal(t.id);
+    if (t.check && checks > 0) return tr('지금까지 {p0}일 체크했어요', {'p0': checks});
+    final (m, d) = controller.taskTotal(t.id);
+    return m == 0 ? null : tr('지금까지 모두 {p0} · {p1}일', {'p0': fmtHm(m), 'p1': d});
+  }
+
+  Future<void> _save(TaskItem? t, String title, TaskCategory cat, int minutes, int days, bool check) async {
     if (t == null) {
-      await controller.addTask(title.text, cat, minutes, days: days, check: check);
+      await controller.addTask(title, cat, minutes, days: days, check: check);
     } else {
       await controller.updateTask(
         t.id,
-        title: title.text,
+        title: title,
         category: cat,
         targetMinutes: check ? 0 : minutes,
         days: days,
@@ -399,12 +453,20 @@ class _TaskCard extends StatelessWidget {
     required this.task,
     required this.done,
     required this.checked,
+    required this.resting,
+    required this.dragIndex,
     required this.onPlay,
     required this.onEdit,
   });
   final TaskItem task;
   final int done;
   final bool checked;
+
+  /// 오늘 요일에는 하지 않는 할 일.
+  final bool resting;
+
+  /// 끌어서 순서를 바꾸는 손잡이의 자리(할 일이 하나면 없다).
+  final int? dragIndex;
   final VoidCallback onPlay;
   final VoidCallback onEdit;
 
@@ -427,14 +489,28 @@ class _TaskCard extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // 분류 색 띠(아이콘 대신)
               Container(width: 8, color: col),
+              if (dragIndex case final i?)
+                ReorderableDragStartListener(
+                  index: i,
+                  child: Semantics(
+                    label: tr('끌어서 순서 바꾸기'),
+                    child: const SizedBox(
+                      key: Key('dragHandle'),
+                      width: 36,
+                      child: Center(child: Icon(Icons.drag_indicator, size: 22, color: Color(0xFFB3A58C))),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+                  padding: EdgeInsets.fromLTRB(dragIndex == null ? 12 : 0, 12, 8, 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(task.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: inkColor)),
                     const SizedBox(height: 3),
                     Text(
-                      task.check
+                      resting && done == 0 && !checked
+                          ? [task.category.label, daysLabel(task.days), tr('오늘은 쉬어요')].join(' · ')
+                          : task.check
                           ? [task.category.label, if (task.days != TaskItem.everyDay) daysLabel(task.days), checked ? tr('오늘 했어요') : tr('체크만 하기')].join(' · ')
                           : tr('{p0}{p1} · {p2} / {p3}{p4}', {'p0': task.category.label, 'p1': task.days == TaskItem.everyDay ? '' : ' · ${daysLabel(task.days)}', 'p2': fmtHm(done), 'p3': fmtHm(task.targetMinutes), 'p4': p >= 1 ? tr(' · 달성!') : ''}),
                       style: TextStyle(fontSize: 12, color: p >= 1 ? const Color(0xFF2F7A38) : const Color(0xFF6F6152)),

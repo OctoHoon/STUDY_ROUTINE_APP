@@ -388,7 +388,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     return Column(
       children: [
-        Stack(
+        // '기록'으로 넘기면 집이 위로 접혀 달력이 화면을 다 쓴다(1-1 사용자: 기록 화면 쓰기 불편).
+        AnimatedBuilder(
+          animation: _pages,
+          builder: (context, house) {
+            final page = _pages.hasClients && _pages.position.hasContentDimensions ? _pages.page ?? 0 : _page.toDouble();
+            final open = (1 - page).clamp(0.0, 1.0);
+            return ClipRect(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: open,
+                child: TickerMode(enabled: open > 0, child: ExcludeSemantics(excluding: open == 0, child: house!)),
+              ),
+            );
+          },
+          child: Stack(
           children: [
             HouseStage(
               key: TutorialKeys.room,
@@ -507,6 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        ),
         Container(height: 2, color: inkColor),
         _PageSwitch(
           index: _page,
@@ -610,7 +625,9 @@ class _TaskChip extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: inkColor),
                   ),
                   // '완료 · 1시간 5분'이 잘리지 않게 넘치는 만큼만 줄인다.
-                  FittedBox(
+                  // 달성률도 이 줄 끝에 두어 이름이 칸 폭을 다 쓴다(1-1: '영어 단어 외…'로 잘리던 것).
+                  Row(children: [
+                  Expanded(child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -621,7 +638,17 @@ class _TaskChip extends StatelessWidget {
                         color: Color(0xFF6F6152),
                       ),
                     ),
+                  )),
+                  const SizedBox(width: 4),
+                  Text(
+                    early || checked ? '✓' : task.check ? '' : '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: complete ? const Color(0xFFC98A00) : inkColor,
+                    ),
                   ),
+                  ]),
                   const SizedBox(height: 3),
                   ExcludeSemantics(child: ClipRRect(
                     borderRadius: BorderRadius.circular(3),
@@ -635,15 +662,6 @@ class _TaskChip extends StatelessWidget {
                   )),
                 ],
               ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                early || checked ? '✓' : task.check ? '' : '${task.targetMinutes == 0 ? 0 : (100 * doneMinutes / task.targetMinutes).round()}%',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: complete ? const Color(0xFFC98A00) : inkColor,
-                ),
               ),
             ],
           ),

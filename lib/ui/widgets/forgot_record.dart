@@ -119,7 +119,7 @@ class _RecordRow extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: categoryColors[task?.category ?? TaskCategory.life]),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(task?.title ?? tr('지운 할 일'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
+          Expanded(child: Text(c.recordTitle(s.taskId), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
           Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
             Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
             // 중간에 쉰 시간은 기록에서 빠지니, 시간대와 분이 달라 보이는 까닭을 알려 준다.

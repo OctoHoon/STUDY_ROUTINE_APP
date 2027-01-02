@@ -2027,7 +2027,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   key: const Key('sulkBubble'),
                   left: petScreen.dx + petBox * 0.1,
                   top: petScreen.dy - petBox * 0.9,
-                  child: const IgnorePointer(child: _SulkBubble(size: 12)),
+                  child: IgnorePointer(child: MediaQuery.withNoTextScaling(child: const _SulkBubble(size: 12))),
                 ),
               if (widget.onCamMode != null && widget.showPet && !widget.edit)
                 Positioned(
@@ -2300,7 +2300,8 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // 집 그림처럼 기기 글자 크기를 안 따른다. 글만 커지면 잰 폭과 어긋나 세 줄 뒤가 잘렸다(1-2 점검).
+      child: MediaQuery.withNoTextScaling(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           constraints: const BoxConstraints(maxWidth: _maxText + 24),
           padding: const EdgeInsets.fromLTRB(10, 5, 10, 6),
@@ -2321,7 +2322,7 @@ class _Bubble extends StatelessWidget {
           offset: Offset(tailX - 7, -2),
           child: const CustomPaint(size: Size(14, 8), painter: _TailPainter(_fill, _line)),
         ),
-      ]),
+      ])),
     );
   }
 }

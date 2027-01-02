@@ -164,7 +164,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                   } catch (e) {
                     debugPrint(tr('내보내기 실패: {p0}', {'p0': e}));
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('내보내기를 못 했어요.'))));
+                      _tellFailed(ctx, tr('내보내기를 못 했어요.'));
                     }
                   }
                 },
@@ -185,7 +185,7 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
                   } catch (e) {
                     debugPrint(tr('백업 실패: {p0}', {'p0': e}));
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('백업 파일을 못 만들었어요.'))));
+                      _tellFailed(ctx, tr('백업 파일을 못 만들었어요.'));
                     }
                   }
                 },
@@ -220,6 +220,15 @@ Future<void> showSettingsSheet(BuildContext context, AppController c) {
     ),
   );
 }
+
+/// 설정 창이 화면을 덮고 있으면 아래에 뜨는 알림 띠가 창 뒤에 가려 안 보인다. 그래서 작은 창으로 알린다.
+Future<void> _tellFailed(BuildContext context, String text) => showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(keepWords(text)),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('확인')))],
+      ),
+    );
 
 /// 백업 파일을 골라 요약을 보여 주고, 확인하면 되살린다.
 Future<void> pickAndRestoreBackup(BuildContext context, AppController c, {Future<String?> Function()? pick}) async {

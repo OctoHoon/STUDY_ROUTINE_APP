@@ -103,6 +103,10 @@ Future<void> showTodayRecords(BuildContext context, AppController c) {
 String _hmLabel(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
 String _clock(DateTime t) => fmtClock(t.hour, t.minute);
 
+/// 기록 줄에서 시각을 이름 아래 줄로 내릴까. 글자가 크거나, 좁은 폰에서 '9:05 AM–10:05 AM'처럼 길면 한 줄에 다 안 들어간다.
+bool clockBelowTitle(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 12 || (appLang != AppLang.ko && MediaQuery.sizeOf(context).width < 380);
+
 class _RecordRow extends StatelessWidget {
   const _RecordRow({super.key, required this.c, required this.s, this.onTap});
   final AppController c;
@@ -112,6 +116,13 @@ class _RecordRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final task = c.recordTask(s.taskId);
+    final below = clockBelowTitle(context);
+    final clock = Column(crossAxisAlignment: below ? CrossAxisAlignment.start : CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+      Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
+      // 중간에 쉰 시간은 기록에서 빠지니, 시간대와 분이 달라 보이는 까닭을 알려 준다.
+      if (s.restMinutes > 0)
+        Text(tr('휴식 {p0}', {'p0': _hmLabel(s.restMinutes)}), key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF2F7A38))),
+    ]);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -124,13 +135,13 @@ class _RecordRow extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: categoryColors[task?.category ?? TaskCategory.life]),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(c.recordTitle(s.taskId), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor))),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-            Text('${_clock(s.start)}–${_clock(s.end)}', style: const TextStyle(fontSize: 13, color: Color(0xFF6F6152))),
-            // 중간에 쉰 시간은 기록에서 빠지니, 시간대와 분이 달라 보이는 까닭을 알려 준다.
-            if (s.restMinutes > 0)
-              Text(tr('휴식 {p0}', {'p0': _hmLabel(s.restMinutes)}), key: const Key('restLabel'), style: const TextStyle(fontSize: 11, color: Color(0xFF2F7A38))),
-          ]),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c.recordTitle(s.taskId), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: inkColor)),
+              if (below) clock,
+            ]),
+          ),
+          if (!below) clock,
           const SizedBox(width: 10),
           // 시간은 늘 한 줄로(폭을 고정하면 '2시간 30분'이 두 줄로 갈렸다). 모자라면 이름이 줄어든다.
           ConstrainedBox(

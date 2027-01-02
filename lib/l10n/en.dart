@@ -1075,7 +1075,7 @@ const Map<String, String> enDict = {
   '자격증 합격하기': 'Pass my exam',
   '자기 전에 하루 마감 도장 쾅 찍어 줘!': 'Stamp your day before bed!',
   '자동 백업': 'Automatic backup',
-  '자동 사본도 읽을 수 없었어요. 백업 파일이 있으면 설정에서 불러올 수 있어요.': 'The automatic copy couldn\'t be read either. If you have a backup file, you can load it in Settings.',
+  '자동 사본도 읽을 수 없었어요. 백업 파일이 있으면 첫 화면 아래 \'백업 불러오기\'로 되돌릴 수 있어요.': 'The automatic copy was unreadable too. If you have a backup file, use "Restore backup" at the bottom of the first screen.',
   '자신에게 친절하게. 남에게 하듯이.': 'Be kind to yourself, the way you are to others.',
   '작심삼일도 열 번 하면 한 달이야.': 'Quitting after three days, ten times over, still makes a month.',
   '작아도 반짝이고 있어.': 'Small, but still shining.',

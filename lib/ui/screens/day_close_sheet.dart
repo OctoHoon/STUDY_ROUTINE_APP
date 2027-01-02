@@ -199,6 +199,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
             maxLength: 100,
             decoration: InputDecoration(
               hintText: tr('한 줄 일기 (비워도 돼요)'),
+              hintMaxLines: 2,
               border: OutlineInputBorder(),
               isDense: true,
             ),
@@ -330,8 +331,9 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
           final text = ((t - 0.4) / 0.25).clamp(0.0, 1.0);
           return Material(
             color: Colors.transparent,
-            // 글자를 키우면 카드가 화면보다 길어질 수 있어 밀어 볼 수 있게 한다.
-            child: SafeArea(child: SingleChildScrollView(
+            // 글자를 키우면 카드가 화면보다 길어질 수 있어 카드만 밀어 보고, 닫는 단추는 늘 화면 안에 둔다.
+            child: SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: SingleChildScrollView(
               clipBehavior: Clip.none,
               padding: const EdgeInsets.all(12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -357,6 +359,8 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       const SizedBox(height: 4),
                       Text(widget.broken ? tr('그날까지 연속 {p0}일', {'p0': r.streak}) : tr('연속 출석 {p0}일째', {'p0': r.streak}),
                           textAlign: TextAlign.center,
+                          // 이미 큰 글이라 기기 글자 크기는 조금만 따른다.
+                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
                           style: TextStyle(
                               fontSize: r.milestone ? 34 : 28, color: inkColor, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
@@ -393,7 +397,8 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+            ]))),
+              const SizedBox(height: 4),
               Opacity(
                 opacity: ((t - 0.6) / 0.2).clamp(0.0, 1.0),
                 child: FilledButton(
@@ -409,7 +414,8 @@ class _StampCelebrationState extends State<_StampCelebration> with SingleTickerP
                       child: Text(tr('좋아!'), style: TextStyle(fontSize: 16))),
                 ),
               ),
-            ]))),
+              const SizedBox(height: 12),
+            ])),
           );
         },
       ),

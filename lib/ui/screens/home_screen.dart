@@ -13,6 +13,7 @@ import '../../domain/chatter.dart';
 import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../widgets/check_toggle.dart';
+import '../widgets/fit_text.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../../data/friend_sync.dart';
@@ -162,12 +163,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _eventOpen = false;
   }
 
+  /// 안내는 '오늘' 쪽의 할 일과 시계를 비춘다. '기록' 쪽에서 다시 보기를 누르면 먼저 '오늘'로 넘긴다.
+  void _tutorialPage() {
+    if (_page == 0 || controller.state.tutorialDone) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pages.hasClients && !controller.state.tutorialDone) _pages.jumpToPage(0);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final st = c.state;
     final species = st.species!;
     _maybeEvent();
+    _tutorialPage();
     final stage = c.stage;
     final next = species.nextThreshold(st.sunshine);
     String hm(int m) =>
@@ -182,6 +192,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ].join(' '),
       if (c.streak > 0) tr('출석 {p0}일째', {'p0': c.streak}),
     ].join(' · ');
+
+    // 글자를 많이 키우면 막대와 씨앗을 이름 아래 줄로 내린다(좁은 폰에서 이름이 'B…'로 잘리던 것, 1-2 점검).
+    final twoRows = MediaQuery.textScalerOf(context).scale(10) > 14;
+    final meter = [
+      // 다음 모습까지: 이름 옆 작은 햇살 막대 + 남은 시간(12-22 사용자: 긴 문구 대신 이름 옆에).
+      // 다 자라면 없다.
+      if (next != null) ...[
+        EvolveBar(
+          progress: species.progressFor(st.sunshine),
+          label: tr('{p0} 남음', {'p0': c.timeLeftLabel(next - st.sunshine)}),
+        ),
+        const SizedBox(width: 10),
+      ],
+      CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
+    ];
 
     final todayList = ListView(
       key: const Key('todayPage'),
@@ -209,30 +234,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             style: const TextStyle(fontSize: 19, color: inkColor),
                           ),
                         ),
-                        Text(
-                          sub,
-                          // 점 그림 대신 단계 숫자로 읽어 준다.
-                          semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
-                          // 글자를 키우면 단계 점이 잘리지 않게 두 줄까지.
-                          maxLines: MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
-                        ),
+                        // 점 그림 대신 단계 숫자로 읽어 준다. 글자를 키우면 단계 점이 잘리지 않게 두 줄까지.
+                        if (MediaQuery.textScalerOf(context).scale(10) > 12)
+                          Text(sub,
+                              semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)))
+                        else
+                          FitText(sub,
+                              alignment: Alignment.centerLeft,
+                              semanticsLabel: sub.replaceAll(RegExp('[●○]+'), Species.stageLabel(stage)),
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152))),
                       ],
                     ),
                   ),
-                  // 다음 모습까지: 이름 옆 작은 햇살 막대 + 남은 시간(12-22 사용자: 긴 문구 대신 이름 옆에).
-                  // 다 자라면 없다.
-                  if (next != null) ...[
-                    EvolveBar(
-                      progress: species.progressFor(st.sunshine),
-                      label: tr('{p0} 남음', {'p0': c.timeLeftLabel(next - st.sunshine)}),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  CurrencyChip(icon: seedIcon, value: st.seeds, label: tr('씨앗')),
+                  if (!twoRows) ...meter,
                 ],
               ),
+              if (twoRows) Padding(padding: const EdgeInsets.only(top: 6), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(children: meter))),
             ],
           ),
         ),

@@ -617,7 +617,7 @@ class _DaySheetState extends State<_DaySheet> {
     final species = c.state.species;
     final t = Theme.of(context).textTheme;
     // 글자를 많이 키우면 시각과 시간을 이름 아래 줄로 내린다(한 줄에 다 안 들어가서).
-    final bigText = _tight(context);
+    final bigText = _tight(context) || clockBelowTitle(context);
     Widget clock(SessionRecord s) =>
         Text([
           '${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}',
@@ -774,7 +774,8 @@ class _DaySheetState extends State<_DaySheet> {
             ),
           ),
           ],
-          Row(children: [
+          // 한 줄에 안 들어가면(영어·큰 글씨) 단추를 다음 줄로 내린다.
+          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
             // 기록·도장이 있는 날은 휴가로 바꿀 일이 없다.
             // 앱을 쓰기 전 날도 휴가로 칠 일이 없다(12-24 점검).
             if (vacation || (!stamped && sessions.isEmpty && checks.isEmpty && _key.compareTo(c.firstUseDay) >= 0))
@@ -784,8 +785,8 @@ class _DaySheetState extends State<_DaySheet> {
                 if (mounted) setState(() {});
               },
               child: Text(vacation ? tr('휴가 취소') : tr('휴가로 지정')),
-            ),
-            const Spacer(),
+            )
+            else const SizedBox.shrink(),
             FilledButton(
               key: const Key('saveNote'),
               onPressed: () async {

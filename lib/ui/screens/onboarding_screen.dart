@@ -200,6 +200,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               maxLength: Rules.maxGoalChars,
               decoration: InputDecoration(
                 hintText: tr('예: 올해 임용고시 합격하기'),
+                hintMaxLines: 2,
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,

@@ -2391,8 +2391,36 @@ class AppController extends ChangeNotifier {
   Future<void> setLang(String? code) async {
     if (code != state.lang) Analytics.log('lang_change', {'to': code ?? 'device'});
     state.lang = code;
-    applyLang();
+    _switchLang();
     await _commit();
+  }
+
+  /// 앱을 켜 둔 채 휴대폰 언어가 바뀌었을 때.
+  Future<void> deviceLangChanged() async {
+    if (state.lang != null) return;
+    final before = appLang;
+    _switchLang();
+    if (appLang != before) await _commit();
+  }
+
+  /// 언어를 바꾸고, 따로 짓지 않은 펫 이름(종 이름 그대로)도 새 언어로 옮긴다.
+  void _switchLang() {
+    final was = {for (final s in Species.values) s.name: s.defaultPetName};
+    applyLang();
+    String? now(String? sp, Object? name) => sp != null && name != null && was[sp] == name ? Species.fromName(sp).defaultPetName : null;
+    state.petName = now(state.species?.name, state.petName) ?? state.petName;
+    for (final e in state.parked.entries) {
+      if (now(e.key, e.value['name']) case final n?) e.value['name'] = n;
+    }
+    for (final e in state.petLog) {
+      if (now(e['sp'], e['name']) case final n?) e['name'] = n;
+    }
+    for (final g in state.goalsDone) {
+      if (g['pets'] == null) continue;
+      g['pets'] = PetMark.encodeList([
+        for (final p in PetMark.parseList(g['pets'])) PetMark(p.species, now(p.species.name, p.name) ?? p.name, p.stage),
+      ]);
+    }
   }
 
   /// 친구 기능을 시작했나(무엇이 보이는지 읽고 '시작하기'를 누른 뒤).

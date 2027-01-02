@@ -174,8 +174,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
     final name = e.card?.name ?? tr('친구');
     final pick = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      // 큰 글씨·작은 폰에서 맨 아래 '신고하기'가 화면 밖으로 밀리지 않게.
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (e.link == FriendLink.friend) ListTile(
             key: const Key('friendRemove'),
             leading: const Icon(Icons.person_remove_outlined),
@@ -197,7 +200,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             subtitle: Text(keepWords(tr('불쾌한 이름이나 글을 알려 주세요. 차단도 함께 돼요.'))),
             onTap: () => Navigator.pop(ctx, 'report'),
           ),
-        ]),
+        ])),
       ),
     );
     if (pick == null || !mounted) return;
@@ -292,7 +295,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 controller: _code,
                 textCapitalization: TextCapitalization.characters,
                 maxLength: 7,
-                decoration: InputDecoration(hintText: tr('친구 코드 (예: K7M-2QX)'), counterText: ''),
+                decoration: InputDecoration(hintText: tr('친구 코드 (예: K7M-2QX)'), hintMaxLines: 2, counterText: ''),
                 onSubmitted: (_) => _add(),
               ),
             ),

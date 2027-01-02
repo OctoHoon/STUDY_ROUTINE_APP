@@ -63,7 +63,7 @@ class TutorialOverlay extends StatefulWidget {
   State<TutorialOverlay> createState() => _TutorialOverlayState();
 }
 
-class _TutorialOverlayState extends State<TutorialOverlay> {
+class _TutorialOverlayState extends State<TutorialOverlay> with WidgetsBindingObserver {
   final _self = GlobalKey();
   int _i = 0;
   Rect? _hole;
@@ -72,6 +72,7 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_ready) {
       _focus();
     } else {
@@ -83,7 +84,20 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
     }
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// 화면을 돌리거나 크기가 바뀌면 비추는 자리도 다시 잰다.
+  @override
+  void didChangeMetrics() {
+    if (_ready) WidgetsBinding.instance.addPostFrameCallback((_) => _focus());
+  }
+
   Future<void> _focus() async {
+    if (!mounted) return;
     final step = widget.steps[_i];
     final ctx = step.target?.currentContext;
     if (ctx != null && step.navSlot == null) {
@@ -141,7 +155,8 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
             right: 14,
             top: cardAtTop ? 24 : null,
             bottom: cardAtTop ? null : 24 + (hole == null ? box.maxHeight * 0.3 : 0),
-            child: _Card(
+            // 작은 폰에서 큰 글씨면 안내 카드가 비추는 자리를 덮어서, 키우는 정도를 줄인다.
+            child: MediaQuery.withClampedTextScaling(maxScaleFactor: box.maxHeight < 700 ? 1.4 : 2, child: _Card(
               key: const Key('tutorialCard'),
               text: step.text,
               speaker: widget.speaker,
@@ -151,7 +166,7 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
               last: last,
               onNext: _next,
               onSkip: last ? null : widget.onDone,
-            ),
+            )),
           ),
         ]),
       );

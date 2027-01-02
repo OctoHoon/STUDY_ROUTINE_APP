@@ -67,7 +67,7 @@ class _StorageNoticeState extends State<StorageNotice> {
         content: Text(keepWords(switch (o) {
           LoadOutcome.trimmed => tr('읽을 수 없는 몇 줄만 빼고 모두 불러왔어요.'),
           LoadOutcome.fromCopy => tr('하루 한 번 남기는 자동 사본으로 되돌렸어요. 마지막에 한 기록이 빠졌을 수 있어요.'),
-          _ => tr('자동 사본도 읽을 수 없었어요. 백업 파일이 있으면 설정에서 불러올 수 있어요.'),
+          _ => tr('자동 사본도 읽을 수 없었어요. 백업 파일이 있으면 첫 화면 아래 \'백업 불러오기\'로 되돌릴 수 있어요.'),
         })),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('확인')))],
       ),

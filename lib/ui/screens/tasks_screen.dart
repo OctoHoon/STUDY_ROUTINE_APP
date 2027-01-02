@@ -9,6 +9,7 @@ import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
 import '../../domain/models.dart';
 import '../widgets/check_toggle.dart';
+import '../widgets/fit_text.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
 import '../widgets/task_calendar.dart';
@@ -491,7 +492,7 @@ class _CategoryButton extends StatelessWidget {
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               FittedBox(fit: BoxFit.scaleDown, child: Text(cat.label, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: inkColor))),
-              Text(_examples[cat]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
+              FitText(_examples[cat]!, alignment: Alignment.centerLeft, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
             ]),
           ),
         ]),

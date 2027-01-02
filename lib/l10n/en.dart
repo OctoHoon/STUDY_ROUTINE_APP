@@ -105,6 +105,7 @@ const Map<String, String> enDict = {
   '{p0} 목표를 채웠어!': '{p0}: goal reached!',
   '{p0} 붙이기': 'Add {p0}',
   '{p0} 사기': 'Buy {p0}',
+  '{p0} 쉬는 중': '{p0} on break',
   '{p0} 시간 늘리기': 'More time for {p0}',
   '{p0} 시간 줄이기': 'Less time for {p0}',
   '{p0} 알': '{p0} egg',

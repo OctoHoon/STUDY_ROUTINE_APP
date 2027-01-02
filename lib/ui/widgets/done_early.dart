@@ -7,10 +7,12 @@ import '../../domain/models.dart';
 import '../../domain/rules.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
+import '../steady.dart';
 
 /// 목표보다 일찍 끝났을 때 '다 했어요'로 오늘 달성 처리(12-20 사용자 요청).
 /// 목표 보너스는 달성과 똑같이, 5분 이상 기록했을 때 준다(12-24 사용자).
 Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t) async {
+  context = steadyContext(context); // 기록 화면에서 누르면 끝난 뒤 그 화면은 사라진다
   final done = c.taskCreditedToday(t.id) + (c.state.active?.taskId == t.id ? c.activeElapsed.inMinutes : 0);
   final ok = await showDialog<bool>(
     context: context,

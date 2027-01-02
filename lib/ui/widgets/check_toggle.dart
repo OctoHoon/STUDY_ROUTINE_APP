@@ -11,7 +11,10 @@ Future<void> toggleTaskCheck(BuildContext context, AppController c, TaskItem t) 
   final had = c.perfectReadyToday != null, could = c.canStampToday;
   final on = await c.toggleCheck(t.id);
   SfxPlayer.play(on ? Sfx.goal : Sfx.tap);
-  if (!on || !context.mounted) return;
+  if (!context.mounted) return;
+  // 바로 풀면 방금 띄운 '모두 달성!'이 거짓말로 남지 않게 거둔다.
+  if (!on) ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+  if (!on) return;
   final line = switch (c.perfectReadyToday) {
     (final s, _) when !had => tr('모두 달성! 하루 마감 때 씨앗 {p0} 더 받아요', {'p0': s}),
     _ when !could && c.canStampToday => tr('오늘 할 일을 모두 체크했어요. 하루 마감에서 도장을 찍어요!'),
@@ -20,7 +23,18 @@ Future<void> toggleTaskCheck(BuildContext context, AppController c, TaskItem t) 
   if (line == null) return;
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(keepWords(line))));
+    ..showSnackBar(SnackBar(
+      persist: false,
+      content: Text(keepWords(line)),
+      // 알림이 할 일 칸을 덮으니, 잘못 눌렀을 때 바로 풀 수 있게 한다.
+      action: SnackBarAction(
+        label: tr('undo::되돌리기'),
+        textColor: const Color(0xFFFFD24A),
+        onPressed: () {
+          if (c.checkedToday(t.id)) c.toggleCheck(t.id);
+        },
+      ),
+    ));
 }
 
 /// 체크 칸 그림: 안 했으면 빈 동그라미, 했으면 분류 색에 체크.

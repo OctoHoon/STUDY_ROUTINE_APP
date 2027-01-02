@@ -67,10 +67,13 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
             final split = ((t - 0.3) / 0.25).clamp(0.0, 1.0);
             final paper = Curves.easeOutBack.transform(((t - 0.5) / 0.5).clamp(0.0, 1.0));
             final swing = (_sway.value - 0.5) * 0.12;
-            return SizedBox(
-              width: 320,
-              height: 460,
+            // 글씨가 크면 쪽지가 길어지므로 쪽지 높이만큼 늘어나고, 화면보다 길면 밀어 본다(단추가 안 눌리던 것, 1-2 점검).
+            return SingleChildScrollView(
+              clipBehavior: Clip.none,
+              child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
               child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+                const SizedBox(width: 320, height: 460),
                 // 가지.
                 Positioned(top: 0, left: 40, right: 40, height: 60, child: CustomPaint(painter: _BranchPainter())),
                 // 열매(쪼개지면 반쪽이 양옆으로 떨어진다).
@@ -113,8 +116,8 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                     ]),
                   ),
                 if (paper > 0)
-                  Positioned(
-                    top: 150,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 150, bottom: 12),
                     child: Transform.scale(
                       scale: 0.4 + 0.6 * paper,
                       child: Opacity(
@@ -152,7 +155,7 @@ class _FortuneFruitState extends State<_FortuneFruit> with TickerProviderStateMi
                     ),
                   ),
               ]),
-            );
+            ));
           },
         ),
       ),

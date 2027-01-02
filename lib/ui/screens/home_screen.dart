@@ -119,11 +119,17 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 특별한 날(생일·기념일·명절)이면 한 번 선물 장면을 띄운다.
   void _maybeEvent() {
     final c = controller;
-    if (_eventOpen || !c.state.tutorialDone || !c.state.entered || !c.eventGiftReady) return;
+    // 다른 창이 떠 있거나 지난 도장을 알려 줄 참이면 기다린다(창이 겹쳐 뜨던 것, 1-2 점검). 그 창이 닫히면 다시 그려진다.
+    final clear = ModalRoute.of(context)?.isCurrent ?? true;
+    if (_eventOpen || !clear || c.autoStamped.isNotEmpty || !c.state.tutorialDone || !c.state.entered || !c.eventGiftReady) return;
     _eventOpen = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final e = c.eventToday;
-      if (!mounted || e == null) return;
+      if (!mounted) return;
+      if (e == null || ModalRoute.of(context)?.isCurrent == false) {
+        _eventOpen = false;
+        return;
+      }
       final seeds = await c.claimEvent();
       if (!mounted) return;
       await showEventGift(context, e, seeds, c.state.species!, c.stage);

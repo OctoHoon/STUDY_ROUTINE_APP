@@ -5,6 +5,7 @@ import '../keep_words.dart';
 import '../../data/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/rules.dart';
+import '../screens/evolve_scene.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
 
@@ -28,12 +29,18 @@ Future<void> confirmDoneEarly(BuildContext context, AppController c, TaskItem t)
     ),
   );
   if (ok != true) return;
-  final species = c.state.species;
+  final species = c.state.species, before = c.stage;
   final r = await c.markDoneEarly(t.id);
   if (r == null || !context.mounted) return;
   SfxPlayer.play(Sfx.goal);
   if (r.stopped case final s? when species != null) await showRewardDialog(context, s, species, c);
   if (!context.mounted) return;
+  // 보너스 햇살로 자랐으면 진화 장면을 보여 준다(말없이 모습만 바뀌던 것, 1-2 점검).
+  final from = r.stopped?.stageAfter ?? before;
+  if (species != null && c.stage > from) {
+    await showEvolveScene(context, species: species, from: from, to: c.stage, name: c.state.petName ?? species.defaultPetName);
+    if (!context.mounted) return;
+  }
   final parts = [
     if (r.bonusSeeds > 0) tr('목표 보너스 씨앗 {p0}', {'p0': r.bonusSeeds}),
     if (c.perfectReadyToday case (final s, _)) tr('모두 달성! 하루 마감 때 씨앗 {p0} 더 받아요', {'p0': s}),

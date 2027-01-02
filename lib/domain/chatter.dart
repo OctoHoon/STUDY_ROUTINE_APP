@@ -129,7 +129,8 @@ List<String> eggTapLines({bool seed = false}) => seed
     : [tr('(안에서 톡톡! 대답이 왔어요)'), tr('(알이 따뜻해졌어요)'), tr('(귀를 대니 콩닥콩닥…)')];
 
 /// 기록하는 동안 하는 말. 몇 분째인지에 따라 바뀌고, 30분마다 한 번 칭찬한다.
-String activityLine(String kind, int minutes) {
+/// [seed](시작한 시각의 분)에 따라 첫마디가 달라진다. 집에 없는 가구를 사 달라는 말은 하지 않는다(1-2 사용자).
+String activityLine(String kind, int minutes, {int seed = 0}) {
   if (minutes >= 30 && minutes % 30 < 2) {
     return tr('벌써 {p0}째야! 대단해!', {'p0': _hm(minutes - minutes % 30)});
   }
@@ -139,7 +140,7 @@ String activityLine(String kind, int minutes) {
     'hobby' => [tr('오늘도 즐겁게!'), tr('흥얼흥얼~ 이 시간이 좋아!'), tr('좋아하는 걸 하는 얼굴, 멋져!'), tr('조금씩 느는 게 보여!')],
     _ => [tr('하나씩 해치우자!'), tr('착착! 손이 빠른걸?'), tr('끝나면 개운할 거야~'), tr('네 덕분에 하루가 반짝해!')],
   };
-  return lines[(minutes ~/ 4) % lines.length];
+  return lines[(minutes ~/ 4 + seed) % lines.length];
 }
 
 /// 종마다 다른 말.

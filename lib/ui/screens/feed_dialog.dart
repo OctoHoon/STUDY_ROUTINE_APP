@@ -95,6 +95,7 @@ class _FeedDialogState extends State<_FeedDialog> {
     final chew = !_done && (_tick % _biteEvery) < 2 && _tick >= _biteEvery;
     return AlertDialog(
       key: const Key('feedDialog'),
+      scrollable: true,
       title: Text(_done
           ? (r.evolved ? tr('어? 몸이 근질근질…!') : tr('잘 먹었어요!'))
           : tr('{p0} 냠냠…', {'p0': r.snack.name})),

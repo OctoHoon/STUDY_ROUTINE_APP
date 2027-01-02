@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../domain/branch.dart';
 import '../domain/events.dart';
@@ -380,18 +381,21 @@ class AppController extends ChangeNotifier {
   int minutesBetween(String from, String to) => sessionsBetween(from, to).fold(0, (a, x) => a + x.creditedMinutes);
 
   /// [from]~[to] 사이에 함께한 펫들(지금 펫은 지금 단계로).
-  List<PetMark> petsBetween(String from, String to) => [
-        for (final e in state.petLog)
-          if ((e['from'] ?? '').compareTo(to) <= 0 && (e['to'] == null || e['to']!.compareTo(from) >= 0))
-            PetMark(
-              Species.fromName(e['sp'] ?? ''),
-              e['name'] ?? '',
-              e['to'] == null ? stage : (int.tryParse(e['stage'] ?? '') ?? 0),
-            ),
-      ];
+  /// 쉬었다 다시 데려온 펫은 가장 나중 모습으로 한 번만 센다.
+  List<PetMark> petsBetween(String from, String to) {
+    final out = <Species, PetMark>{};
+    for (final e in state.petLog) {
+      if ((e['from'] ?? '').compareTo(to) > 0 || (e['to'] != null && e['to']!.compareTo(from) < 0)) continue;
+      final sp = Species.fromName(e['sp'] ?? '');
+      out[sp] = PetMark(sp, e['name'] ?? '', e['to'] == null ? stage : (int.tryParse(e['stage'] ?? '') ?? 0));
+    }
+    return out.values.toList();
+  }
 
-  /// 펫 한 줄의 함께한 기간 기록 분.
-  int petEntryMinutes(Map<String, String> e) => minutesBetween(e['from'] ?? '', e['to'] ?? todayKey);
+  /// 펫 한 줄의 함께한 기간 기록 분. 펫을 바꾼 날에는 그 펫과 한 기록만 센다(예전 기록은 누구와 했는지 없어 모두 센다).
+  int petEntryMinutes(Map<String, String> e) => sessionsBetween(e['from'] ?? '', e['to'] ?? todayKey)
+      .where((x) => x.pet == null || x.pet == e['sp'])
+      .fold(0, (a, x) => a + x.creditedMinutes);
 
   /// 이룬 가훈들(오래된 것부터).
   List<DoneGoal> get doneGoals => [for (var i = 0; i < state.goalsDone.length; i++) DoneGoal.fromMap(i, state.goalsDone[i])];
@@ -419,7 +423,7 @@ class AppController extends ChangeNotifier {
       'since': since,
       'minutes': '${minutesBetween(since, today)}',
       'days': '$days',
-      if (top != null) 'top': top.key.label,
+      if (top != null) 'top': top.key.name,
       'pets': PetMark.encodeList(petsBetween(since, today)),
       if ((state.notes[today] ?? '').isNotEmpty) 'note': state.notes[today]!,
     });
@@ -436,7 +440,8 @@ class AppController extends ChangeNotifier {
   Future<void> renamePet(String name) async {
     final n = name.trim();
     if (n.isEmpty) return;
-    state.petName = n.length > Rules.maxPetNameChars ? n.substring(0, Rules.maxPetNameChars) : n;
+    // 이모지가 반쪽으로 잘려 깨지지 않게 보이는 글자 수로 자른다.
+    state.petName = n.characters.take(Rules.maxPetNameChars).toString();
     _openPetEntry?['name'] = state.petName!;
     await _commit();
   }
@@ -2115,7 +2120,15 @@ class AppController extends ChangeNotifier {
       ..branch = back?['branch'] == null ? null : TaskCategory.fromName(back!['branch'] as String)
       ..petName = (back?['name'] as String?) ?? s.defaultPetName
       ..petSince = (back?['since'] as String?) ?? todayKey;
-    state.petLog.add({'sp': s.name, 'name': state.petName!, 'from': todayKey});
+    // 오늘 쉬러 갔다가 오늘 돌아오면 쉬기 전 줄을 이어 쓴다(같은 펫이 여러 줄로 나뉘지 않게).
+    final last = state.petLog.where((e) => e['sp'] == s.name).lastOrNull;
+    if (last != null && last['to'] == todayKey) {
+      last
+        ..remove('to')
+        ..remove('stage');
+    } else {
+      state.petLog.add({'sp': s.name, 'name': state.petName!, 'from': todayKey});
+    }
     await _commit();
     return true;
   }
@@ -2243,17 +2256,20 @@ class AppController extends ChangeNotifier {
   DayEvent? get eventToday =>
       eventOn(clock(), birthday: state.birthday, petSince: state.petSince, petName: state.petName ?? tr('펫'));
 
+  /// 받은 선물을 적는 이름. 함께한 날 선물은 펫마다 따로다(둘째 펫의 100일이 빠지지 않게).
+  String _eventKey(DayEvent e) => '${clock().year}-${e.id}${e.id.startsWith('pet-') ? '-${state.species?.name}' : ''}';
+
   /// 오늘 특별한 날 선물을 아직 안 받았나.
   bool get eventGiftReady {
     final e = eventToday;
-    return e != null && state.species != null && !state.eventsClaimed.contains('${clock().year}-${e.id}');
+    return e != null && state.species != null && !state.eventsClaimed.contains(_eventKey(e));
   }
 
   /// 특별한 날 선물(씨앗)을 받는다. 받은 씨앗(이미 받았으면 0).
   Future<int> claimEvent() async {
     final e = eventToday;
     if (e == null || !eventGiftReady) return 0;
-    state.eventsClaimed.add('${clock().year}-${e.id}');
+    state.eventsClaimed.add(_eventKey(e));
     _gainSeeds(e.seeds);
     await _commit();
     return e.seeds;

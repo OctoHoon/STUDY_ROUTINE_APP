@@ -210,8 +210,9 @@ class _CelebrateState extends State<_Celebrate> with SingleTickerProviderStateMi
           }
           return Stack(children: [
             Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ConfettiPainter(t)))),
+            // 작은 폰·큰 글씨에서 화면보다 길면 밀어서 단추까지 내려간다.
             Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              child: SafeArea(child: SingleChildScrollView(clipBehavior: Clip.none, padding: const EdgeInsets.symmetric(vertical: 12), child: Column(mainAxisSize: MainAxisSize.min, children: [
                 widget.builder(t),
                 const SizedBox(height: 18),
                 FilledButton(
@@ -221,7 +222,7 @@ class _CelebrateState extends State<_Celebrate> with SingleTickerProviderStateMi
                       padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                       child: Text(tr('고마워!'), style: TextStyle(fontSize: 16))),
                 ),
-              ]),
+              ]))),
             ),
           ]);
         },

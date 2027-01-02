@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
 import '../../domain/hall.dart';
+import '../../domain/models.dart';
 import '../../domain/species.dart';
 import '../sfx.dart';
 import '../widgets/currency.dart';
@@ -28,6 +29,7 @@ class AlbumScreen extends StatefulWidget {
 class _AlbumScreenState extends State<AlbumScreen> {
   int _tab = 0;
   final _pages = PageController();
+  bool _jumping = false;
 
   @override
   void dispose() {
@@ -46,7 +48,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
           onTap: () {
             SfxPlayer.play(Sfx.tap);
             setState(() => _tab = i);
-            _pages.animateToPage(i, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+            // 두 칸을 건너뛸 때 가운데 탭이 잠깐 켜졌다 꺼지지 않게.
+            _jumping = true;
+            _pages.animateToPage(i, duration: const Duration(milliseconds: 260), curve: Curves.easeOut).whenComplete(() => _jumping = false);
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
@@ -88,7 +92,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
         child: PageView(
           key: const Key('albumPager'),
           controller: _pages,
-          onPageChanged: (i) => setState(() => _tab = i),
+          onPageChanged: (i) {
+            if (!_jumping) setState(() => _tab = i);
+          },
           children: [
             DexScreen(controller: widget.controller),
             HallScreen(controller: widget.controller),
@@ -122,7 +128,7 @@ class HallScreen extends StatelessWidget {
         final st = c.state;
         final done = c.doneGoals.reversed.toList();
         final since = st.goalSince ?? st.petSince ?? c.todayKey;
-        final dPlus = DateTime.parse(c.todayKey).difference(DateTime.parse(since)).inDays + 1;
+        final dPlus = daysBetween(DateTime.parse(since), DateTime.parse(c.todayKey)) + 1;
         return ListView(
           key: const Key('hallList'),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),

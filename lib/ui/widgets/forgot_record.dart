@@ -5,6 +5,7 @@ import '../../data/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/rules.dart';
 import '../keep_words.dart';
+import '../screens/evolve_scene.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
 import 'currency.dart';
@@ -23,7 +24,7 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
     builder: (ctx) => _ForgotSheet(c: c, taskId: taskId, edit: edit),
   );
   if (res == null || !context.mounted) return;
-  final species = c.state.species;
+  final species = c.state.species, before = c.stage;
   final (r, err) = edit == null ? await c.addForgotten(res.$1, res.$2, res.$3) : await c.editSession(edit, res.$1, res.$2, res.$3);
   if (!context.mounted) return;
   if (err != null) {
@@ -33,6 +34,10 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
   SfxPlayer.play(Sfx.goal);
   if (edit != null) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('기록을 고쳤어요.'))));
+    // 고쳐서 늘어난 햇살로 자랐을 때도 진화 장면을 보여 준다.
+    if (species != null && c.stage > before) {
+      await showEvolveScene(context, species: species, from: before, to: c.stage, name: c.state.petName ?? species.defaultPetName);
+    }
   } else if (r != null && species != null) {
     await showRewardDialog(context, r, species, c);
   }

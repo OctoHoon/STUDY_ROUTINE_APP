@@ -1,8 +1,10 @@
 import '../../l10n/tr.dart';
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../sfx.dart';
+import '../steady.dart';
 import 'settings_sheet.dart';
 import '../../data/app_controller.dart';
 import '../../domain/rules.dart';
@@ -45,7 +47,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 /// 방은 위에 두고, 아래 칸만 '오늘'과 '기록'을 좌우로 넘긴다.
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// 할 일 칩을 길게 누르면: 오늘은 다 했어요 / 되돌리기.
   Future<void> _taskMenu(BuildContext context, TaskItem t) async {
     final c = widget.controller;
@@ -108,33 +110,56 @@ class _HomeScreenState extends State<HomeScreen> {
   AppController get controller => widget.controller;
   VoidCallback get onGoTasks => widget.onGoTasks;
 
+  /// 켜 두기만 해도 시계 바늘·잠든 펫·'하루 마감' 단추가 시각을 따라가게 1분마다, 그리고 앱으로 돌아올 때 다시 그린다.
+  Timer? _minute;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) setState(() {});
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _minute?.cancel();
+    _eventWait?.cancel();
     _pages.dispose();
     super.dispose();
   }
 
   bool _eventOpen = false;
+  Timer? _eventWait;
 
   /// 특별한 날(생일·기념일·명절)이면 한 번 선물 장면을 띄운다.
   void _maybeEvent() {
     final c = controller;
-    // 다른 창이 떠 있거나 지난 도장을 알려 줄 참이면 기다린다(창이 겹쳐 뜨던 것, 1-2 점검). 그 창이 닫히면 다시 그려진다.
-    final clear = ModalRoute.of(context)?.isCurrent ?? true;
-    if (_eventOpen || !clear || c.autoStamped.isNotEmpty || !c.state.tutorialDone || !c.state.entered || !c.eventGiftReady) return;
+    if (_eventOpen || !c.state.tutorialDone || !c.state.entered || !c.eventGiftReady) return;
     _eventOpen = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final e = c.eventToday;
-      if (!mounted) return;
-      if (e == null || ModalRoute.of(context)?.isCurrent == false) {
-        _eventOpen = false;
-        return;
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openEvent());
+  }
+
+  Future<void> _openEvent() async {
+    if (!mounted) return;
+    final c = controller;
+    // 지난 도장 알림이나 다른 창이 떠 있으면 겹치지 않게 닫힌 뒤에 띄운다.
+    if (c.autoStamped.isNotEmpty || ModalRoute.of(context)?.isCurrent == false) {
+      _eventWait = Timer(const Duration(milliseconds: 600), _openEvent);
+      return;
+    }
+    final e = c.eventToday;
+    if (e != null && c.eventGiftReady) {
+      final ctx = steadyContext(context);
       final seeds = await c.claimEvent();
-      if (!mounted) return;
-      await showEventGift(context, e, seeds, c.state.species!, c.stage);
-      _eventOpen = false;
-    });
+      if (ctx.mounted) await showEventGift(ctx, e, seeds, c.state.species!, c.stage);
+    }
+    _eventOpen = false;
   }
 
   @override

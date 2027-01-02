@@ -64,7 +64,44 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
   late final TextEditingController _note =
       TextEditingController(text: widget.controller.noteOn(widget.controller.todayKey));
 
-  late final String _day = widget.controller.todayKey;
+  /// 창을 연 날. 쓰는 사이 새벽 4시가 지나도 일기는 이날 것이다.
+  late final String _day;
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _day = widget.controller.todayKey;
+  }
+
+  Future<void> _submit(String pet) async {
+    if (_closing) return; // 두 번 눌러도 한 번만
+    _closing = true;
+    final c = widget.controller;
+    final nav = Navigator.of(context);
+    if (c.todayKey != _day) {
+      // 쓰는 사이 하루가 넘어갔다. 일기는 그날에 남기고, 그날 도장은 잊은 날처럼 대신 찍어 알린다.
+      await c.setNote(_day, _note.text);
+      c.checkDayChange();
+      if (mounted) nav.pop();
+      return;
+    }
+    final r = await c.closeDay(note: _note.text);
+    if (mounted) nav.pop();
+    if (r == null || !widget.parent.mounted) {
+      SfxPlayer.play(Sfx.tap);
+      return;
+    }
+    await showStampCelebration(widget.parent, pet, r,
+        note: r.stamped ? null : tr('오늘 할 일 모두 달성!'),
+        stamps: c.state.stamps, vacations: c.state.vacations);
+    // 마감 선물: 열매 속 한 줄. 하루에 하나라 마감 뒤 보너스만 받을 때는 또 주지 않는다.
+    if (r.stamped) {
+      final f = await c.takeFortune(r.day);
+      if (widget.parent.mounted) await showFortuneFruit(widget.parent, f);
+    }
+    if (r.evolved && widget.parent.mounted) await _showEvolved(widget.parent, c, r);
+  }
 
   @override
   void dispose() {
@@ -78,7 +115,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
     final c = widget.controller;
     final today = c.todayKey;
     final rows = [for (final t in c.tasksToday) (t, c.taskCreditedToday(t.id))];
-    final undone = rows.where((r) => r.$1.check ? !c.checkedToday(r.$1.id) : r.$2 < r.$1.targetMinutes).toList();
+    final undone = rows.where((r) => !c.taskDoneToday(r.$1.id)).toList();
     // 할 일이 체크만 하는 것뿐인 날.
     final checks = c.checkOnlyToday ? c.checkCountToday : null;
     final gave = c.state.feedbackDays.contains(today);
@@ -137,7 +174,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
                 decoration: BoxDecoration(color: categoryColors[t.category], borderRadius: BorderRadius.circular(3)),
               ),
               title: Text(t.title),
-              trailing: Text(t.check ? (c.checkedToday(t.id) ? tr('체크했어요 ✓') : tr('아직이에요')) : '${fmtHm(m)} / ${fmtHm(t.targetMinutes)}'),
+              trailing: Text(t.check ? (c.checkedToday(t.id) ? tr('체크했어요 ✓') : tr('아직이에요')) : '${fmtHm(m)} / ${fmtHm(t.targetMinutes)}${c.taskDoneToday(t.id) ? ' ✓' : ''}'),
             ),
           if (perfect != null)
             Container(
@@ -184,22 +221,7 @@ class _DayCloseSheetState extends State<_DayCloseSheet> {
                 ? FilledButton.styleFrom(backgroundColor: stampInk, padding: const EdgeInsets.symmetric(vertical: 14))
                 : FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFFFC533), foregroundColor: inkColor, padding: const EdgeInsets.symmetric(vertical: 14)),
-            onPressed: () async {
-              final nav = Navigator.of(context);
-              final r = await c.closeDay(note: _note.text);
-              nav.pop();
-              if (r != null && widget.parent.mounted) {
-                await showStampCelebration(widget.parent, pet, r,
-                    note: r.stamped ? null : tr('오늘 할 일 모두 달성!'),
-                    stamps: c.state.stamps, vacations: c.state.vacations);
-                // 마감 선물: 열매 속 한 줄.
-                final f = await c.takeFortune(r.day);
-                if (widget.parent.mounted) await showFortuneFruit(widget.parent, f);
-                if (r.evolved && widget.parent.mounted) await _showEvolved(widget.parent, c, r);
-              } else {
-                SfxPlayer.play(Sfx.tap);
-              }
-            },
+            onPressed: () => _submit(pet),
             icon: Icon(canStamp ? Icons.approval : Icons.edit_note),
             label: Text(canStamp ? tr('도장 찍기') : perfect != null ? tr('보너스 받기') : tr('일기 저장'), style: const TextStyle(fontSize: 16)),
           ),

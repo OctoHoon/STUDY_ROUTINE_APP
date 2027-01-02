@@ -11,6 +11,7 @@ import '../../data/app_controller.dart';
 import '../../domain/chatter.dart';
 import '../../domain/rules.dart';
 import '../../domain/models.dart';
+import '../steady.dart';
 import '../widgets/check_in.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
@@ -72,10 +73,11 @@ class _TimerScreenState extends State<TimerScreen> {
   Future<void> _stop({DateTime? endAt}) async {
     final c = widget.controller;
     final species = c.state.species!;
+    final ctx = steadyContext(context); // 저장하는 사이 이 화면은 홈으로 바뀐다
     SfxPlayer.play(Sfx.stop);
     final result = await c.stop(endAt: endAt);
-    if (result != null && mounted) {
-      await showRewardDialog(context, result, species, c);
+    if (result != null && ctx.mounted) {
+      await showRewardDialog(ctx, result, species, c);
     }
   }
 

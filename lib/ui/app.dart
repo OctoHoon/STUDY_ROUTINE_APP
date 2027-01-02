@@ -214,17 +214,28 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     widget.controller.removeListener(_queueMissed);
+    _missedWait?.cancel();
     super.dispose();
   }
 
+  Timer? _missedWait;
+
   void _queueMissed() {
     if (widget.controller.autoStamped.isEmpty) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = widget.controller;
-      // 켜 둔 기록을 먼저 정리하고(그날 도장이 더 생길 수 있다), 다른 창이 떠 있으면 닫힌 뒤에 알린다.
-      if (!mounted || c.autoStamped.isEmpty || c.holdMissed || c.needsCheckIn || ModalRoute.of(context)?.isCurrent == false) return;
-      showMissedStamps(context, c);
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showMissed());
+  }
+
+  void _showMissed() {
+    final c = widget.controller;
+    if (!mounted || c.autoStamped.isEmpty) return;
+    // 켜 둔 기록을 먼저 정리하고(그날 도장이 더 생길 수 있다), 다른 창이 떠 있으면 닫힌 뒤에 알린다.
+    // 창이 닫혀도 알려 오는 것이 없으니 잠깐씩 다시 본다(예전엔 다음 기록을 시작할 때에야 떴다).
+    if (c.holdMissed || c.needsCheckIn || ModalRoute.of(context)?.isCurrent == false) {
+      _missedWait?.cancel();
+      _missedWait = Timer(const Duration(milliseconds: 600), _showMissed);
+      return;
+    }
+    showMissedStamps(context, c);
   }
 
   @override
@@ -312,7 +323,11 @@ class _ActiveBarState extends State<ActiveBar> {
   @override
   void initState() {
     super.initState();
-    _t = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      // 다른 탭에 둔 채 잊은 기록: '50:00:00' 대신 기록 화면으로 가서 얼마나 했는지 묻는다.
+      if (widget.controller.activeForgotten && ModalRoute.of(context)?.isCurrent != false) return widget.onTap();
+      setState(() {});
+    });
   }
 
   @override
@@ -326,7 +341,7 @@ class _ActiveBarState extends State<ActiveBar> {
     final c = widget.controller;
     final a = c.state.active;
     if (a == null) return const SizedBox.shrink();
-    final e = c.activeElapsed;
+    final e = c.activeForgotten ? Duration.zero : c.activeElapsed;
     String two(int n) => n.toString().padLeft(2, '0');
     final title = c.taskById(a.taskId)?.title ?? tr('기록');
     return Material(
@@ -341,7 +356,7 @@ class _ActiveBarState extends State<ActiveBar> {
             const Icon(Icons.fiber_manual_record, color: Color(0xFFE5484D), size: 14),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(tr('{p0} 기록 중', {'p0': title}), maxLines: 1, overflow: TextOverflow.ellipsis,
+              child: Text(c.onBreak ? tr('{p0} 쉬는 중', {'p0': title}) : tr('{p0} 기록 중', {'p0': title}), maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2B2233))),
             ),
             Text('${two(e.inHours)}:${two(e.inMinutes % 60)}:${two(e.inSeconds % 60)}',

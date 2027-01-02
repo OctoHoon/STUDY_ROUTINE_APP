@@ -38,6 +38,7 @@ void main() {
     expect(all.toSet().length, all.length);
     expect(activityLine('study', 0), '집중 중… 방해 금지!');
     expect({for (var m = 0; m < 16; m += 4) activityLine('life', m)}.length, 4);
+    expect({for (var i = 0; i < 4; i++) activityLine('exercise', 0, seed: i)}.length, 4, reason: '시작할 때마다 첫마디가 다르게');
     expect(activityLine('hobby', 61), '벌써 1시간째야! 대단해!');
   });
 

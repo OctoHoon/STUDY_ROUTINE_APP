@@ -11,8 +11,6 @@ import '../../data/app_controller.dart';
 import '../../domain/chatter.dart';
 import '../../domain/rules.dart';
 import '../../domain/models.dart';
-import '../../domain/house.dart';
-import '../../domain/furniture.dart';
 import '../widgets/check_in.dart';
 import '../widgets/currency.dart';
 import '../widgets/day_clock.dart';
@@ -121,7 +119,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 activity: c.onBreak ? null : cat,
                 activityTitle: task?.title,
                 activitySeed: c.state.active?.start.millisecondsSinceEpoch,
-                bubble: c.onBreak ? tr('잠깐 쉬자~ 기지개 쭉!') : _activityBubble(c, task?.title, cat, e.inMinutes),
+                bubble: c.onBreak ? tr('잠깐 쉬자~ 기지개 쭉!') : activityLine(cat.name, e.inMinutes, seed: c.state.active?.start.minute ?? 0),
                 skyClock: c.skyNow,
                 camMode: c.state.houseCam),
             // 기록 중에도 음악을 바로 끌 수 있게.
@@ -284,20 +282,6 @@ class _TimerScreenState extends State<TimerScreen> {
         }),
       ),
     );
-  }
-
-  /// 가구 이야기는 처음 몇 분만, 그 뒤로는 응원하는 말.
-  String _activityBubble(AppController c, String? title, TaskCategory cat, int minutes) =>
-      (minutes < 3 ? _wishFor(c, title) : null) ?? activityLine(cat.name, minutes);
-
-  /// 할 일에 어울리는 가구(기타 연습 → 통기타 등)가 집에 없으면 펫이 슬쩍 말해 준다(상점으로 이어지게).
-  String? _wishFor(AppController c, String? title) {
-    final wants = houseItemsForTitle(title);
-    if (wants.isEmpty || c.state.house.any((p) => wants.contains(p.itemId))) return null;
-    final f = furnitureById(wants.first);
-    if (f == null) return null;
-    // 사 두고 안 놓았으면 놓아 달라고, 없으면 있으면 좋겠다고.
-    return c.owns(f.id) ? tr('{p0}, 집에 놓아 주면 같이 할래!', {'p0': f.name}) : tr('{p0|이} 있으면 더 신날 텐데!', {'p0': f.name});
   }
 }
 

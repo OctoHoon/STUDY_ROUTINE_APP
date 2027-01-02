@@ -32,7 +32,10 @@ String _k(DateTime d) =>
 DayEvent? eventOn(DateTime day, {String? birthday, String? petSince, required String petName}) {
   final key = _k(day);
   final md = key.substring(5);
-  if (birthday != null && birthday == md) {
+  // 2월 29일은 윤년이 아니면 28일에 챙긴다.
+  final leapDay = md == '02-28' && DateTime(day.year, 2, 29).month != 2;
+  bool isOn(String d) => d == md || (leapDay && d == '02-29');
+  if (birthday != null && isOn(birthday)) {
     return DayEvent(
       id: 'birthday',
       emoji: '🎂',
@@ -46,7 +49,7 @@ DayEvent? eventOn(DateTime day, {String? birthday, String? petSince, required St
     if (since != null) {
       final days = daysBetween(since, day);
       final years = day.year - since.year;
-      if (years >= 1 && md == petSince.substring(5)) {
+      if (years >= 1 && isOn(petSince.substring(5))) {
         return DayEvent(
           id: 'pet-year',
           emoji: '🎉',

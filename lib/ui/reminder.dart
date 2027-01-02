@@ -159,11 +159,16 @@ class Reminder with WidgetsBindingObserver {
   /// 권한을 묻는다(설정에서 알림을 켤 때도). 이미 거절했으면 묻는 창은 안 뜨고 false.
   static Future<bool> requestPermission() async {
     if (!supported) return false;
-    await _init();
-    await (await SharedPreferences.getInstance()).setBool(_askedKey, true);
-    await _ios?.requestPermissions(alert: true, sound: true);
-    await _android?.requestNotificationsPermission();
-    await refreshAllowed();
+    try {
+      await _init();
+      await (await SharedPreferences.getInstance()).setBool(_askedKey, true);
+      await _ios?.requestPermissions(alert: true, sound: true);
+      await _android?.requestNotificationsPermission();
+      await refreshAllowed();
+    } catch (e) {
+      debugPrint('알림 권한 요청 실패: $e');
+      return false;
+    }
     // 허용 전에 건 예약은 버려졌을 수 있으니 다시 건다.
     _it?._last = '';
     _it?._changed();

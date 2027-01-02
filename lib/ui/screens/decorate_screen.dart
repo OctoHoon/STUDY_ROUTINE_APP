@@ -1012,6 +1012,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
     ]);
   }
 
+  bool _feeding = false;
+
   Widget _snackCard(Snack s, bool canEat) {
     if (s.free) canEat = c.freeSnackReady;
     final enough = c.state.seeds >= s.price;
@@ -1020,8 +1022,15 @@ class _DecorateScreenState extends State<DecorateScreen> {
       onTap: () async {
         if (!canEat) return _snack(s.free ? tr('무료 간식은 내일 또 받을 수 있어요.') : tr('오늘 간식은 다 먹었어요.'));
         if (!enough) return _snack(tr('씨앗이 모자라요.'));
-        final r = await c.feed(s.id);
-        if (r != null && mounted) await showFeedDialog(context, c, r);
+        // 먹는 창이 뜨기 전에 또 누르면 간식을 두 번 사던 것(1-2 점검).
+        if (_feeding) return;
+        _feeding = true;
+        try {
+          final r = await c.feed(s.id);
+          if (r != null && mounted) await showFeedDialog(context, c, r);
+        } finally {
+          _feeding = false;
+        }
       },
       child: Opacity(
         opacity: canEat && enough ? 1 : 0.5,
@@ -1126,11 +1135,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             else if (owned)
               FittedBox(fit: BoxFit.scaleDown, child: Text(tr('데려오기'), maxLines: 1, style: const TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold)))
             else
-              FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
-                const SizedBox(width: 3),
-                Text('${commas(sp.eggPrice)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              ])),
+              _price(sp.eggPrice),
           ]),
         ),
       ),

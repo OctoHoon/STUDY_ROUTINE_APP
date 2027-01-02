@@ -5,6 +5,7 @@ import '../../data/app_controller.dart';
 import '../../domain/models.dart';
 import '../../domain/rules.dart';
 import '../keep_words.dart';
+import '../screens/evolve_scene.dart';
 import '../screens/reward_dialog.dart';
 import '../sfx.dart';
 import 'currency.dart';
@@ -23,7 +24,7 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
     builder: (ctx) => _ForgotSheet(c: c, taskId: taskId, edit: edit),
   );
   if (res == null || !context.mounted) return;
-  final species = c.state.species;
+  final species = c.state.species, before = c.stage;
   final (r, err) = edit == null ? await c.addForgotten(res.$1, res.$2, res.$3) : await c.editSession(edit, res.$1, res.$2, res.$3);
   if (!context.mounted) return;
   if (err != null) {
@@ -33,6 +34,10 @@ Future<void> showForgotRecord(BuildContext context, AppController c, {String? ta
   SfxPlayer.play(Sfx.goal);
   if (edit != null) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('기록을 고쳤어요.'))));
+    // 고쳐서 늘어난 햇살로 자랐을 때도 진화 장면을 보여 준다.
+    if (species != null && c.stage > before) {
+      await showEvolveScene(context, species: species, from: before, to: c.stage, name: c.state.petName ?? species.defaultPetName);
+    }
   } else if (r != null && species != null) {
     await showRewardDialog(context, r, species, c);
   }
@@ -161,6 +166,19 @@ class _ForgotSheetState extends State<_ForgotSheet> {
   /// 고치는 기록에서 쉰 시간. 고쳐도 그대로 빼 둔다.
   int get _rest => widget.edit?.restMinutes ?? 0;
 
+  /// 시간 길이를 안 바꿨으면 적힌 길이를 그대로 쓴다. 분으로 어림하면 바로 앞 기록과 몇 초 겹칠 수 있다.
+  late final int _minutes0 = _minutes;
+  DateTime get _start => switch (widget.edit) {
+        final e? when _minutes == _minutes0 => _end.subtract(e.end.difference(e.start)),
+        _ => _end.subtract(Duration(minutes: _minutes + _rest)),
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    _minutes0; // 처음 길이를 적어 둔다
+  }
+
   /// 막대 끝: 보통 4시간, 그보다 긴 기록을 고칠 때는 그 길이까지.
   late final double _maxMinutes = (_minutes > 240 ? (_minutes / 5).ceil() * 5 : 240).toDouble();
 
@@ -202,7 +220,7 @@ class _ForgotSheetState extends State<_ForgotSheet> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c;
-    final start = _end.subtract(Duration(minutes: _minutes + _rest));
+    final start = _start;
     final err = c.recordTimeError(start, _end, ignore: widget.edit);
     final gone = widget.edit == null || c.taskById(widget.edit!.taskId) != null ? null : c.recordTask(widget.edit!.taskId);
     final t = Theme.of(context).textTheme;

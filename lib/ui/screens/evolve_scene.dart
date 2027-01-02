@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../domain/species.dart';
 import '../music.dart';
 import '../sfx.dart';
+import '../steady.dart';
 import '../widgets/pet_sprite.dart';
 import 'goal_achieved.dart';
 
@@ -20,6 +21,7 @@ Future<void> showEvolveScene(
   required String name,
   String? note,
 }) async {
+  context = steadyContext(context);
   await Navigator.of(context).push(PageRouteBuilder(
     opaque: false,
     barrierDismissible: false,
@@ -93,7 +95,8 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
   }
 
   void _skip() {
-    if (!_revealed) _main.value = (_tFlash + 260) / _total;
+    // value만 바꾸면 그 자리에서 멈춰 하얀 화면이 남는다(1-2 점검). 그 지점부터 이어서 재생한다.
+    if (!_revealed) _main.forward(from: (_tFlash + 250) / _total);
   }
 
   @override
@@ -193,7 +196,7 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
             ),
           ),
           Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: SafeArea(child: SingleChildScrollView(clipBehavior: Clip.none, child: Column(mainAxisSize: MainAxisSize.min, children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Text(title,
@@ -227,7 +230,7 @@ class _EvolveSceneState extends State<EvolveScene> with TickerProviderStateMixin
                   ),
                 ]),
               ),
-            ]),
+            ]))),
           ),
           if (!revealed && ms > 600)
             Positioned(

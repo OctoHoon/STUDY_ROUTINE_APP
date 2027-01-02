@@ -4,12 +4,14 @@ import 'package:haru_sprout/data/app_controller.dart';
 import 'package:haru_sprout/data/app_state.dart';
 import 'package:haru_sprout/data/storage.dart';
 import 'package:haru_sprout/domain/models.dart';
+import 'package:haru_sprout/domain/rules.dart';
 import 'package:haru_sprout/domain/species.dart';
 import 'package:haru_sprout/ui/app.dart';
 import 'package:haru_sprout/ui/keep_words.dart';
 import 'package:haru_sprout/ui/screens/records_screen.dart';
 import 'package:haru_sprout/ui/screens/tasks_screen.dart';
 import 'package:haru_sprout/ui/theme.dart';
+import 'package:haru_sprout/ui/widgets/pet_stamp.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 /// 1-1 사용자 "기록·할 일 화면 개선, '지운 할 일'이 왜 필요한가"로 고친 것들.
@@ -196,6 +198,11 @@ void main() {
     expect(find.text('12월 5일 토요일'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     c.state.sessions.add(rec(a, DateTime(2026, 12, 6, 9), 130));
+    // 쓴 지 두 주가 안 됐으면 그 전 7일이 반쪽이라 견주지 않는다.
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    expect(line(), isNot(contains('더 했어')));
+    await t.pumpWidget(const SizedBox());
+    c.state.sessions.add(rec(a, DateTime(2026, 11, 20, 9), 5));
     await show(t, Scaffold(body: RecordsScreen(controller: c)));
     expect(line(), contains('1시간 더 했어'));
   });
@@ -211,5 +218,96 @@ void main() {
     await t.tap(find.text('2개 더 보기'));
     await t.pump();
     expect(find.text(keepWords('일기1')), findsOneWidget);
+  });
+
+  // ---------- 1-2 버그 찾기 ----------
+  test('일기와 펫 이름은 눈에 보이는 글자로 세어 이모지가 깨지거나 사라지지 않는다', () async {
+    final long = '👨‍👩‍👧' * 100;
+    await c.setNote('2026-12-07', long);
+    expect(c.noteOn('2026-12-07'), long);
+    await c.renamePet('가${'😀' * 30}');
+    expect(c.state.petName, '가${'😀' * (Rules.maxPetNameChars - 1)}');
+  });
+
+  testWidgets('밀어 지우는 사이 다른 할 일을 끌어도 목록이 깨지지 않는다', (t) async {
+    await c.addTask('책', TaskCategory.study, 20);
+    await show(t, TasksScreen(controller: c, pushed: true));
+    final ids = [for (final x in c.state.tasks) x.id];
+    final handle = t.getCenter(find.byKey(const Key('dragHandle')).last);
+    await t.drag(find.byKey(Key('edit-${ids.first}')), const Offset(-380, 0));
+    final g = await t.startGesture(handle);
+    for (var i = 0; i < 20; i++) {
+      await g.moveBy(const Offset(0, -6));
+      await t.pump(const Duration(milliseconds: 30));
+      expect(t.takeException(), isNull);
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    // 잡고 있는 동안 기다렸다가 손을 떼면 지워진다.
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect({for (final x in c.state.tasks) x.id}, {...ids.skip(1)});
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('고치기 창의 누적과 할 일 달력의 합이 같다', (t) async {
+    final a = c.state.tasks.first;
+    c.state.sessions.add(rec(a.id, DateTime(2026, 12, 3, 9), 40));
+    await c.removeTask(a.id);
+    await c.addTask('영어', TaskCategory.hobby, 20);
+    c.state.sessions.add(rec(c.state.tasks.last.id, DateTime(2026, 12, 4, 9), 20));
+    await show(t, TasksScreen(controller: c, pushed: true));
+    await t.tap(find.byKey(Key('edit-${c.state.tasks.last.id}')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('지금까지 모두 1시간 · 2일'), findsOneWidget);
+  });
+
+  testWidgets('날짜 창은 다음 달 끝까지 넘길 수 있고, 이름 모르는 체크가 여럿이어도 열린다', (t) async {
+    c.state.checks['2026-12-06'] = {'모름1': 5, '모름2': 6};
+    await show(t, Scaffold(body: Builder(builder: (x) => TextButton(onPressed: () => showDaySheet(x, c, DateTime(2026, 12, 6)), child: const Text('열기')))));
+    await t.tap(find.text('열기'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+    bool canNext() => t.widget<IconButton>(find.byKey(const Key('nextDay'))).onPressed != null;
+    for (var i = 0; i < 56; i++) {
+      expect(canNext(), isTrue);
+      await t.tap(find.byKey(const Key('nextDay')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.textContaining('1월 31일'), findsOneWidget);
+    expect(canNext(), isFalse);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('오늘 할 일이 모두 쉬는 날이면 0개라고 하지 않는다', (t) async {
+    await c.removeTask(c.state.tasks.first.id);
+    await show(t, TasksScreen(controller: c, pushed: true));
+    expect(t.widget<Text>(find.byKey(const Key('tasksSummary'))).data, '오늘은 할 일이 없는 날이에요');
+  });
+
+  testWidgets('화면 읽어 주기에서도 최근 7일 막대를 누를 수 있다', (t) async {
+    final h = t.ensureSemantics();
+    c.state.sessions.add(rec(c.state.tasks.first.id, DateTime(2026, 12, 5, 9), 50));
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    expect(t.getSemantics(find.bySemanticsLabel('12월 5일, 50분').last), isSemantics(hasTapAction: true, isButton: true));
+    h.dispose();
+  });
+
+  testWidgets('큰 글씨에서도 달력 날짜가 도장에 가리지 않고 한 일 이름이 잘리지 않는다', (t) async {
+    final a = c.state.tasks.first;
+    c.state.sessions.add(rec(a.id, DateTime(2026, 12, 3, 9), 100));
+    c.state.stamps.add('2026-12-03');
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    await show(t, Scaffold(body: RecordsScreen(controller: c)));
+    final cell = find.byKey(const Key('day-2026-12-03'));
+    final num = t.getRect(find.descendant(of: cell, matching: find.text('3')));
+    final stamp = t.getRect(find.descendant(of: cell, matching: find.byType(PetStamp)));
+    expect(num.bottom, lessThanOrEqualTo(stamp.top + 5)); // 기울인 도장의 네모 귀퉁이만큼은 겹쳐도 된다.
+    final name = t.getRect(find.descendant(of: find.byKey(const Key('monthTask-영어')), matching: find.text('영어')));
+    expect(t.getRect(find.text('1일 · 1시간 40분')).top, greaterThanOrEqualTo(name.bottom));
   });
 }

@@ -2259,7 +2259,7 @@ class _MottoFrame extends StatelessWidget {
         child: Center(
           child: Text(
             // 한국어 낱말이 중간에서 끊기지 않게 글자 사이를 붙인다.
-            text.isEmpty ? tr('다짐') : text.split(' ').map((w) => w.split('').join('\u2060')).join(' '),
+            text.isEmpty ? tr('다짐') : text.split(' ').map((w) => w.characters.join('\u2060')).join(' '),
             // 낱말을 안 끊으니 20자 다짐은 두 줄에 안 들어갈 때가 많다 → 세 줄까지(12-24 점검).
             maxLines: _w <= 10 ? 2 : 3,
             textAlign: TextAlign.center,

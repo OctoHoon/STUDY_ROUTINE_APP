@@ -262,8 +262,6 @@
 "쉬기": "Break",
 "다 했어요": "All done",
 "여기까지": "Stop here",
-"{p0}, 집에 놓아 주면 같이 할래!": "Put a {p0} in the house and I'll join in!",
-"{p0|이} 있으면 더 신날 텐데!": "It'd be more fun with a {p0}!",
 "집중 중… 방해 금지!": "Focusing… do not disturb!",
 "헉헉, 같이 운동해요!": "Huff puff, let's work out together!",
 "오늘도 즐겁게!": "Have fun today!",
@@ -1450,5 +1448,6 @@
 "지난주 이맘때보다 {p0} 더 했어. 멋지다!": "{p0} more than this time last week. Amazing!",
 "요즘 {p0}에 제일 공들였네. 잘하고 있어!": "You've put the most into {p0} lately. Keep it up!",
 "하루 평균 {p0}": "{p0} a day on average",
-"이날은 어땠나요?": "How was this day?"
+"이날은 어땠나요?": "How was this day?",
+"{p0} 쉬는 중": "{p0} on break"
 }

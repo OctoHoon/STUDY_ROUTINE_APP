@@ -42,11 +42,15 @@ class DoneGoal {
         since: m['since'],
         minutes: int.tryParse(m['minutes'] ?? ''),
         days: int.tryParse(m['days'] ?? ''),
-        top: m['top'],
+        top: _topLabel(m['top']),
         pets: PetMark.parseList(m['pets']),
         note: m['note'],
       );
 }
+
+/// 활동 이름은 지금 언어로 보여 준다. 예전 저장본에는 그때 언어의 이름이 그대로 적혀 있다.
+String? _topLabel(String? v) =>
+    TaskCategory.values.where((c) => c.name == v || c.koLabel == v).firstOrNull?.label ?? v;
 
 /// 그때 함께한 펫(종·이름·단계).
 class PetMark {

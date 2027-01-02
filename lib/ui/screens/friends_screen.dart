@@ -111,13 +111,20 @@ class _FriendsScreenState extends State<FriendsScreen> {
     }
   }
 
+  /// 보여 줄 것을 바꾸면 기다리지 않고 바로 올린다(감춘 것이 잠시라도 남지 않게).
+  Future<void> _shareChanged() async {
+    _changed();
+    final card = widget.controller.myHouseCard();
+    if (card != null && f.ready) await _do(() => f.publish(card));
+  }
+
   void _say(String msg) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(keepWords(msg))));
   }
 
   Future<void> _begin() async {
     await widget.controller.setFriendsOn(true);
-    setState(() {});
+    _changed();
     await _connect();
   }
 
@@ -329,7 +336,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               now: now,
               onTap: e.card == null
                   ? null
-                  : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FriendHouseScreen(entry: e, controller: c))),
+                  : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FriendHouseScreen(entry: e, controller: c, friends: f))),
               onMenu: () => _menu(e),
             ),
           if (f.outgoing.isNotEmpty) ...[
@@ -351,9 +358,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             value: c.state.friendShareClock,
             onChanged: (v) async {
               await c.setFriendShareClock(v);
-              final card = c.myHouseCard();
-              if (card != null && f.ready) await f.publish(card);
-              setState(() {});
+              await _shareChanged();
             },
             title: Text(tr('오늘 시계 보여 주기')),
             subtitle: Text(keepWords(c.state.friendShareClock
@@ -366,9 +371,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             value: c.state.friendShareTitle,
             onChanged: (v) async {
               await c.setFriendShareTitle(v);
-              final card = c.myHouseCard();
-              if (card != null && f.ready) await f.publish(card);
-              setState(() {});
+              await _shareChanged();
             },
             title: Text(tr('할 일 이름과 다짐도 보여 주기')),
             subtitle: Text(keepWords(c.state.friendShareTitle
@@ -503,8 +506,8 @@ class _FriendTile extends StatelessWidget {
                         fontWeight: busy ? FontWeight.w700 : FontWeight.w500,
                         color: busy ? Color.lerp(col, inkColor, 0.35) : HaruColors.brown),
                   ),
-                  if (k != null && k.streak > 1)
-                    Text(tr('연속 {p0}일', {'p0': k.streak}), style: const TextStyle(fontSize: 12, color: HaruColors.brown)),
+                  if (k != null && k.streakAt(now) > 1)
+                    Text(tr('연속 {p0}일', {'p0': k.streakAt(now)}), style: const TextStyle(fontSize: 12, color: HaruColors.brown)),
                 ]),
               ),
             ),
@@ -517,18 +520,51 @@ class _FriendTile extends StatelessWidget {
 }
 
 /// 친구 집 구경(보기만): 친구 펫이 지금 하는 일을 집에서 한다.
-class FriendHouseScreen extends StatelessWidget {
-  const FriendHouseScreen({super.key, required this.entry, required this.controller});
+class FriendHouseScreen extends StatefulWidget {
+  const FriendHouseScreen({super.key, required this.entry, required this.controller, required this.friends});
   final FriendEntry entry;
   final AppController controller;
+  final FriendService friends;
+
+  @override
+  State<FriendHouseScreen> createState() => _FriendHouseScreenState();
+}
+
+class _FriendHouseScreenState extends State<FriendHouseScreen> {
+  late HouseCard _card = widget.entry.card!;
+  Timer? _tick;
+
+  AppController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.friends.addListener(_changed);
+    // 보고 있는 동안에도 '몇 분째'와 시계가 흘러간다.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
+
+  /// 친구가 기록을 시작하거나 끝내면 바로 바뀐다. 그사이 친구가 끊겼으면 마지막 모습을 그대로 둔다.
+  void _changed() {
+    for (final e in widget.friends.friends) {
+      if (e.uid == widget.entry.uid && e.card != null && mounted) setState(() => _card = e.card!);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.friends.removeListener(_changed);
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final k = entry.card!;
+    final k = _card;
     final now = DateTime.now();
     final busy = k.busyAt(now);
     // 오늘 기록: 끝낸 기록 + 지금 하는 중인 시간.
-    final total = (k.day == null || k.day == controller.todayKey ? k.todayMinutes : 0) + (busy ? now.difference(k.since!).inMinutes : 0);
+    final total = k.todayMinutesAt(now) + (busy ? now.difference(k.since!).inMinutes : 0);
     return Scaffold(
       appBar: AppBar(title: Text(tr('{p0}네 집', {'p0': k.name}))),
       body: Column(children: [
@@ -574,7 +610,7 @@ class FriendHouseScreen extends StatelessWidget {
               Text(
                   [
                     if (total > 0) tr('오늘 {p0} 기록', {'p0': _hm(total)}),
-                    if (k.streak > 1) tr('연속 출석 {p0}일', {'p0': k.streak}),
+                    if (k.streakAt(now) > 1) tr('연속 출석 {p0}일', {'p0': k.streakAt(now)}),
                   ].join(' · '),
                   style: const TextStyle(color: HaruColors.brown)),
               const SizedBox(height: 12),
@@ -590,8 +626,10 @@ class FriendHouseScreen extends StatelessWidget {
     );
   }
 
-  static String _hm(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));
+  String _hm(int m) => _friendHm(m);
 }
+
+String _friendHm(int m) => fmtHm(m);
 
 /// 친구의 오늘 시계(분류 색만, 할 일 이름 없음). 기록 중이면 시작부터 지금까지를 옅게 이어 그린다.
 class _FriendClock extends StatelessWidget {
@@ -633,7 +671,7 @@ class _FriendClock extends StatelessWidget {
       nowHour: hourNowOf(now),
       progress: today ? card.goal : 0,
       done: today && (card.goal ?? 0) >= 1,
-      label: FriendHouseScreen._hm(minutes),
+      label: _friendHm(minutes),
       sublabel: tr('목표 {p0}%', {'p0': ((today ? card.goal ?? 0 : 0) * 100).round()}),
       species: card.species,
       stage: card.stage,

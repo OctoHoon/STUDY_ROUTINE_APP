@@ -6,6 +6,7 @@ import '../../domain/rules.dart';
 import '../../domain/species.dart';
 import '../reminder.dart';
 import '../sfx.dart';
+import '../steady.dart';
 import 'evolve_scene.dart';
 import '../widgets/currency.dart';
 import '../widgets/pet_sprite.dart';
@@ -13,6 +14,7 @@ import '../widgets/pet_sprite.dart';
 /// 기록을 끝낸 직후의 보상 연출. 진화했으면 진화 장면을 먼저 보여 준다.
 Future<void> showRewardDialog(
     BuildContext context, StopResult r, Species species, AppController c) async {
+  context = steadyContext(context); // 진화 장면을 보는 사이 부른 화면이 사라져도 보상은 보여 준다
   if (r.evolved) {
     await showEvolveScene(context,
         species: species,

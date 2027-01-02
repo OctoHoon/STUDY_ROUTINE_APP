@@ -38,7 +38,11 @@ class FriendSync {
   }
 
   void _changed() {
-    if (!f.ready) return;
+    if (!f.ready || !c.friendsOn) {
+      _wait?.cancel();
+      _last = null; // 그만두었다 다시 시작하면 처음부터 올린다
+      return;
+    }
     _wait?.cancel();
     _wait = Timer(const Duration(seconds: 2), push);
   }
@@ -46,7 +50,7 @@ class FriendSync {
   /// 지금 카드를 올린다(바뀐 게 없으면 건너뛴다. 올린 시각은 비교에서 뺀다).
   Future<void> push() async {
     final card = c.myHouseCard();
-    if (card == null || !f.ready) return;
+    if (card == null || !f.ready || !c.friendsOn) return;
     final j = card.toJson()..remove('u');
     final s = jsonEncode(j);
     if (s == _last) return;

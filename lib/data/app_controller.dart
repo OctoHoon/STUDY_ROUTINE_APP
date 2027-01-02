@@ -148,21 +148,26 @@ class AppController extends ChangeNotifier {
     _fillBonusLog();
     _freezeDays();
     final gap = daysSinceLastRecord;
-    autoStamped = await stampMissedDays();
+    autoStamped = _stampMissed();
     _seenDay = todayKey;
     _recordDex();
-    // 예전 저장본: 펫을 맞은 날을 첫 기록 날로 어림한다.
-    if (state.species != null && state.petSince == null) {
-      final first = state.sessions.isEmpty ? null : state.sessions.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b);
-      state.petSince = dayKey(first ?? clock());
-    }
     _greetNewDay(gap);
     _migrate();
-    notifyListeners();
+    // 저장 공간이 모자라 못 적어도 앱은 열려야 한다(_commit은 실패를 알리기만 한다).
+    if (autoStamped.isNotEmpty) {
+      await _commit();
+    } else {
+      notifyListeners();
+    }
   }
 
   /// 예전 저장본을 지금 모양으로 옮긴다. 앱을 켤 때와 예전 백업을 불러왔을 때 모두 거친다(이미 옮긴 것은 그대로).
   void _migrate() {
+    // 펫을 맞은 날이 없으면 첫 기록 날로 어림한다.
+    if (state.species != null && state.petSince == null) {
+      final first = state.sessions.isEmpty ? null : state.sessions.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b);
+      state.petSince = dayKey(first ?? clock());
+    }
     _hangFirstMotto();
     _makeTrophyWall();
     _widenHouse();
@@ -815,7 +820,7 @@ class AppController extends ChangeNotifier {
     if (t.isEmpty) {
       state.notes.remove(day);
     } else {
-      state.notes[day] = t.length > 100 ? t.substring(0, 100) : t;
+      state.notes[day] = t.characters.take(100).string;
     }
     await _commit();
   }
@@ -1112,12 +1117,16 @@ class AppController extends ChangeNotifier {
   String? recordTimeError(DateTime start, DateTime end, {SessionRecord? ignore}) {
     if (!end.isAfter(start)) return tr('끝난 시각이 시작보다 늦어야 해요.');
     if (end.isAfter(clock().add(const Duration(minutes: 1)))) return tr('아직 오지 않은 시각이에요.');
-    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
+    // 새벽 4시를 걸쳐 한 기록은 오늘 것이니, 고칠 때도 처음 시작한 때까지는 넣을 수 있다.
+    final from = dayStartOf(todayKey), first = ignore != null && ignore.start.isBefore(from) ? ignore.start : from;
+    if (start.isBefore(_toMinute(first)) || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
     for (final x in state.sessions) {
       if (!identical(x, ignore) && x.start.isBefore(end) && start.isBefore(x.end)) return tr('그 시간에 이미 다른 기록이 있어요.');
     }
     return null;
   }
+
+  static DateTime _toMinute(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute);
 
   /// [from]은 고치기 전 기록: 쉰 시간을 그대로 옮긴다.
   Future<(StopResult?, String?)> _addRecord(String taskId, DateTime start, DateTime end, {SessionRecord? from}) async {
@@ -1125,7 +1134,7 @@ class AppController extends ChangeNotifier {
     if (taskById(taskId) == null && (from == null || from.taskId != taskId || recordTask(taskId) == null)) {
       return (null, tr('할 일을 골라 주세요.'));
     }
-    if (recordTimeError(start, end) case final err?) return (null, err);
+    if (recordTimeError(start, end, ignore: from) case final err?) return (null, err);
     final a = ActiveSession(taskId: taskId, start: start);
     if (from != null && from.restMinutes > 0 && end.difference(start).inMinutes > from.restMinutes) {
       a.pausedSeconds = from.restMinutes * 60;
@@ -1444,19 +1453,13 @@ class AppController extends ChangeNotifier {
     return r;
   }
 
-  /// 마감을 잊은 지난 날의 도장과 '모두 달성' 보너스를 대신 챙겨 준다. 연속 출석이 끊기지 않게.
-  Future<List<StampResult>> stampMissedDays() async {
-    final out = _stampMissed();
-    if (out.isNotEmpty) await storage.save(state);
-    return out;
-  }
-
   /// 잊고 있던 기록을 지난 날에 넣은 뒤: 그날 도장을 찍고 화면에 알린다.
   Future<void> settleMissedDays() async {
     autoStamped = [...autoStamped, ..._stampMissed()];
     if (autoStamped.isNotEmpty) await _commit();
   }
 
+  /// 마감을 잊은 지난 날의 도장과 '모두 달성' 보너스를 대신 챙겨 준다. 연속 출석이 끊기지 않게.
   List<StampResult> _stampMissed() {
     final today = todayKey;
     final days = {
@@ -1521,6 +1524,12 @@ class AppController extends ChangeNotifier {
     st.active = null;
     // 시험판에서 만든 백업이 정식 앱에 시험용 탭을 열지 않게.
     st.testMode = state.testMode;
+    // 친구 연결은 이 휴대폰의 계정 일이라 백업을 따르지 않는다. 쓰던 연결이 화면에서만 꺼진 채 남지 않게.
+    if (friendsOn) {
+      st.owned.add('hint:friendsOn');
+    } else {
+      st.owned.remove('hint:friendsOn');
+    }
     Analytics.log('backup_restore');
     _beforeRestore = state.toJsonString();
     state = st;
@@ -1528,7 +1537,8 @@ class AppController extends ChangeNotifier {
     _migrate();
     _fillBonusLog();
     _freezeDays();
-    autoStamped = await stampMissedDays();
+    autoStamped = _stampMissed();
+    _greeting = null;
     await _commit();
   }
 
@@ -1540,6 +1550,7 @@ class AppController extends ChangeNotifier {
     if (s == null) return false;
     _beforeRestore = null;
     state = AppState.fromJsonString(s);
+    autoStamped = []; // 방금 불러온 백업의 도장 알림이 남지 않게
     applyLang();
     await _commit();
     return true;
@@ -2338,7 +2349,8 @@ class AppController extends ChangeNotifier {
       wall: state.wall,
       activity: a == null || a.breakStart != null ? null : (t?.category ?? TaskCategory.life),
       title: share && a != null ? t?.title : null,
-      since: a?.start,
+      // 쉰 시간만큼 늦춰, 친구에게 보이는 '몇 분째'가 집중한 시간과 같게 한다.
+      since: a?.start.add(Duration(seconds: math.max(a.pausedSeconds, 0))),
       todayMinutes: creditedToday,
       streak: streak,
       updated: clock(),

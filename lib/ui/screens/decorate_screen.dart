@@ -993,7 +993,8 @@ class _DecorateScreenState extends State<DecorateScreen> {
         crossAxisCount: 3,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        childAspectRatio: 0.7,
+        // 글자를 키우면 네 줄이 차지하는 만큼 칸도 길어진다.
+        childAspectRatio: 0.7 / (1 + 0.55 * (MediaQuery.textScalerOf(context).scale(10) / 10 - 1).clamp(0.0, 1.0)),
         children: [for (final sp in list) _eggCard(sp, open)],
       ),
     ]);
@@ -1030,7 +1031,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             Expanded(child: Center(child: PetSprite(species: sp, stage: stage, size: 64))),
             Text(sp.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            Text(tr('키우기 {p0}', {'p0': sp.difficultyLabel}), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            Text(tr('키우기 {p0}', {'p0': sp.difficultyLabel}), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black54)),
             Text(sp == Species.sprout ? tr('금방 자라요') : tr('어른까지 {p0}', {'p0': c.growTimeLabel(sp)}),
                 key: Key('eggTime-${sp.name}'),
                 maxLines: 1,
@@ -1042,11 +1043,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
             else if (owned)
               Text(tr('데려오기'), style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
             else
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
-                const SizedBox(width: 3),
-                Text('${commas(sp.eggPrice)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              ]),
+              _price(sp.eggPrice),
           ]),
         ),
       ),
@@ -1274,11 +1271,11 @@ class _DecorateScreenState extends State<DecorateScreen> {
   /// 물건 값. 지금 씨앗으로 못 사면 흐리게(눌러서 미리 보는 건 된다).
   Widget _price(int price) => Opacity(
         opacity: c.state.seeds >= price ? 1 : 0.45,
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(seedIcon, width: 14, height: 14, filterQuality: FilterQuality.none, semanticLabel: tr('씨앗')),
           const SizedBox(width: 3),
           Text(commas(price), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-        ]),
+        ])),
       );
 
   /// 칸 아래 이름: 긴 이름은 잘리지 않게 조금 줄인다.

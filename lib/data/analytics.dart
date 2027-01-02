@@ -106,6 +106,8 @@ class Analytics {
   /// 오류 남기기. [fatal]은 앱이 못 버틴 오류.
   static void error(Object error, StackTrace? stack, {bool fatal = false, String? where}) {
     final first = stack?.toString().split('\n').firstWhere((l) => l.contains('haru_sprout'), orElse: () => '') ?? '';
+    // 깨진 글을 읽다 난 오류는 그 글 일부(일기·할 일 이름일 수 있다)를 담고 있어 종류만 남긴다.
+    if (error is FormatException) error = FormatException(error.message);
     final line = '${clock().toIso8601String().substring(5, 16)} ${fatal ? '!!' : '!'} ${where ?? ''} '
         '${error.toString().split('\n').first} ${first.trim()}';
     errors.add(line.length > 300 ? line.substring(0, 300) : line);

@@ -13,7 +13,8 @@ class Notice {
   final bool recording;
 
   /// 같은 예약인지 견줄 때 쓴다.
-  String get key => '$id|${at.toIso8601String()}|$title|$body';
+  /// 시간대가 바뀌면 같은 '21:30'이라도 다른 순간이라 세계 표준시로 적는다.
+  String get key => '$id|${at.toUtc().toIso8601String()}|$title|$body';
 }
 
 const goalNoticeId = 200, stillNoticeId = 201;

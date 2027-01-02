@@ -63,7 +63,7 @@ List<List<String>> _breaksToJson(List<(DateTime, DateTime)> b) =>
 
 List<(DateTime, DateTime)> _breaksFromJson(Object? j) => [
       for (final e in (j as List?) ?? const [])
-        (DateTime.parse((e as List)[0] as String), DateTime.parse(e[1] as String)),
+        (DateTime.parse((e as List)[0] as String).toLocal(), DateTime.parse(e[1] as String).toLocal()),
     ];
 
 class SessionRecord {
@@ -168,7 +168,7 @@ class ActiveSession {
         if (breakStart != null) 'breakAt': breakStart!.toUtc().toIso8601String(),
         if (pomoDone > 0) 'pomoDone': pomoDone,
         if (askAfterMinutes != defaultAskAfter) 'askAt': askAfterMinutes,
-        if (breaks.isNotEmpty) 'breaks': _breaksToJson(breaks),
+        if (breaks.isNotEmpty) 'breaks': _breaksToJson([for (final (s, e) in breaks) (s.toUtc(), e.toUtc())]),
       };
 
   factory ActiveSession.fromJson(Map<String, dynamic> j) => ActiveSession(

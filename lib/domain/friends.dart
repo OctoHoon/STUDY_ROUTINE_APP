@@ -158,6 +158,18 @@ class HouseCard {
     return d < staleAfter && d > const Duration(minutes: -5);
   }
 
+  /// 카드를 올린 지 며칠째인가(새벽 4시 기준). 친구가 앱을 안 열면 카드는 마지막 모습 그대로라,
+  /// 어제 올린 '오늘 기록'을 오늘 것으로 보이지 않게 한다.
+  int daysOldAt(DateTime now) => updated == null
+      ? 0
+      : daysBetween(DateTime.parse(logicalDayKey(updated!)), DateTime.parse(logicalDayKey(now)));
+
+  /// 오늘 기록한 분(오늘 올린 카드일 때만).
+  int todayMinutesAt(DateTime now) => daysOldAt(now) > 0 ? 0 : todayMinutes;
+
+  /// 연속 출석. 이틀 넘게 소식이 없으면 끊겼을 수 있어 보이지 않는다.
+  int streakAt(DateTime now) => daysOldAt(now) > 1 ? 0 : streak;
+
   /// 친구 목록에 보일 한 줄: "학습 중 · 32분째" / "쉬는 중 · 오늘 1시간 10분".
   String statusLine(DateTime now) {
     if (busyAt(now)) {
@@ -165,7 +177,8 @@ class HouseCard {
       final what = title ?? activity!.label;
       return tr('{p0} 중 · {p1}째', {'p0': what, 'p1': _hm(m)});
     }
-    return todayMinutes > 0 ? tr('쉬는 중 · 오늘 {p0}', {'p0': _hm(todayMinutes)}) : tr('쉬는 중');
+    final done = todayMinutesAt(now);
+    return done > 0 ? tr('쉬는 중 · 오늘 {p0}', {'p0': _hm(done)}) : tr('쉬는 중');
   }
 
   static String _hm(int m) => m < 60 ? tr('{p0}분', {'p0': m}) : (m % 60 == 0 ? tr('{p0}시간', {'p0': m ~/ 60}) : tr('{p0}시간 {p1}분', {'p0': m ~/ 60, 'p1': m % 60}));

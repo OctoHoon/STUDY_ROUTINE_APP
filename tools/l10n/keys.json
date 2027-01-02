@@ -345,6 +345,8 @@
 "쉬기": "lib/ui/screens/timer_screen.dart:244",
 "다 했어요": "lib/ui/screens/timer_screen.dart:261",
 "여기까지": "lib/ui/screens/timer_screen.dart:278",
+"{p0}, 집에 놓아 주면 같이 할래!": "lib/ui/screens/timer_screen.dart:300",
+"{p0|이} 있으면 더 신날 텐데!": "lib/ui/screens/timer_screen.dart:300",
 "기록하는 동안 들을 소리": "lib/ui/screens/timer_screen.dart:335",
 "소리 끄기": "lib/ui/screens/timer_screen.dart:342",
 "뽀모도로: 25분 집중, 5분 쉬기": "lib/ui/screens/timer_screen.dart:378",

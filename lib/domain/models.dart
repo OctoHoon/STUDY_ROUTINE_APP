@@ -130,6 +130,7 @@ class ActiveSession {
     this.breakStart,
     this.pomoDone = 0,
     this.askAfterMinutes = defaultAskAfter,
+    this.touched,
     List<(DateTime, DateTime)>? breaks,
   }) : breaks = breaks ?? [];
 
@@ -156,6 +157,9 @@ class ActiveSession {
   /// 집중 시간이 이만큼(분) 되면 아직 하고 있는지 묻는다. '계속 하는 중'을 누르면 뒤로 미룬다.
   int askAfterMinutes;
 
+  /// 쉬기·이어서·'계속 하는 중'을 마지막으로 누른 때. 켜 둔 채 잊었는지 가른다.
+  DateTime? touched;
+
   /// 끝난 쉬는 구간들.
   final List<(DateTime, DateTime)> breaks;
 
@@ -168,6 +172,7 @@ class ActiveSession {
         if (breakStart != null) 'breakAt': breakStart!.toUtc().toIso8601String(),
         if (pomoDone > 0) 'pomoDone': pomoDone,
         if (askAfterMinutes != defaultAskAfter) 'askAt': askAfterMinutes,
+        if (touched != null) 'touched': touched!.toUtc().toIso8601String(),
         if (breaks.isNotEmpty) 'breaks': _breaksToJson(breaks),
       };
 
@@ -179,6 +184,7 @@ class ActiveSession {
         breakStart: j['breakAt'] == null ? null : DateTime.parse(j['breakAt'] as String).toLocal(),
         pomoDone: (j['pomoDone'] as int?) ?? 0,
         askAfterMinutes: (j['askAt'] as int?) ?? defaultAskAfter,
+        touched: j['touched'] == null ? null : DateTime.parse(j['touched'] as String).toLocal(),
         breaks: _breaksFromJson(j['breaks']),
       );
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../domain/species.dart';
 import '../music.dart';
 import '../sfx.dart';
+import '../steady.dart';
 import '../widgets/pet_sprite.dart';
 import 'goal_achieved.dart';
 
@@ -20,6 +21,7 @@ Future<void> showEvolveScene(
   required String name,
   String? note,
 }) async {
+  context = steadyContext(context);
   await Navigator.of(context).push(PageRouteBuilder(
     opaque: false,
     barrierDismissible: false,

@@ -915,15 +915,17 @@ class AppController extends ChangeNotifier {
     return activeElapsed.inMinutes >= a.askAfterMinutes || breakElapsed.inMinutes >= Rules.sessionCheckMinutes;
   }
 
-  /// 켠 지 한참(12시간) 지난 기록. 계속하고 있었을 리 없다.
+  /// 켜거나 마지막으로 만진(쉬기·이어서·계속 하는 중) 지 한참(12시간) 지난 기록. 계속하고 있었을 리 없다.
+  /// 쉬어 가며 하루 종일 쓰는 사람의 기록은 켠 지 12시간이 넘어도 잊은 것이 아니다.
   bool get activeForgotten =>
-      state.active != null && clock().difference(state.active!.start).inHours >= Rules.forgottenAfterHours;
+      state.active != null && clock().difference(state.active!.touched ?? state.active!.start).inHours >= Rules.forgottenAfterHours;
 
   /// '계속 하는 중': 쉬고 있었으면 이어서 하고, 3시간 뒤에 다시 묻는다.
   Future<void> keepGoing() async {
     final a = state.active;
     if (a == null) return;
     if (a.breakStart != null) _endBreak(a);
+    a.touched = clock();
     a.askAfterMinutes = activeElapsed.inMinutes + Rules.sessionCheckMinutes;
     await _commit();
   }
@@ -954,7 +956,7 @@ class AppController extends ChangeNotifier {
   Future<void> pauseActive() async {
     final a = state.active;
     if (a == null || a.breakStart != null) return;
-    a.breakStart = clock();
+    a.breakStart = a.touched = clock();
     Analytics.log('break_start', {'min': _focusTime(a, clock()).inMinutes});
     await _commit();
   }
@@ -964,6 +966,7 @@ class AppController extends ChangeNotifier {
     final a = state.active;
     if (a == null || a.breakStart == null) return;
     _endBreak(a);
+    a.touched = clock();
     await _commit();
   }
 
@@ -1112,7 +1115,9 @@ class AppController extends ChangeNotifier {
   String? recordTimeError(DateTime start, DateTime end, {SessionRecord? ignore}) {
     if (!end.isAfter(start)) return tr('끝난 시각이 시작보다 늦어야 해요.');
     if (end.isAfter(clock().add(const Duration(minutes: 1)))) return tr('아직 오지 않은 시각이에요.');
-    if (logicalDayKey(start) != todayKey || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
+    // 새벽 4시를 넘겨 이어 한 기록은 끝난 날의 것이라, 고칠 때도 처음 시작한 때까지는 그대로 둘 수 있다.
+    final kept = ignore != null && !start.isBefore(ignore.start);
+    if ((logicalDayKey(start) != todayKey && !kept) || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
     for (final x in state.sessions) {
       if (!identical(x, ignore) && x.start.isBefore(end) && start.isBefore(x.end)) return tr('그 시간에 이미 다른 기록이 있어요.');
     }
@@ -1125,7 +1130,7 @@ class AppController extends ChangeNotifier {
     if (taskById(taskId) == null && (from == null || from.taskId != taskId || recordTask(taskId) == null)) {
       return (null, tr('할 일을 골라 주세요.'));
     }
-    if (recordTimeError(start, end) case final err?) return (null, err);
+    if (recordTimeError(start, end, ignore: from) case final err?) return (null, err);
     final a = ActiveSession(taskId: taskId, start: start);
     if (from != null && from.restMinutes > 0 && end.difference(start).inMinutes > from.restMinutes) {
       a.pausedSeconds = from.restMinutes * 60;

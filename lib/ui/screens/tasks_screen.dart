@@ -39,7 +39,9 @@ class TasksScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: Text(tr('할 일 추가')),
       ),
-      body: ReorderableListView(
+      body: _DragGuard(builder: (drag) => ReorderableListView(
+        onReorderStart: (_) => drag.dragging = true,
+        onReorderEnd: (_) => drag.dropped(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         buildDefaultDragHandles: false,
         onReorder: (from, to) => c.moveTask(from, to > from ? to - 1 : to),
@@ -47,7 +49,7 @@ class TasksScreen extends StatelessWidget {
           // 할 일을 늘리고 줄일 때 오늘 얼마나 벅찬지 바로 보이게.
           if (c.state.tasks.isNotEmpty) ...[
             Text(
-              [
+              c.tasksToday.isEmpty ? tr('오늘은 할 일이 없는 날이에요') : [
                 tr('오늘 할 일 {p0}개', {'p0': c.tasksToday.length}),
                 if (c.tasksToday.any((t) => t.targetMinutes > 0)) tr('모두 {p0}', {'p0': fmtHm(c.todayGoalMinutes)}),
               ].join(' · '),
@@ -76,6 +78,9 @@ class TasksScreen extends StatelessWidget {
                 decoration: BoxDecoration(color: const Color(0xFFFFD9D4), borderRadius: BorderRadius.circular(14)),
                 child: Text(tr('지우기'), style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
               ),
+              // 손을 떼고 나서 바로 지운다. 다른 할 일을 잡고 있는 사이에 목록이 줄면 끌기가 깨진다(1-2 점검).
+              resizeDuration: null,
+              confirmDismiss: (_) => drag.settled(),
               onDismissed: (_) => _remove(context, t),
               child: _TaskCard(
                 task: t,
@@ -109,7 +114,7 @@ class TasksScreen extends StatelessWidget {
             ),
             ),
         ],
-      ),
+      )),
     );
   }
 
@@ -365,10 +370,12 @@ class TasksScreen extends StatelessWidget {
 
   /// '지금까지 모두 3시간 · 5일'. 아직 한 날이 없으면 null.
   String? _totalLine(TaskItem t) {
-    final checks = controller.checkTotal(t.id);
-    if (t.check && checks > 0) return tr('지금까지 {p0}일 체크했어요', {'p0': checks});
-    final (m, d) = controller.taskTotal(t.id);
-    return m == 0 ? null : tr('지금까지 모두 {p0} · {p1}일', {'p0': fmtHm(m), 'p1': d});
+    // 눌러서 열리는 달력과 같은 수가 나오게 같은 셈을 쓴다(지웠다 다시 만든 것·시간 재기에서 체크로 바꾼 것 포함).
+    final (minutes, checked) = controller.daysOfTask(t.title);
+    final m = minutes.values.fold<int>(0, (a, b) => a + b);
+    final d = {...minutes.keys, ...checked}.length;
+    if (d == 0) return null;
+    return m == 0 ? tr('지금까지 {p0}일 체크했어요', {'p0': d}) : tr('지금까지 모두 {p0} · {p1}일', {'p0': fmtHm(m), 'p1': d});
   }
 
   Future<void> _save(TaskItem? t, String title, TaskCategory cat, int minutes, int days, bool check) async {
@@ -387,6 +394,51 @@ class TasksScreen extends StatelessWidget {
   }
 }
 
+/// 목록을 누르고 있는 손가락과 끌고 있는 할 일을 센다.
+class _Drag {
+  int _fingers = 0;
+  bool dragging = false;
+  bool _gone = false;
+
+  /// 놓은 할 일이 제자리로 가는 동안(0.25초)은 아직 끄는 중으로 본다.
+  void dropped() => Future.delayed(const Duration(milliseconds: 300), () => dragging = false);
+
+  /// 손을 모두 떼고 끌기도 끝나면 true, 그 전에 화면을 떠나면 false.
+  Future<bool> settled() async {
+    while (!_gone && (_fingers > 0 || dragging)) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    return !_gone;
+  }
+}
+
+class _DragGuard extends StatefulWidget {
+  const _DragGuard({required this.builder});
+  final Widget Function(_Drag drag) builder;
+
+  @override
+  State<_DragGuard> createState() => _DragGuardState();
+}
+
+class _DragGuardState extends State<_DragGuard> {
+  final _drag = _Drag();
+
+  @override
+  void dispose() {
+    _drag._gone = true;
+    super.dispose();
+  }
+
+  void _up(PointerEvent _) => _drag._fingers--;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _drag._fingers++,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: widget.builder(_drag),
+      );
+}
 Map<TaskCategory, String> get _hints => {
   TaskCategory.study: tr('영어 단어 외우기'),
   TaskCategory.exercise: tr('저녁 스트레칭'),

@@ -158,6 +158,9 @@ class _RecordsScreenState extends State<RecordsScreen> {
           if (hasNote) tr('한 줄 일기'),
         ].join(', '),
         excludeSemantics: true,
+        // 칸 크기는 정해져 있어 글자를 키우면 도장이 날짜를 가린다. 큰 글씨로는 누르면 열리는 날짜 창에서 본다.
+        child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.1,
         child: Container(
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
@@ -217,11 +220,18 @@ class _RecordsScreenState extends State<RecordsScreen> {
         ]),
       ),
       ),
+      ),
     );
   }
 }
 
 const _sub = Color(0xFF6F6152);
+
+/// 글자를 키웠거나 폰이 좁아 이름과 숫자가 한 줄에 다 안 들어가는 화면. 이때는 숫자를 이름 아래 줄로 내린다.
+bool _tight(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+  return scale > 1.3 || MediaQuery.sizeOf(context).width / scale < 310;
+}
 
 /// 작은 이름 위, 큰 값 아래의 요약 칸.
 Widget _stat(String label, String value) => Expanded(
@@ -366,6 +376,9 @@ class _MonthTasks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = rows.first.minutes;
+    final tight = _tight(context);
+    Widget sum(_TaskRow r) => Text([tr('{p0}일', {'p0': r.days}), if (r.minutes > 0) fmtHm(r.minutes)].join(' · '),
+        style: const TextStyle(fontSize: 13, color: _sub));
     return _Card(
       key: const Key('monthTasks'),
       title: tr('{p0}에 한 일', {'p0': DateFormat.MMMM(appLang.name).format(month)}),
@@ -387,10 +400,9 @@ class _MonthTasks extends StatelessWidget {
                         const SizedBox(width: 4),
                       ],
                       Expanded(child: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: inkColor))),
-                      const SizedBox(width: 8),
-                      Text([tr('{p0}일', {'p0': r.days}), if (r.minutes > 0) fmtHm(r.minutes)].join(' · '),
-                          style: const TextStyle(fontSize: 13, color: _sub)),
+                      if (!tight) ...[const SizedBox(width: 8), sum(r)],
                     ]),
+                    if (tight) sum(r),
                     if (r.minutes > 0) ...[
                       const SizedBox(height: 5),
                       ClipRRect(
@@ -448,7 +460,8 @@ class WeekSummaryCard extends StatelessWidget {
     final name = c.state.petName ?? '';
     final line = total == 0
         ? tr('이번 주는 아직 조용하네. 오늘 5분만 같이 해 볼까?')
-        : before > 0 && total - before >= 10
+        // 그 전 7일을 통째로 쓴 뒤에만 견준다(며칠 안 쓴 주와 견주면 늘 '더 했어'가 된다).
+        : before > 0 && total - before >= 10 && daysBetween(DateTime.parse(c.firstUseDay), today) >= 13
             ? tr('지난주 이맘때보다 {p0} 더 했어. 멋지다!', {'p0': fmtHm(total - before)})
             : tr('요즘 {p0}에 제일 공들였네. 잘하고 있어!', {'p0': cats.first.key.label});
     return _Card(
@@ -503,6 +516,7 @@ class WeekSummaryCard extends StatelessWidget {
       button: true,
       label: [DateFormat.MMMMd(appLang.name).format(d), if (sum > 0) fmtHm(sum)].join(', '),
       excludeSemantics: true,
+      onTap: () => showDaySheet(context, c, d),
       child: InkWell(
         key: Key('weekBar-$k'),
         borderRadius: BorderRadius.circular(8),
@@ -596,14 +610,19 @@ class _DaySheetState extends State<_DaySheet> {
     final total = sessions.fold<int>(0, (a, s) => a + s.creditedMinutes);
     final stamped = c.state.stamps.contains(_key);
     final vacation = c.state.vacations.contains(_key);
+    final now = DateTime.parse(c.todayKey);
+    final lastDay = dayKey(DateTime(now.year, now.month + 2, 0));
     final future = _key.compareTo(c.todayKey) > 0;
     final isToday = _key == c.todayKey;
     final species = c.state.species;
     final t = Theme.of(context).textTheme;
-    // 글자를 많이 키우면 시각을 이름 아래 줄로 내린다(한 줄에 다 안 들어가서).
-    final bigText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    // 글자를 많이 키우면 시각과 시간을 이름 아래 줄로 내린다(한 줄에 다 안 들어가서).
+    final bigText = _tight(context);
     Widget clock(SessionRecord s) =>
-        Text('${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}', style: t.bodySmall);
+        Text([
+          '${fmtClock(s.start.hour, s.start.minute)}–${fmtClock(s.end.hour, s.end.minute)}',
+          if (bigText) fmtHm(s.creditedMinutes),
+        ].join(' · '), style: t.bodySmall);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -625,7 +644,8 @@ class _DaySheetState extends State<_DaySheet> {
             IconButton(
               key: const Key('nextDay'),
               tooltip: tr('다음 날'),
-              onPressed: _key.compareTo(c.todayKey) < 0 ? () => _go(1) : null,
+              // 달력처럼 다음 달 끝까지(휴가를 미리 정할 때 하루씩 넘길 수 있게).
+              onPressed: _key.compareTo(lastDay) < 0 ? () => _go(1) : null,
               icon: const Icon(Icons.chevron_right),
             ),
           ]),
@@ -690,20 +710,22 @@ class _DaySheetState extends State<_DaySheet> {
                   ]),
                 ),
                 if (!bigText) clock(s),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 52),
-                  child: Text(fmtHm(s.creditedMinutes), maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: t.bodyLarge),
-                ),
+                if (!bigText) ...[
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 52),
+                    child: Text(fmtHm(s.creditedMinutes), maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: t.bodyLarge),
+                  ),
+                ],
                 // 고칠 수 있는 오늘 기록만 화살표를 보인다(말로 알려 주던 것).
                 if (isToday && c.state.active == null) const Icon(Icons.chevron_right, size: 20, color: _sub),
               ]),
             ),
             ),
           // 체크만 한 할 일은 시각과 함께 보여 준다.
-          for (final (task, at) in checks)
+          for (final (i, (task, at)) in checks.indexed)
             Padding(
-              key: Key('dayCheck-${task?.id}'),
+              key: Key('dayCheck-${task?.id ?? i}'),
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
                 Icon(Icons.check_box_rounded, size: 16, color: categoryColors[task?.category ?? TaskCategory.life]),

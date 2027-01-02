@@ -1,5 +1,6 @@
 import '../../l10n/tr.dart';
 import '../keep_words.dart';
+import '../widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
@@ -34,7 +35,7 @@ class DexScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             Row(children: [
-              Expanded(child: Text(tr('캐릭터 도감'), style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(child: FitText(tr('캐릭터 도감'), alignment: Alignment.centerLeft, style: Theme.of(context).textTheme.titleLarge)),
               const SizedBox(width: 8),
               Text('$found / ${shown.length}', key: const Key('dexCount'),
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6F6152))),
@@ -46,7 +47,8 @@ class DexScreen extends StatelessWidget {
               crossAxisCount: 3,
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
-              childAspectRatio: 0.82,
+              // 글자를 키우면 그림이 작아지지 않게 칸도 길어진다.
+              childAspectRatio: 1 / (1 / 0.82 + 0.34 * (MediaQuery.textScalerOf(context).scale(10) / 10 - 1)),
               children: [for (final s in shown) _card(context, s)],
             ),
           ],
@@ -85,13 +87,10 @@ class DexScreen extends StatelessWidget {
                   : petSilhouette(petStageAsset(s, s.lastStage), 80),
             ),
           ),
-          Text(known ? '${gold ? '★ ' : ''}${s.label}' : '???',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(
+          FitText(known ? '${gold ? '★ ' : ''}${s.label}' : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
+          FitText(
             known ? (isNow ? tr('함께 · {p0}', {'p0': s.names[st]}) : s.names[st]) : tr('키우기 {p0}', {'p0': s.difficultyLabel}),
             style: const TextStyle(fontSize: 12, color: Color(0xFF6F6152)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ]),
       ),

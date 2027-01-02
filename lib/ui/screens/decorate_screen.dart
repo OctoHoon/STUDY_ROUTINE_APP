@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import '../keep_words.dart';
+import '../widgets/fit_text.dart';
 
 import '../sfx.dart';
 import '../../data/app_controller.dart';
@@ -113,7 +114,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           padding: const EdgeInsets.all(10),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 0.78,
+          childAspectRatio: _cardRatio(0.78, 36),
           children: [
             for (final f in list) _card(f),
           ],
@@ -700,7 +701,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: !widget.embedded,
-            title: Text(tr('상점 · 꾸미기')),
+            title: FitText(tr('상점 · 꾸미기'), alignment: Alignment.centerLeft),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
@@ -809,11 +810,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
                         Expanded(
                           // 좁은 화면에서 잘리지 않게 이름 아래 작은 안내 한 줄.
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(sel.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text(selPlaced == null ? tr('놓을 칸을 눌러요') : tr('끌어서 옮겨요'),
-                                maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
+                            FitText(sel.name, alignment: Alignment.centerLeft, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            FitText(selPlaced == null ? tr('놓을 칸을 눌러요') : tr('끌어서 옮겨요'),
+                                alignment: Alignment.centerLeft, style: const TextStyle(fontSize: 11, color: Color(0xFF6F6152))),
                           ]),
                         ),
+                        _barButtons([
                         if (selPlaced != null) ...[
                           TextButton.icon(
                             key: const Key('rotateButton'),
@@ -840,6 +842,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
                           icon: const Icon(Icons.check, size: 18),
                           label: Text(tr('완료')),
                         ),
+                        ]),
                       ]),
                     ),
             )),
@@ -903,6 +906,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
     );
   }
 
+  /// 세 칸 카드의 가로세로 비율. 글자를 키우면 글([text]은 보통 크기일 때 글 높이)이 커진 만큼 카드도 길어진다.
+  double _cardRatio(double ratio, double text) {
+    final w = (MediaQuery.sizeOf(context).width - 36) / 3;
+    return w / (w / ratio + text * math.max(0, MediaQuery.textScalerOf(context).scale(10) / 10 - 1));
+  }
+
   Widget _snackGrid() {
     final left = c.snacksLeftToday;
     return ListView(padding: const EdgeInsets.all(10), children: [
@@ -916,7 +925,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         crossAxisCount: 3,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        childAspectRatio: 0.78,
+        childAspectRatio: _cardRatio(0.78, 36),
         children: [for (final s in snackCatalog) _snackCard(s, left > 0)],
       ),
     ]);
@@ -953,7 +962,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
           padding: const EdgeInsets.all(6),
           child: Column(children: [
             Expanded(child: Center(child: PixelImage(s.asset, size: 64))),
-            Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+            FitText(s.name, style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 2),
             // 좁은 폰에서는 가격 줄이 넘치지 않게 줄여서 맞춘다.
             FittedBox(
@@ -993,8 +1002,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         crossAxisCount: 3,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        // 글자를 키우면 네 줄이 차지하는 만큼 칸도 길어진다.
-        childAspectRatio: 0.7 / (1 + 0.55 * (MediaQuery.textScalerOf(context).scale(10) / 10 - 1).clamp(0.0, 1.0)),
+        childAspectRatio: _cardRatio(0.7, 70),
         children: [for (final sp in list) _eggCard(sp, open)],
       ),
     ]);
@@ -1029,19 +1037,16 @@ class _DecorateScreenState extends State<DecorateScreen> {
           padding: const EdgeInsets.all(6),
           child: Column(children: [
             Expanded(child: Center(child: PetSprite(species: sp, stage: stage, size: 64))),
-            Text(sp.label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            Text(tr('키우기 {p0}', {'p0': sp.difficultyLabel}), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            Text(sp == Species.sprout ? tr('금방 자라요') : tr('어른까지 {p0}', {'p0': c.growTimeLabel(sp)}),
+            FitText(sp.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            FitText(tr('키우기 {p0}', {'p0': sp.difficultyLabel}), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            FitText(sp == Species.sprout ? tr('금방 자라요') : tr('어른까지 {p0}', {'p0': c.growTimeLabel(sp)}),
                 key: Key('eggTime-${sp.name}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 2),
             if (current)
-              Text(tr('키우는 중'), style: TextStyle(fontSize: 12, color: Color(0xFF2F7A38), fontWeight: FontWeight.bold))
+              FitText(tr('키우는 중'), style: TextStyle(fontSize: 12, color: Color(0xFF2F7A38), fontWeight: FontWeight.bold))
             else if (owned)
-              Text(tr('데려오기'), style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
+              FitText(tr('데려오기'), style: TextStyle(fontSize: 12, color: Color(0xFF3E6FB0), fontWeight: FontWeight.bold))
             else
               _price(sp.eggPrice),
           ]),
@@ -1310,11 +1315,12 @@ class _DecorateScreenState extends State<DecorateScreen> {
         Expanded(
           // 이름과 개수를 두 줄로(12-22 점검: 한 줄이면 단추 셋 옆에서 잘림).
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(tr('{p0}/{p1}개 걸림', {'p0': hung, 'p1': n}),
-                key: const Key('wallCount'), maxLines: 1, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            FitText(w.name, alignment: Alignment.centerLeft, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            FitText(tr('{p0}/{p1}개 걸림', {'p0': hung, 'p1': n}),
+                key: const Key('wallCount'), alignment: Alignment.centerLeft, style: const TextStyle(fontSize: 11, color: Colors.black54)),
           ]),
         ),
+        _barButtons([
         // 눈에 잘 띄게 테두리 단추 + 씨앗 그림(12-23 사용자: 더 사기가 잘 안 보임).
         OutlinedButton.icon(
           key: const Key('wallBuyMore'),
@@ -1348,9 +1354,16 @@ class _DecorateScreenState extends State<DecorateScreen> {
           icon: const Icon(Icons.check, size: 18),
           label: Text(tr('완료')),
         ),
+        ]),
       ]),
     );
   }
+
+  /// 막대 오른쪽 단추들. 영어·큰 글씨로 길어지면 이름 자리는 남기고 단추를 통째로 줄인다.
+  Widget _barButtons(List<Widget> children) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 24 - 84),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: children)),
+      );
 
   /// 벽 장식 사기 확인(처음 살 때와 '더 사기' 모두. 12-23 사용자: 더 사기가 묻지 않고 바로 사져서 별로).
   Future<bool> _confirmWallBuy(WallItem w, {bool more = false}) async {
@@ -1384,7 +1397,7 @@ class _DecorateScreenState extends State<DecorateScreen> {
         padding: const EdgeInsets.all(10),
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        childAspectRatio: 0.78,
+        childAspectRatio: _cardRatio(0.78, 36),
         children: [
           for (final w in list)
             Builder(builder: (context) {

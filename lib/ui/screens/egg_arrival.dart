@@ -232,6 +232,7 @@ class _NameCard extends StatelessWidget {
             decoration: InputDecoration(
               hintText: species.defaultPetName,
               helperText: tr('나중에 홈에서 이름을 눌러 바꿀 수 있어요'),
+              helperMaxLines: 3,
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

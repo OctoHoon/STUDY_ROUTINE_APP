@@ -173,6 +173,10 @@ class _MusicDirectorState extends State<MusicDirector> with WidgetsBindingObserv
     if (s == AppLifecycleState.resumed) c.checkDayChange();
   }
 
+  /// 앱을 켜 둔 채 휴대폰 언어를 바꾸면 따라 바꾼다(설정에서 언어를 골라 뒀으면 그대로).
+  @override
+  void didChangeLocales(List<Locale>? locales) => c.deviceLangChanged();
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);

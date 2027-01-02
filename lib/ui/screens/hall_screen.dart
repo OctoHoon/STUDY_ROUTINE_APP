@@ -1,5 +1,6 @@
 import '../../l10n/tr.dart';
 import '../widgets/goal_editor.dart';
+import '../widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_controller.dart';
@@ -134,7 +135,7 @@ class HallScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
             Row(children: [
-              Expanded(child: Text(tr('명예의 전당'), style: Theme.of(context).textTheme.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(child: FitText(tr('명예의 전당'), alignment: Alignment.centerLeft, style: Theme.of(context).textTheme.titleLarge)),
               const SizedBox(width: 8),
               Text(tr('이룬 다짐 {p0}', {'p0': done.length}), style: const TextStyle(fontWeight: FontWeight.bold, color: _sub)),
             ]),

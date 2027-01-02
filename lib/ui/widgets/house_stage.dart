@@ -177,6 +177,8 @@ class HouseStage extends StatefulWidget {
     this.onCamMode,
     this.onItemDragStart,
     this.onItemDrag,
+    this.onLook,
+    this.furnitureFirst,
     this.onWallMove,
     this.onWallItemTap,
     this.onPickRoom,
@@ -200,6 +202,12 @@ class HouseStage extends StatefulWidget {
 
   /// 꾸미기: 끄는 동안 손가락 밑 칸(done이면 손을 뗀 것).
   final void Function(int tx, int ty, bool done)? onItemDrag;
+
+  /// 꾸미기: 손가락으로 둘러보기를 마쳤을 때.
+  final VoidCallback? onLook;
+
+  /// 꾸미기: 이 칸을 누르면 뒤에 가린 벽 장식보다 가구를 먼저 고르나.
+  final bool Function(int tx, int ty)? furnitureFirst;
 
   /// 시점: room(방 하나씩)·follow(펫 따라가기)·free(손가락으로 둘러보기).
   final String camMode;
@@ -356,8 +364,9 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
   (int, int)? _itemDragTile;
 
   /// 지금 화면 가운데가 보는 칸(새 가구를 처음 놓을 때 쓴다).
+  /// 꾸미기에서는 화면이 그쪽으로 미끄러지는 중이거나 전체 보기여도 마지막에 가까이 본 자리(1-2: 방을 고르자마자 가구를 누르면 앞 방에 놓였음).
   (int, int) get viewCenterTile {
-    final c = _cam ?? _camWant();
+    final c = widget.edit ? (_editCenter ?? houseRoomById(startRoomId).rect.center) : (_cam ?? _camWant());
     return (c.dx ~/ houseTile, c.dy ~/ houseTile);
   }
   Offset? _editCenter;
@@ -522,6 +531,11 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
     final t = _myTile;
     for (final r in houseRooms) {
       if (r.hasFloor(t.$1, t.$2) && widget.rooms.contains(r.id)) return r.id;
+    }
+    // 위층 통로는 아래층 방의 벽 자리에 있다. 통로에 들어서면 그 방을 보여 준다
+    // (1-2: 내려오는 동안 위층만 보여 펫이 화면에서 사라졌음).
+    for (final r in houseRooms) {
+      if (widget.rooms.contains(r.id) && t.$1 >= r.left && t.$1 <= r.right && t.$2 >= r.y && t.$2 <= r.floorBottom) return r.id;
     }
     return null;
   }
@@ -1837,7 +1851,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
                   }
                   if (widget.onWallItemTap != null) {
                     final hit = _wallItemAt(w);
-                    if (hit != null) {
+                    if (hit != null && !(widget.furnitureFirst?.call(w.dx ~/ houseTile, w.dy ~/ houseTile) ?? false)) {
                       widget.onWallItemTap!(hit.$1, hit.$2);
                       return;
                     }
@@ -1884,6 +1898,7 @@ class HouseStageState extends State<HouseStage> with SingleTickerProviderStateMi
               final t = _itemDragTile;
               if (t != null) widget.onItemDrag?.call(t.$1, t.$2, true);
             }
+            if (widget.edit && !overview) widget.onLook?.call();
           },
           onScaleUpdate: (d) {
             if (_wallDragFrom != null) {

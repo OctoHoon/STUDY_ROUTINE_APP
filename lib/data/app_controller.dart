@@ -820,7 +820,8 @@ class AppController extends ChangeNotifier {
     if (t.isEmpty) {
       state.notes.remove(day);
     } else {
-      state.notes[day] = t.characters.take(100).string;
+      // 입력 칸처럼 눈에 보이는 글자로 센다. 그냥 자르면 이모지가 반으로 쪼개지고 뒷글이 말없이 사라진다.
+      state.notes[day] = t.characters.take(100).toString();
     }
     await _commit();
   }

@@ -1120,22 +1120,14 @@ class AppController extends ChangeNotifier {
   String? recordTimeError(DateTime start, DateTime end, {SessionRecord? ignore}) {
     if (!end.isAfter(start)) return tr('끝난 시각이 시작보다 늦어야 해요.');
     if (end.isAfter(clock().add(const Duration(minutes: 1)))) return tr('아직 오지 않은 시각이에요.');
-<<<<<<< HEAD
-    // 새벽 4시를 걸쳐 한 기록은 오늘 것이니, 고칠 때도 처음 시작한 때까지는 넣을 수 있다.
-    final from = dayStartOf(todayKey), first = ignore != null && ignore.start.isBefore(from) ? ignore.start : from;
-    if (start.isBefore(_toMinute(first)) || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
-=======
     // 새벽 4시를 넘겨 이어 한 기록은 끝난 날의 것이라, 고칠 때도 처음 시작한 때까지는 그대로 둘 수 있다.
     final kept = ignore != null && !start.isBefore(ignore.start);
     if ((logicalDayKey(start) != todayKey && !kept) || logicalDayKey(end) != todayKey) return tr('오늘(새벽 4시부터) 기록만 넣을 수 있어요.');
->>>>>>> origin/main
     for (final x in state.sessions) {
       if (!identical(x, ignore) && x.start.isBefore(end) && start.isBefore(x.end)) return tr('그 시간에 이미 다른 기록이 있어요.');
     }
     return null;
   }
-
-  static DateTime _toMinute(DateTime t) => DateTime(t.year, t.month, t.day, t.hour, t.minute);
 
   /// [from]은 고치기 전 기록: 쉰 시간을 그대로 옮긴다.
   Future<(StopResult?, String?)> _addRecord(String taskId, DateTime start, DateTime end, {SessionRecord? from}) async {

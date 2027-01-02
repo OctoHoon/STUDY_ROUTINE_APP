@@ -166,7 +166,7 @@ void main() {
     c.state.sunshine = 1000;
     now = DateTime(2026, 12, 25, 9);
     expect(c.eventGiftReady, isTrue);
-    await c.stampMissedDays().then((r) => c.autoStamped = r);
+    await c.settleMissedDays();
     await open(tester, c);
     await wait(tester, 2500);
     expect(find.byKey(const Key('streakCard')), findsOneWidget);

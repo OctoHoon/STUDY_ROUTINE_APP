@@ -766,5 +766,7 @@ if __name__ == '__main__':
         for rr in L['rooms']:
             if rr.get('kind') in ('yard', 'green'): continue
             X, Y = rr['x'] * T + T, rr['y'] * T
-            full.crop((X, Y, X + 6 * T, Y + WP * T)).save(os.path.join(OUT, f"basic_wall_{rr['id']}.png"))
+            # 오른쪽 방(4)은 왼쪽 끝, 왼쪽 방(2)은 오른쪽 끝에 위층 통로가 있어 통로를 뺀 벽만(1-2: 카드에 통로 나무가 찍혔음).
+            a, b = {4: (3.25, 9), 2: (0, 5.75)}.get(rr['id'], (1, 7))
+            full.crop((int((rr['x'] + a) * T), Y, int((rr['x'] + b) * T), Y + WP * T)).save(os.path.join(OUT, f"basic_wall_{rr['id']}.png"))
             full.crop((X, Y + (WP + 1) * T, X + 6 * T, Y + (WP + 4) * T)).save(os.path.join(OUT, f"basic_floor_{rr['id']}.png"))
